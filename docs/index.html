@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en" data-brk-theme="obsidian" data-brk-scheme="dark" data-brk-cvd="standard">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Briskli 2.0 &mdash; Airgapped HTML-TKG Workbench &amp; Hybrid-PQC Loopback Reverse Proxy | Pastarafian</title>
+  <meta name="description" content="Briskli 2.0 by Pastarafian: pure-Rust 127.0.0.1 Hybrid-PQC TLS 1.3 reverse proxy, Shamir 3-of-5 + Magnet self-healing seeder, OS +R custody lock table, cycling Inactivity Deadman Switch, and Browser-First Review Portal.">
+  <meta property="og:title" content="Briskli 2.0 | Pastarafian Open Source">
+  <meta property="og:description" content="Airgapped HTML-TKG workbench, Hybrid-PQC TLS 1.3 loopback reverse proxy, Shamir 3-of-5 self-repair, and Browser-First review portal.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pastarafian.github.io/briskli/">
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg">
+  <link rel="stylesheet" href="./assets/briskli-design.css">
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Briskli 2.0",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Windows, Linux, macOS",
+      "license": "https://opensource.org/licenses/MIT",
+      "codeRepository": "https://github.com/pastarafian/briskli",
+      "url": "https://pastarafian.github.io/briskli/",
+      "author": {
+        "@type": "Organization",
+        "name": "Pastarafian",
+        "url": "https://pastarafian.org"
+      }
+    }
+  </script>
+</head>
+<body>
+  <a class="brk-skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="brk-navbar" role="banner">
+    <div class="brk-navbar-inner">
+      <a class="brk-brand" href="#main-content">
+        <svg viewBox="0 0 128 128" width="36" height="36" role="img" aria-labelledby="brk-nav-logo-title brk-nav-logo-desc">
+          <title id="brk-nav-logo-title">Briskli 2.0 Emblem</title>
+          <desc id="brk-nav-logo-desc">Obsidian shield with seven-color rainbow header bar and high-contrast B2 monogram.</desc>
+          <rect x="14" y="14" width="100" height="100" rx="18" fill="rgb(10, 14, 23)" stroke="rgb(248, 250, 252)" stroke-width="4" />
+          <rect x="24" y="24" width="11.4" height="8" rx="1.5" fill="rgb(220, 56, 56)" />
+          <rect x="35.4" y="24" width="11.4" height="8" rx="1.5" fill="rgb(234, 179, 8)" />
+          <rect x="46.8" y="24" width="11.4" height="8" rx="1.5" fill="rgb(34, 197, 94)" />
+          <rect x="58.2" y="24" width="11.4" height="8" rx="1.5" fill="rgb(59, 130, 246)" />
+          <rect x="69.6" y="24" width="11.4" height="8" rx="1.5" fill="rgb(99, 102, 241)" />
+          <rect x="81" y="24" width="11.4" height="8" rx="1.5" fill="rgb(249, 115, 22)" />
+          <rect x="92.4" y="24" width="11.6" height="8" rx="1.5" fill="rgb(168, 85, 247)" />
+          <text x="64" y="88" fill="rgb(248, 250, 252)" font-family="'Fragment Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="44" font-weight="700" text-anchor="middle" letter-spacing="-2">B2</text>
+          <rect x="28" y="98" width="72" height="4" rx="2" fill="rgb(74, 222, 128)" />
+        </svg>
+        <span class="brk-brand-text">
+          <span class="brk-brand-title">BRISKLI 2.0</span>
+          <span class="brk-brand-sub">Pastarafian MIT Open Source</span>
+        </span>
+      </a>
+
+      <nav class="brk-nav-links" aria-label="Primary sections">
+        <a href="#workbench">Workbench</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#pqc-suites">Dual-Suite PQC</a>
+        <a href="#quickstart">Quickstart</a>
+      </nav>
+
+      <div class="brk-nav-actions">
+        <label class="brk-skip-link" for="brk-theme-select">Color Theme</label>
+        <select id="brk-theme-select" class="brk-select" aria-label="Color Theme">
+          <option value="obsidian" selected>Theme: Obsidian</option>
+          <option value="arctic-cyan">Theme: Arctic Cyan</option>
+          <option value="emerald-matrix">Theme: Emerald</option>
+          <option value="slate-light">Theme: Slate Light</option>
+        </select>
+
+        <select id="brk-cvd-select" class="brk-select" aria-label="Color Vision Preset">
+          <option value="standard" selected>CVD: Standard</option>
+          <option value="deuteranopia">CVD: Red-Green Safe</option>
+          <option value="tritanopia">CVD: Blue-Yellow Safe</option>
+        </select>
+
+        <a class="brk-btn brk-btn-pastarafian" href="https://pastarafian.org" target="_blank" rel="noopener noreferrer">pastarafian.org &#8599;</a>
+        <a class="brk-btn" href="https://github.com/pastarafian/briskli" target="_blank" rel="noopener noreferrer">GitHub &#8599;</a>
+        <button type="button" class="brk-btn brk-btn-donate" data-open-donate aria-haspopup="dialog" aria-controls="brk-donate-modal">
+          <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true" focusable="false">
+            <path fill="currentColor" d="M8 14.25l-1.05-.96C3.2 9.9 1 7.9 1 5.4 1 3.4 2.55 1.85 4.55 1.85c1.14 0 2.24.53 2.95 1.38.71-.85 1.81-1.38 2.95-1.38C12.45 1.85 14 3.4 14 5.4c0 2.5-2.2 4.5-5.95 7.89L8 14.25z"/>
+          </svg>
+          <span>Donate</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="brk-container">
+    <section class="brk-hero" aria-labelledby="hero-title">
+      <div class="brk-hero-grid">
+        <div>
+          <p class="brk-kicker">127.0.0.1 Loopback-Only &middot; Dual-Suite Hybrid PQC &middot; WCAG 2.2 AAA</p>
+          <h1 id="hero-title" class="brk-h1">Briskli 2.0: Sealed Local Documentation, Self-Healing Proxy &amp; Review Portal</h1>
+          <p class="brk-lead">Built in Rust by <strong>Pastarafian</strong> to replace scattered local servers and brittle documentation workflows. Every document node is locked Read-Only (<code>+R</code>), verified by constant-time <code>SHA-384</code> + Shamir <code>3-of-5</code> GF(2<sup>8</sup>) repair shares, served strictly on <code>127.0.0.1</code> over Hybrid-PQC TLS 1.3, and reviewed through a zero-friction Portal with passage quotes and editable confirmation before any agent dispatch.</p>
+          <div class="brk-hero-cta">
+            <a class="brk-btn brk-btn-accent" href="#quickstart">Build &amp; Run Locally</a>
+            <a class="brk-btn" href="#workbench">Try Interactive Workbench</a>
+            <a class="brk-btn" href="https://github.com/pastarafian/briskli" target="_blank" rel="noopener noreferrer">Source on GitHub &#8599;</a>
+          </div>
+        </div>
+
+        <aside class="brk-stat-panel" aria-label="Security and runtime guarantees">
+          <div class="brk-stat-row">
+            <span>Network Bind Scope</span>
+            <span class="brk-tag brk-tag-ok">127.0.0.1 ONLY</span>
+          </div>
+          <div class="brk-stat-row">
+            <span>Suite 0x01 KEX</span>
+            <span class="brk-tag brk-tag-info">X25519MLKEM768</span>
+          </div>
+          <div class="brk-stat-row">
+            <span>Suite 0x02 KEX (Isolated)</span>
+            <span class="brk-tag brk-tag-info">ML-KEM-1024</span>
+          </div>
+          <div class="brk-stat-row">
+            <span>Tamper Recovery</span>
+            <span class="brk-tag brk-tag-ok">SHAMIR 3-OF-5 + MAGNET</span>
+          </div>
+          <div class="brk-stat-row">
+            <span>Idle Protection</span>
+            <span class="brk-tag brk-tag-warn">5-CHAR DEADMAN GATE</span>
+          </div>
+          <div class="brk-stat-row">
+            <span>License &amp; Stewardship</span>
+            <span class="brk-tag brk-tag-ok">MIT // PASTARAFIAN</span>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="workbench" class="brk-section" aria-labelledby="workbench-title">
+      <div class="brk-section-head">
+        <div>
+          <p class="brk-kicker">Interactive Simulation</p>
+          <h2 id="workbench-title" class="brk-h2">7-Rainbow Tabbed Pillbar, Self-Repair &amp; Deadman Switch</h2>
+        </div>
+        <span class="brk-tag brk-tag-info">500ms G/B Active &middot; 500ms R/Y Alert</span>
+      </div>
+
+      <div class="brk-workbench">
+        <div id="brk-sim-tabs" class="brk-pillbar" role="group" aria-label="Rainbow Pillbar Slots 1 through 7"></div>
+        <div class="brk-drawer-body">
+          <div class="brk-wb-panel">
+            <div id="brk-sim-drawer"></div>
+            <div id="brk-sim-deadman" class="brk-deadman-box brk-hidden" role="alert">
+              <strong>ARE YOU STILL USING THIS 127.0.0.1 SERVER?</strong>
+              <div>Type <code id="brk-deadman-code">K7M9Q</code> and <code>yes</code> to resume, or close the port immediately:</div>
+              <div class="brk-deadman-form">
+                <input id="brk-deadman-input" class="brk-deadman-input" type="text" placeholder="CODE yes" aria-label="Deadman Switch confirmation code">
+                <button id="brk-deadman-resume" type="button" class="brk-btn brk-btn-accent">Resume</button>
+                <button id="brk-deadman-close" type="button" class="brk-btn brk-btn-donate">No &mdash; Close Port</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="brk-wb-panel">
+            <strong>LIVE HTTP, MAGNET &amp; DEADMAN STREAM</strong>
+            <div id="brk-sim-logs" style="margin-top:8px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="architecture" class="brk-section" aria-labelledby="arch-title">
+      <div class="brk-section-head">
+        <div>
+          <p class="brk-kicker">Core Architecture</p>
+          <h2 id="arch-title" class="brk-h2">Six Security &amp; Usability Pillars</h2>
+        </div>
+      </div>
+
+      <div class="brk-bento-grid">
+        <article class="brk-card">
+          <span class="brk-tag brk-tag-ok">CUSTODY</span>
+          <h3 class="brk-h3">1. Reference-Counted +R Lock Table</h3>
+          <p>Active documentation nodes are armed OS Read-Only (<code>+R</code> / <code>0o444</code>) while served, backed by a PID crash-recovery journal so unclean exits never strand locked source files.</p>
+        </article>
+
+        <article class="brk-card">
+          <span class="brk-tag brk-tag-info">SELF-HEALING</span>
+          <h3 class="brk-h3">2. Shamir 3-of-5 GF(2^8) + Magnet Proxy</h3>
+          <p>Every file is fingerprinted by constant-time <code>SHA-384</code> and Magnet URN. Unsigned tampering triggers HTTP <code>423 Locked</code>, reconstructs canonical bytes from <code>3-of-5</code> shares, and re-arms <code>+R</code>.</p>
+        </article>
+
+        <article class="brk-card">
+          <span class="brk-tag brk-tag-warn">HOLD GATE</span>
+          <h3 class="brk-h3">3. Cycling Inactivity Deadman Switch</h3>
+          <p>Rather than silently dropping idle tabs or leaving ports unattended, Briskli serves an offline challenge requiring a rotating 5-character short code + <code>yes</code> or one-click immediate port shutdown.</p>
+        </article>
+
+        <article class="brk-card">
+          <span class="brk-tag brk-tag-ok">PORTAL UX</span>
+          <h3 class="brk-h3">4. Highlights, Quotes Dropdown &amp; Editable Dispatch</h3>
+          <p>Selecting text reveals direct <code>Comment</code> and <code>Quote</code> controls. Quotes accumulate in a topbar split dropdown; sending comments, quotes, or Sign-Off always opens an editable preview drawer first.</p>
+        </article>
+
+        <article class="brk-card">
+          <span class="brk-tag brk-tag-danger">CONTAINMENT</span>
+          <h3 class="brk-h3">5. Loopback &amp; Reparse-Link Jail</h3>
+          <p>Enforces strict <code>Host: 127.0.0.1:&lt;port&gt;</code> pinning, rate limits, URI bounds, symlink/NTFS junction rejection, and fail-closed CSP headers with zero public sockets.</p>
+        </article>
+
+        <article class="brk-card">
+          <span class="brk-tag brk-tag-info">ACCESSIBILITY</span>
+          <h3 class="brk-h3">6. WCAG 2.2 AAA &amp; Dyslexia-First Monospace</h3>
+          <p>All UI themes enforce <code>&gt;= 7:1</code> contrast using canonical monospace typography (<code>Fragment Mono</code> &amp; <code>Oxygen Mono</code>) and 500ms Green/Blue vs Red/Yellow state distinction.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="pqc-suites" class="brk-section" aria-labelledby="pqc-title">
+      <div class="brk-section-head">
+        <div>
+          <p class="brk-kicker">Physical Cryptographic Isolation</p>
+          <h2 id="pqc-title" class="brk-h2">Dual-Suite Post-Quantum TLS 1.3 &amp; Stateless Signing</h2>
+        </div>
+      </div>
+
+      <div class="brk-table-wrap">
+        <table class="brk-table">
+          <thead>
+            <tr>
+              <th scope="col">Suite Profile</th>
+              <th scope="col">Rust Module</th>
+              <th scope="col">Key Exchange</th>
+              <th scope="col">Identity / Signing</th>
+              <th scope="col">AEAD &amp; Digest</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Suite 0x01</strong> (<code>AGILE_HYBRID_PQC</code>)</td>
+              <td><code>src/crypto/suite_01_hybrid.rs</code></td>
+              <td><code>X25519MLKEM768</code></td>
+              <td>Composite hybrid TLS 1.3 leaf + SPKI pin</td>
+              <td><code>XChaCha20-Poly1305</code> / <code>SHA-384</code></td>
+            </tr>
+            <tr>
+              <td><strong>Suite 0x02</strong> (<code>CNSA2_STRICT_PQC</code>)</td>
+              <td><code>src/crypto/suite_02_cnsa2.rs</code></td>
+              <td><code>ML-KEM-1024</code></td>
+              <td><code>ML-DSA-87</code> + Stateless <code>SLH-DSA</code> (FIPS 205)</td>
+              <td><code>AES-256-GCM</code> / <code>SHA-384</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="quickstart" class="brk-section" aria-labelledby="qs-title">
+      <div class="brk-section-head">
+        <div>
+          <p class="brk-kicker">Get Started</p>
+          <h2 id="qs-title" class="brk-h2">Offline Build, Self-Test &amp; Loopback Launch</h2>
+        </div>
+      </div>
+
+      <div class="brk-bento-grid">
+        <div class="brk-code-card brk-span-6">
+          <div class="brk-code-head">
+            <strong>1. Build &amp; Verify (Offline Locked)</strong>
+            <button type="button" class="brk-btn" data-copy-target="cmd-build">Copy</button>
+          </div>
+          <pre id="cmd-build" class="brk-pre">git clone https://github.com/pastarafian/briskli.git
+cd briskli
+cargo test --offline --locked
+cargo build --release --offline --locked</pre>
+        </div>
+
+        <div class="brk-code-card brk-span-6">
+          <div class="brk-code-head">
+            <strong>2. Run Self-Test &amp; Launch Portal Server</strong>
+            <button type="button" class="brk-btn" data-copy-target="cmd-run">Copy</button>
+          </div>
+          <pre id="cmd-run" class="brk-pre">./target/release/briskli selftest
+./target/release/briskli serve --root . --entry README.html --port 0
+./target/release/briskli gui --root .</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="brk-footer" role="contentinfo">
+    <div class="brk-footer-inner">
+      <div>
+        <strong>Briskli 2.0</strong> &mdash; MIT License &middot; Maintained by <a href="https://pastarafian.org" target="_blank" rel="noopener noreferrer" style="color:var(--brk-accent);">Pastarafian</a>
+      </div>
+      <div class="brk-nav-actions">
+        <a class="brk-btn brk-btn-pastarafian" href="https://pastarafian.org" target="_blank" rel="noopener noreferrer">pastarafian.org &#8599;</a>
+        <a class="brk-btn" href="https://github.com/pastarafian/briskli" target="_blank" rel="noopener noreferrer">github.com/pastarafian/briskli &#8599;</a>
+        <button type="button" class="brk-btn brk-btn-donate" data-open-donate>Donate</button>
+      </div>
+    </div>
+  </footer>
+
+  <div id="brk-donate-modal" class="brk-modal-bg brk-hidden" role="dialog" aria-modal="true" aria-labelledby="brk-donate-title">
+    <div class="brk-modal-card">
+      <h2 id="brk-donate-title" class="brk-h2">Support Pastarafian &mdash; Open Source</h2>
+      <p style="color:var(--brk-text-secondary);margin-top:8px;">Briskli 2.0 is free MIT open-source software by <strong>Pastarafian</strong> with zero telemetry, zero ads, and zero cloud dependencies. Voluntary donations fund post-quantum cryptography research and accessible open-source developer tools.</p>
+      <div class="brk-modal-links">
+        <a id="brk-donate-primary" class="brk-btn brk-btn-accent" href="https://pastarafian.org/#donate" target="_blank" rel="noopener noreferrer">Donate at pastarafian.org &#8599;</a>
+        <a class="brk-btn" href="https://github.com/sponsors/pastarafian" target="_blank" rel="noopener noreferrer">GitHub Sponsors &#8599;</a>
+        <a class="brk-btn" href="https://pastarafian.org" target="_blank" rel="noopener noreferrer">Visit pastarafian.org &#8599;</a>
+      </div>
+      <div class="brk-modal-actions">
+        <button id="brk-donate-copy" type="button" class="brk-btn">Copy Donation Link</button>
+        <button id="brk-donate-close" type="button" class="brk-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="brk-toast" class="brk-toast brk-hidden" role="status" aria-live="polite"></div>
+
+  <script src="./assets/briskli-site.js"></script>
+</body>
+</html>

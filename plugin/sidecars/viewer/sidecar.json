@@ -1,0 +1,18 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Briskli 2.0",
+  "description": "Hosts the clean Briskli 2.0 Documentation Portal on http://127.0.0.1:47320/ (and Antigravity Aux Pane) over Hybrid-PQC 127.0.0.1 TLS with rainbow document tabs, automatic rgb() color-token swatches, passage quoting/comments, and 1-click Send to Agent.",
+  "has_web_ui": true,
+  "ui_config": {
+    "display_name": "Briskli 2.0",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Briskli 2.0"
+      }
+    ]
+  }
+}

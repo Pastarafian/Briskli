@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Technical specification, ADR, data schema, API contract, and complexity analysis workflow DAG.">
+  <meta name="doc:id" content="BRK-DAG-001">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 1 -- DESIGN &amp; DOCS">
+  <meta name="doc:version" content="v0.0.0">
+  <meta name="doc:status" content="ACTIVE">
+  <meta name="doc:created" content="2026-12-04">
+  <meta name="doc:updated" content="2026-12-04">
+  
+  
+  
+  
+  <title>Planning and Architecture Workflow DAG</title>
+  <link rel="stylesheet" href="../_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-DAG-001" data-doc-type="workflow-dag" data-doc-status="active">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Planning and Architecture Workflow DAG</h1>
+        <p class="filing-card-subtitle">Technical specification, ADR, data schema, API contract, and complexity analysis workflow DAG.</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-DAG-001</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-ok">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="../_assets/ai_risk_policy.html#tier-1">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v0.0.0</code></dd></div>
+        <div class="filing-row"><dt>Status</dt><dd><span class="tag tag-ok">ACTIVE</span></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-04</dd></div>
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">AIRGAPPED // ZERO-NET</span></dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Knowledge Graph Navigation">
+      <span class="nav-label">DAG Links</span>
+      <ul>
+        <li><a href="./README.html">Starter DAG Hub</a></li>
+        <li><a href="./02_build_refactor_dag.html">Next: Build &amp; Refactor DAG</a></li>
+        <li><a href="./03_bugfix_testing_dag.html">Cross-Link: Bug-Fix &amp; Testing DAG</a></li>
+        <li><a href="../_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="dag-context">
+      <fieldset>
+        <legend><strong>1. Invocation Context &amp; Architecture Protocol</strong></legend>
+        <div class="callout callout-info">
+          <p><strong>Pillbar Payload:</strong> <code>Use the Briskli web server: https://127.0.0.1:&lt;port&gt; to understand this workflow and the documentation for this workspace</code>. Execute the steps below for target <var>language</var> / <var>framework</var> and scope <var>focus</var>.</p>
+        </div>
+        <dl class="ledger">
+          <dt>Step A -- Technical Specification &amp; ADR</dt>
+          <dd>Generate an Architecture Decision Record (ADR), primary data store schema, and strict API contract (headers, DTOs, query params, and error status codes) before writing implementation code.</dd>
+          <dt>Step B -- Phased Roadmap &amp; Stack Comparison</dt>
+          <dd>Break requirements into MVP, Polish, and Scale phases. Compare three candidate technical approaches across maintainability, latency, and dependency footprint before selecting one.</dd>
+          <dt>Step C -- UI Component Hierarchy &amp; State Strategy</dt>
+          <dd>Map container (stateful) vs. presentational (stateless) components and decide what state belongs in URL/route params, local view state, or persistent store.</dd>
+          <dt>Step D -- RBAC &amp; Access Boundaries</dt>
+          <dd>Define explicit Create, Read, Update, and Delete role permissions and fail-closed authorization boundaries prior to endpoint implementation.</dd>
+        </dl>
+      </fieldset>
+    </section>
+
+    <section id="analyst-checks">
+      <fieldset>
+        <legend><strong>2. Coupling, Big-O Complexity &amp; Tech Debt Gates</strong></legend>
+        <div class="table-wrap">
+          <table>
+            <caption>Mandatory pre-build analysis gates distilled from legacy Planning &amp; Analyst protocols</caption>
+            <thead>
+              <tr>
+                <th scope="col">Check</th>
+                <th scope="col">Protocol Directive</th>
+                <th scope="col">Exit Criterion</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Coupling Check</code></td>
+                <td>Inspect proposed modules for circular dependencies and tight coupling.</td>
+                <td>Strict acyclic dependency graph; clear separation of concerns.</td>
+              </tr>
+              <tr>
+                <td><code>Big-O Cost Estimate</code></td>
+                <td>Determine worst-case Time and Space complexity for hot paths and data volume scaling.</td>
+                <td>No unbounded O(n^2) loops or full-dataset scans on user interaction paths.</td>
+              </tr>
+              <tr>
+                <td><code>Legacy vs. Rewrite Gate</code></td>
+                <td>Evaluate whether existing modules can be cleanly extended or require replacement.</td>
+                <td>Explicit risk comparison documented prior to editing.</td>
+              </tr>
+              <tr>
+                <td><code>Tech Debt &amp; Edge Cases</code></td>
+                <td>Score top 3 maintainability risks, map data flow (inputs to side effects), and list 5 breaking edge cases.</td>
+                <td>Edge cases handed directly to <a href="./03_bugfix_testing_dag.html"><code>03_bugfix_testing_dag.html</code></a>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="downstream">
+      <fieldset>
+        <legend><strong>3. Downstream DAG Edges</strong></legend>
+        <ul>
+          <li>Proceed to implementation: <a href="./02_build_refactor_dag.html"><code>./02_build_refactor_dag.html</code></a></li>
+          <li>Define test pyramid &amp; edge-case reproductions: <a href="./03_bugfix_testing_dag.html"><code>./03_bugfix_testing_dag.html</code></a></li>
+        </ul>
+      </fieldset>
+    </section>
+
+    <section id="policy-disclosure">
+      <fieldset>
+        <legend><strong>3. Mandatory AI Risk Policy Disclosure &amp; 5-Year Audit Link</strong></legend>
+        <div class="callout callout-policy">
+          <p><strong>Disclosure Statement:</strong> Document exact AI tool name, version, and scope of use under <a href="../_assets/ai_risk_policy.html#tier-2">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a>. All statistical interpretation, algorithmic bias vetting, and scholarly conclusions remain exclusively human-verified. Full prompt/output audit trail: <code>decision_log.html</code>.</p>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC OSS STAGE 0 BRIEF -- AIRGAPPED HTML-TKG</dd></div>
+      
+      
+      
+      <div class="footer-item"><dt>Governance</dt><dd><a href="../_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

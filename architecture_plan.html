@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Pure Rust, HTML, and CSS architecture for Briskli 2.0: hybrid-PQC TLS 1.3 127.0.0.1 hash-tripwire harness, server fleet manager, zero-dep std::fs Git-vault indexing, and lightweight OS WebView (tao + wry).">
+  <meta name="doc:id" content="BRK-ARCH-001">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 1 -- DESIGN &amp; DOCS">
+  <meta name="doc:version" content="v0.1.0">
+  <meta name="doc:status" content="STAGE 2: BUILD:DEV VERIFIED">
+  <meta name="doc:created" content="2026-12-04">
+  <meta name="doc:updated" content="2026-12-06">
+  
+  
+  
+  
+  <title>Briskli 2.0 -- Pure Rust, HTML &amp; CSS Architecture -- Technical Architecture &amp; Threat Model</title>
+  <link rel="stylesheet" href="_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-ARCH-001" data-doc-type="architecture" data-doc-status="draft">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Briskli 2.0 -- Pure Rust, HTML &amp; CSS Architecture -- Technical Architecture &amp; Threat Model</h1>
+        <p class="filing-card-subtitle">Zero-JS SSR Document Workbench, hybrid-PQC TLS 1.3 (<code>X25519MLKEM768</code>) 127.0.0.1 hash-sealed DAG fleet manager, zero-dep <code>std::fs</code> Git-vault indexing, cross-platform APE packaging, and native Pillbar.</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-ARCH-001</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-warn">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+        
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="_assets/ai_risk_policy.html#tier-2">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v0.1.0</code></dd></div>
+        <div class="filing-row"><dt>Status</dt><dd><span class="ind-idle">STAGE 2: BUILD:DEV VERIFIED</span></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-06</dd></div>
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">AIRGAPPED // ZERO-NET</span></dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Knowledge Graph Navigation">
+      <span class="nav-label">Document Graph</span>
+      <ul>
+        <li><a href="./README.html">Master Hub</a></li>
+        <li><a href="./stage0_brief.html">Stage 0 Brief</a></li>
+        <li><a href="./04_audit_report.html">Cargo &amp; PQC Audit</a></li>
+        <li><a href="./05_log_stream_and_magnet_proxy.html">HTTP Log Stream &amp; Magnet Proxy</a></li>
+        <li><a href="./boilerplates/README.html">Starter Workflow DAGs</a></li>
+        <li><a href="#components">1. Components</a></li>
+        <li><a href="#dag-parser">2. DAG &amp; Preview</a></li>
+        <li><a href="#profile-schema">3. Profile Schema</a></li>
+        <li><a href="#threat-model">4. Threat Model</a></li>
+        <li><a href="#roadmap">5. Roadmap</a></li>
+        <li><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="components">
+      <fieldset>
+        <legend><strong>1. Single Rust Host Binary -- Atomic Component Boundaries</strong></legend>
+        <div class="table-wrap">
+          <table>
+            <caption>Four cohesive pure-Rust modules driving the zero-JS Workbench SSR UI and native cross-platform Pillbar</caption>
+            <thead>
+              <tr>
+                <th scope="col">Component</th>
+                <th scope="col">Planned Relative Path</th>
+                <th scope="col">Responsibility</th>
+                <th scope="col">Isolation &amp; Constraints</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>pillbar_drawer_ui</code></td>
+                <td><code>./src/ui/</code></td>
+                <td>Single compact <code>530x36</code> always-on-top Pillbar compacted into numbered, rainbow-framed Tabbed Drawers (<code>1 Red</code>..<code>7 Violet</code> solid tab borders matching open Drawer frames; status follows <code>Green -&gt; Yellow -&gt; Red</code> phasing plus high-contrast <code>Green/Blue</code> active &amp; <code>Red/Yellow</code> error 500ms flashes via <code>tao</code> + <code>wry</code>), featuring live sub-page <code>&lt;title&gt;</code> + <code>[k/N]</code> tracking, right-anchored <code>-15px</code> indicators stepped on <code>&gt;</code>, and pinned TLS prompt copy via <code>arboard</code>.</td>
+                <td>Isolated per-Tab servers without Pillbar duplication; zero bundled browser bloat; AAA contrast.</td>
+              </tr>
+              <tr>
+                <td><code>dag_vault_engine</code></td>
+                <td><code>./src/vault/</code></td>
+                <td>Zero-dependency <code>std::fs</code> Git-vault scanner (<code>.gitmodules</code> + <code>*.html</code> index + <code>.git/refs/tags</code>, eliminating <code>gix</code> and its transitive <code>SHA-1</code> dependency), DAG link parser, <code>SHA-384</code> workflow sealer (<code>sha2</code> + <code>subtle</code> + <code>zeroize</code>), 500ms <code>std::thread</code> stat poller, and HTML-TKG validator/scaffolder.</td>
+                <td>Rejects symlinks, OS directory junctions, and <code>..</code> escapes; holds immutable expected <code>SHA-384</code> manifest in memory while a DAG server is loaded.</td>
+              </tr>
+              <tr>
+                <td><code>loopback_tls_harness</code> + <code>reverse_proxy</code></td>
+                <td><code>./src/harness/</code>, <code>./src/proxy/</code></td>
+                <td>Vetted OpenSSL 3.6+ FFI TLS 1.3 (<code>X25519MLKEM768</code> + <code>mldsa65</code> in <code>Suite 0x01</code>; physically isolated <code>MLKEM1024</code> + <code>mldsa87</code> in <code>Suite 0x02</code>) <code>ReverseProxyGateway</code> fronting <code>OriginDagServer</code> on isolated <code>127.0.0.1:&lt;port&gt;</code> origins: emits <code>SHA-384</code> <code>ETag</code> (<code>304</code>), SPKI <code>sha256</code> pins, refcounted <code>+R</code> locks (<code>GlobalLockTable</code>), configurable Idle Auto-Close TTL, 60s activity tracking, full <code>LogStreamHub</code> HTTP logging, and Shamir <code>3-of-5</code> + Magnet automated repair (<code>200</code> signed rotation vs <code>#423</code> tamper revert).</td>
+                <td>Binds strictly to <code>127.0.0.1</code>; pins <code>Host</code> header + per-tab proxy token; denies out-of-graph paths and auto-heals from Magnet seeds on constant-time <code>SHA-384</code> mismatch.</td>
+              </tr>
+              <tr>
+                <td><code>shamir_magnet_custody</code> &amp; <code>log_stream_hub</code></td>
+                <td><code>./src/crypto/shamir_gf256.rs</code>, <code>./src/seed/</code>, <code>./src/telemetry/</code></td>
+                <td>Constant-time <code>3-of-5</code> Shamir's Secret Sharing over <code>GF(2^8)</code> (zero lookup tables, zero secret branches), 16 KiB <code>HMAC-SHA-384</code> Magnet chunks (<code>.briskli/seeds/</code>), stateless <code>SLH-DSA-SHA2-256s</code> document signing, and real-time HTTP log streaming to stdout, <code>.briskli/http_stream.jsonl</code>, and zero-JS <code>/__briskli/logs</code>.</td>
+                <td>Zero cross-suite imports between <code>suite_01_hybrid.rs</code> and <code>suite_02_cnsa2.rs</code>; all secret shares zeroized on drop.</td>
+              </tr>
+              <tr>
+                <td><code>webview_window_manager</code></td>
+                <td><code>./src/webview/</code></td>
+                <td>Lightweight OS WebView manager via <code>tao</code> + <code>wry</code> (Windows WebView2, macOS WKWebView, Linux WebKitGTK -- zero bundled browser binary), hosting the Workbench Main Window and opening untouched raw HTML-TKG windows on demand.</td>
+                <td>Single ~3-4 MB binary; locks DevTools/JS off and navigates strictly to <code>127.0.0.1</code> loopback origins or custom locked protocol.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="dag-parser">
+      <fieldset>
+        <legend><strong>2. Zero-JS SSR, Hash-Tripwire Harness &amp; Server Fleet State Machine</strong></legend>
+        <dl class="ledger">
+          <dt>Zero-JS SSR + .tkg-preview-scope Isolation</dt>
+          <dd>The Document Workbench GUI is 100% server-rendered by Rust using pure HTML + ~15 self-contained atomic CSS files under <code>./ui/styles/</code> (<code>.ui-workbench</code> layout) with <code>script-src 'none'</code>. Navigation uses <code>&lt;a&gt;</code>, folding uses <code>&lt;details&gt;</code>, search uses <code>&lt;form method="GET"&gt;</code>, and clipboard/pin/server actions use nonce-protected <code>&lt;form method="POST"&gt;</code> routes. Document previews are sanitized by an allowlist Rust parser and rendered inside <code>.tkg-preview-scope</code> (or a dedicated child <code>wry</code> webview) with <code>tkg.css</code> scoped strictly to the preview container, leaving untouched original files sealed behind <code>frame-ancestors 'none'</code> for raw standalone windows.</dd>
+          <dt>4-Layer Hash-Tripwire Circuit Breaker</dt>
+          <dd>When a workflow DAG is loaded, Rust traverses only relative <code>&lt;a href&gt;</code> links reachable from the entrypoint plus <code>tkg.css</code>, locks all sealed workflow files OS Read-Only (<code>+R</code> / <code>0o444</code>, recording prior user write state in memory/journal to restore cleanly on <code>Close</code>), computes per-file <code>SHA-384</code> digests and a Root DAG Digest, jails the hybrid-PQC TLS 1.3 (<code>X25519MLKEM768</code>) <code>https://127.0.0.1:&lt;port&gt;</code> origin strictly to that allowlist, polls <code>+R</code> permissions, inode stability, and file metadata every 500ms on a lightweight <code>std::thread</code>, and re-hashes each file in constant time (<code>subtle::ConstantTimeEq</code>) before serving every <code>GET</code>. Any <code>+R</code> strip attempt, atomic rename, disk modification, or strict out-of-graph probe immediately terminates the TCP listener, re-asserts <code>+R</code> where possible, and flashes the indicator from Red to Yellow every <code>500ms</code> so an agent cannot silently rewrite read-only workflow HTML.</dd>
+          <dt>Zero-Dependency Git-Vault Indexing (std::fs + .gitmodules)</dt>
+          <dd>Reads <code>.gitmodules</code>, <code>.gitignore</code>, and <code>.git/refs/tags</code> via a ~60-line zero-dependency <code>std::fs</code> parser (replacing <code>gix</code> to keep <code>SHA-1</code> completely out of <code>Cargo.lock</code>) for instant submodule-aware project discovery and stage-gate tag inspection, with plain-folder scanning fallback and a 1-click Init Airgapped Vault template.</dd>
+          <dt>Inline HTTP <code>ERROR #&lt;http&gt;</code> Telemetry &amp; <code>briskli.events.jsonl</code> Ring Log</dt>
+          <dd>Because 1-click clipboard copy puts the ephemeral <code>https://127.0.0.1:&lt;port&gt;</code> URL directly onto the clipboard, raw <code>:port</code> readouts in the Drawer and Pillbar are replaced with inline HTTP telemetry: <code>200 [k/N]</code> during normal operation, non-fatal <code>ERROR #400</code> (Bad Request / Host-pin fail), <code>#403</code> (out-of-DAG path), <code>#404</code> (Not Found), <code>#405</code> (Method Not Allowed), <code>#414</code>/<code>#431</code> (oversized URI/header), <code>#429</code> (runaway agent loop), and <code>#500</code>/<code>#503</code> (host fault/halted), plus fatal <code>ERROR #423 [!]</code> on tamper breaches. Every non-<code>200</code> event appends to a local gitignored <code>briskli.events.jsonl</code> ring log; left-clicking an <code>ERROR</code> chip (or clicking <strong>Copy Error</strong>) copies the diagnostic snippet directly for a coding agent or terminal.</dd>
+          <dt>Rainbow-Framed Tabbed Drawers &amp; Live Sub-Page Tracking</dt>
+          <dd>Instead of duplicating floating Pillbar windows, clicking <code>+ Tab</code> adds a numbered Tabbed Drawer group framed in the 7 solid rainbow colors (<code>1 Red</code>, <code>2 Yellow</code>, <code>3 Green</code>, <code>4 Blue</code>, <code>5 Indigo</code>, <code>6 Orange</code>, <code>7 Violet</code>) inside the single <code>530x36</code> Pillbar, while internal status follows <code>Green -&gt; Yellow -&gt; Red</code> phasing plus <code>Green/Blue</code> active &amp; <code>Red/Yellow</code> error 500ms flashes. Concurrent coding tasks run on completely separate ephemeral <code>127.0.0.1:&lt;port&gt;</code> servers and TLS keys/pins per Tab, while <code>GlobalLockTable</code> reference-counts <code>+R</code> / <code>0o444</code> locks across groups (backed by crash-safe <code>.briskli/locks.jsonl</code>). Every valid <code>200</code> / <code>304</code> hit extracts the accessed node's <code>&lt;title&gt;</code> to update both the Pillbar hotbar tab (<code>[k/N] &lt;Page Title&gt;</code>) and an indented <code>+- Last Accessed</code> subsection directly below the DAG in the Drawer; configurable Idle Auto-Close TTL (<code>30m</code> / <code>60m</code>) arms a zero-JS <code>127.0.0.1</code> Deadman Switch cycling a 5-char short code on timeout until the user types <code>&lt;CODE&gt; yes</code> to resume or clicks <code>No</code> to close the port cleanly.</dd>
+        </dl>
+        <div class="table-wrap">
+          <table>
+            <caption>DAG Server Fleet Manager 4-state indicator machine and inline HTTP ERROR #&lt;http&gt; telemetry</caption>
+            <thead>
+              <tr>
+                <th scope="col">Indicator State</th>
+                <th scope="col">Condition / Rule</th>
+                <th scope="col">Transitions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="tag tag-ok">GREEN // 200 IDLE (&gt; 60s)</span></td>
+                <td>DAG server loaded with <code>+R</code> / <code>0o444</code> lock, <code>SHA-384</code> seal intact, and zero active errors (static Green Circle); GUI displays <code>200 [k/N] IDLE</code>.</td>
+                <td>Moves through static <strong>GREEN -&gt; YELLOW -&gt; RED</strong> status phasing, or to <strong>GREEN &lt;-&gt; BLUE (500ms)</strong> on valid <code>GET</code>/<code>HEAD</code>/<code>304</code>, or <strong>RED &lt;-&gt; YELLOW (500ms)</strong> on any <code>ERROR #&lt;http&gt;</code>.</td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-active">GREEN &lt;-&gt; BLUE (500ms) // 200 ACTIVE &lt;= 60s</span></td>
+                <td>DAG server loaded, <code>+R</code> and <code>SHA-384</code> seal intact, zero active errors, and <code>now - last_hit &lt;= 60s</code>; Square indicator flashes discretely between Green and Blue every <code>500ms</code> (<code>1 Hz</code>) while sub-page titles update live.</td>
+                <td>Auto-settles back to steady <strong>GREEN IDLE</strong> after <code>60s</code> of inactivity; moves to <strong>RED &lt;-&gt; YELLOW (500ms)</strong> on any error or <strong>RED OFF</strong> on manual <code>Close</code>.</td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-warn">YELLOW // STATIC CAUTION / GATED</span></td>
+                <td>Intermediate Yellow status step in the <code>Green -&gt; Yellow -&gt; Red</code> progression for pre-sign rotations, CMVP Rule 5 advisories, or staged custody gates.</td>
+                <td>Advances cleanly to steady <strong>GREEN</strong> upon sign/verification or escalates to <strong>RED &lt;-&gt; YELLOW (500ms)</strong> if an error occurs.</td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-off">RED // STATIC OFF</span></td>
+                <td>Server listener cleanly closed via Drawer/Pillbar (<code>OFF</code>, static Triangle indicator). User write permissions recorded in <code>was_writable</code> are restored while protected Read-Only policy custody files remain locked.</td>
+                <td>Requires explicit user <code>Load</code> or 1-click Pillbar start to re-lock <code>+R</code> / <code>0o444</code>, seal hashes, bind a fresh ephemeral <code>127.0.0.1</code> port, and return to <strong>GREEN</strong>.</td>
+              </tr>
+              <tr>
+                <td><span class="tag tag-danger">RED &lt;-&gt; YELLOW (500ms) // ALL ERROR #&lt;http&gt;</span></td>
+                <td>Triggered by <strong>any</strong> HTTP error (<code>#400</code>..<code>#429</code> soft faults or fatal <code>#423</code> tamper breach / <code>#500</code> / <code>#503</code>): Diamond indicator flashes discretely between Red and Yellow every <code>500ms</code> (<code>1 Hz</code>, WCAG AAA SC 2.3.2 compliant).</td>
+                <td>Soft <code>4xx</code> errors keep the listener open for valid paths and clear back to <code>200</code> on left-click diagnostic copy; fatal <code>#423</code> tamper breaches auto-heal from Magnet seeds and stay latched until explicit reload/ack.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="profile-schema">
+      <fieldset>
+        <legend><strong>3. Multi-Root Workspace Profile Schema (Rule 15 Progressive Code Block)</strong></legend>
+        <details open>
+          <summary>Example <code>briskli.profiles.json</code> (gitignored local user state; zero private paths in repo)</summary>
+          <div class="table-wrap">
+            <table class="code-table">
+              <caption>Multi-root workspace profile schema with canonical tkg.css token pointer and file-level Pillbar pins</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Ln</th>
+                  <th scope="col">JSON Schema Example</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="num">1</td><td><samp>{</samp></td></tr>
+                <tr><td class="num">2</td><td><samp>  "activeProfile": "default-starter",</samp></td></tr>
+                <tr><td class="num">3</td><td><samp>  "copyTemplate": "Use the Briskli web server:<wbr> https://127.0.0.1:{port} to understand this workflow and the documentation for this workspace",</samp></td></tr>
+                <tr><td class="num">4</td><td><samp>  "profiles": [</samp></td></tr>
+                <tr><td class="num">5</td><td><samp>    {</samp></td></tr>
+                <tr><td class="num">6</td><td><samp>      "id": "default-starter",</samp></td></tr>
+                <tr><td class="num">7</td><td><samp>      "name": "Starter Engineering DAGs",</samp></td></tr>
+                <tr><td class="num">8</td><td><samp>      "gitVaultMode": true,</samp></td></tr>
+                <tr><td class="num">9</td><td><samp>      "roots": ["./",<wbr> "./boilerplates"],</samp></td></tr>
+                <tr><td class="num">10</td><td><samp>      "tkgCssPath": "./_assets/tkg.css",</samp></td></tr>
+                <tr><td class="num">11</td><td><samp>      "pinnedFiles": [</samp></td></tr>
+                <tr><td class="num">12</td><td><samp>        "./boilerplates/<wbr>01_planning_architecture_dag.html",</samp></td></tr>
+                <tr><td class="num">13</td><td><samp>        "./boilerplates/<wbr>03_bugfix_testing_dag.html"</samp></td></tr>
+                <tr><td class="num">14</td><td><samp>      ]</samp></td></tr>
+                <tr><td class="num">15</td><td><samp>    }</samp></td></tr>
+                <tr><td class="num">16</td><td><samp>  ]</samp></td></tr>
+                <tr><td class="num">17</td><td><samp>}</samp></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </fieldset>
+    </section>
+
+    <section id="threat-model">
+      <fieldset>
+        <legend><strong>4. Security-First Threat Model (Rules 1, 14, 16, 20, 21)</strong></legend>
+        <div class="table-wrap">
+          <table>
+            <caption>Attack surfaces, mitigations, and verification checks</caption>
+            <thead>
+              <tr>
+                <th scope="col">Threat Surface</th>
+                <th scope="col">Risk</th>
+                <th scope="col">Control / Mitigation</th>
+                <th scope="col">Verified By</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Public Port Exposure (Old Port 12121 Regression)</td>
+                <td><span class="tag tag-danger">HIGH</span></td>
+                <td>Retire WebSocket router entirely; bind HTTPS loopback strictly to <code>127.0.0.1</code> on an ephemeral port with zero LAN/WAN exposure.</td>
+                <td>Socket bind audit + port scan</td>
+              </tr>
+              <tr>
+                <td>Cross-Tab DNS Rebinding</td>
+                <td><span class="tag tag-danger">HIGH</span></td>
+                <td>Strict <code>Host: 127.0.0.1:&lt;port&gt;</code> header pinning plus per-session bearer nonce on Workbench state API routes.</td>
+                <td>Loopback HTTP integration tests</td>
+              </tr>
+              <tr>
+                <td>Symlink / Junction &amp; Path Traversal Escape</td>
+                <td><span class="tag tag-danger">HIGH</span></td>
+                <td>Canonicalize all paths within configured profile roots; reject symlinks, NTFS/ReFS junctions, dot-directories, and <code>..</code> segments.</td>
+                <td>Rust unit tests + traversal fuzzing</td>
+              </tr>
+              <tr>
+                <td>Workflow Tampering / Agent Drift</td>
+                <td><span class="tag tag-danger">HIGH</span></td>
+                <td>Mandatory OS Read-Only (<code>+R</code> / <code>0o444</code>) file lock applied to all DAG HTML/CSS nodes on load (restored only on clean <code>Close</code>); 500ms permission/inode poller and constant-time pre-<code>GET</code> <code>SHA-384</code> check; instant Shamir + Magnet self-heal + <code>500ms</code> Red-to-Yellow flash on tamper.</td>
+                <td>Tamper &amp; <code>+R</code>-lock integration tests</td>
+              </tr>
+              <tr>
+                <td>XSS via Untrusted HTML Inspection</td>
+                <td><span class="tag tag-danger">HIGH</span></td>
+                <td>Allowlist Rust HTML sanitizer before <code>.tkg-preview-scope</code> insertion; zero JS across both Workbench UI and raw OS WebView windows (<code>script-src 'none'</code>).</td>
+                <td>Sanitizer regression suite</td>
+              </tr>
+              <tr>
+                <td>Release &amp; Crypto Integrity (Rules 16 &amp; 20)</td>
+                <td><span class="tag tag-warn">MEDIUM</span></td>
+                <td>Sign binary releases with stateless <code>SLH-DSA</code> (FIPS 205); enforce zero classical-only asymmetric auth or hardcoded secrets.</td>
+                <td>Polyglot PQC audit gate</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="roadmap">
+      <fieldset>
+        <legend><strong>5. Stage-Gated Delivery Roadmap (Rule 12)</strong></legend>
+        <div class="table-wrap">
+          <table>
+            <caption>Strict stage progression requiring explicit user sign-off at every gate</caption>
+            <thead>
+              <tr>
+                <th scope="col">Stage</th>
+                <th scope="col">Version</th>
+                <th scope="col">Deliverable</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Stage 0 Brief</td>
+                <td><code>0.0.0</code></td>
+                <td>Airgapped HTML-TKG hub, brief, architecture plan, starter workflow DAGs, <code>robots.txt</code>, and read-only policy custody.</td>
+              </tr>
+              <tr>
+                <td>Stage 1 <code>build:hero</code></td>
+                <td><code>0.0.1</code></td>
+                <td>Self-contained <code>dist-hero/hero.html</code> consultation showcase locking the single Pillbar + Pop-Up Drawer UX, stepped <code>-15px</code> Git-Vault Tree indicators, dynamic Light/Dark AAA palette, and pre-Stage-2 Cargo allowlist audit.</td>
+              </tr>
+              <tr>
+                <td>Stage 2 <code>build:dev</code> (Active Verified)</td>
+                <td><code>0.1.0</code></td>
+                <td>Locked 9-crate Rust workspace (133 unique offline packages in <code>Cargo.lock</code>, 0 banned crypto crates), OpenSSL 3.6+ Dual-Suite PQC TLS 1.3 Reverse Proxy, <code>LogStreamHub</code> HTTP stream, constant-time <code>3-of-5</code> Shamir + Magnet self-healing engine, zero-dep <code>std::fs</code> Git-vault scanner, <code>7/7</code> unit+E2E tests passing, and native Pillbar/Drawer binary (<code>bin/briskli.exe</code>).</td>
+              </tr>
+              <tr>
+                <td>Stage 3 <code>build:prod</code> / <code>build:live</code></td>
+                <td><code>v1.0.0</code> / <code>v1.0.1</code></td>
+                <td>Cross-platform Cosmopolitan APE universal single-file installer (<code>briskli-setup.com</code> for Windows, macOS, Linux), <code>SLH-DSA</code> release signing, full documentation, and clean public MIT release.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="policy-compliance">
+      <fieldset>
+        <legend><strong>6. AI Risk Policy Tier 2 Disclosure &amp; Audit Link</strong></legend>
+        <div class="callout callout-policy">
+          <p>Architectural design decisions and AI-assisted reviews are governed by <a href="_assets/ai_risk_policy.html#tier-2">AI Risk Policy Tier 2</a> with 5-year audit trail retention.</p>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC OSS STAGE 0 BRIEF -- AIRGAPPED HTML-TKG</dd></div>
+      
+      
+      
+      <div class="footer-item"><dt>Governance</dt><dd><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

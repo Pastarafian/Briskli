@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Feature scaffolding, WCAG AAA design tokens, SOLID refactoring, and database migration workflow DAG.">
+  <meta name="doc:id" content="BRK-DAG-002">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 1 -- DESIGN &amp; DOCS">
+  <meta name="doc:version" content="v0.0.0">
+  <meta name="doc:status" content="ACTIVE">
+  <meta name="doc:created" content="2026-12-04">
+  <meta name="doc:updated" content="2026-12-04">
+  
+  
+  
+  
+  <title>Build, UI and Refactoring Workflow DAG</title>
+  <link rel="stylesheet" href="../_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-DAG-002" data-doc-type="workflow-dag" data-doc-status="active">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Build, UI and Refactoring Workflow DAG</h1>
+        <p class="filing-card-subtitle">Feature scaffolding, WCAG AAA design tokens, SOLID refactoring, and database migration workflow DAG.</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-DAG-002</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-ok">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="../_assets/ai_risk_policy.html#tier-1">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v0.0.0</code></dd></div>
+        <div class="filing-row"><dt>Status</dt><dd><span class="tag tag-ok">ACTIVE</span></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-04</dd></div>
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">AIRGAPPED // ZERO-NET</span></dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Knowledge Graph Navigation">
+      <span class="nav-label">DAG Links</span>
+      <ul>
+        <li><a href="./README.html">Starter DAG Hub</a></li>
+        <li><a href="./01_planning_architecture_dag.html">Prev: Planning DAG</a></li>
+        <li><a href="./03_bugfix_testing_dag.html">Next: Bug-Fix &amp; Testing DAG</a></li>
+        <li><a href="../_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="build-core">
+      <fieldset>
+        <legend><strong>1. Feature Scaffolding &amp; Core Logic Protocol</strong></legend>
+        <div class="callout callout-info">
+          <p><strong>Pillbar Payload:</strong> <code>Use the Briskli web server: https://127.0.0.1:&lt;port&gt; to understand this workflow and the documentation for this workspace</code>. Implement changes atomically across layers without duplicating business logic.</p>
+        </div>
+        <dl class="ledger">
+          <dt>Layered Feature Scaffolding</dt>
+          <dd>Connect boundary adapters, typed service/domain logic, and minimal UI presentation with explicit request/response contracts and fail-safe error propagation.</dd>
+          <dt>Core Algorithm &amp; Boundary Guards</dt>
+          <dd>Optimize hot paths for clarity and predictable complexity; handle empty inputs, boundary indices, and large datasets cleanly via early-return guard clauses.</dd>
+          <dt>UI Tokens &amp; Accessibility Compliance</dt>
+          <dd>Replace hardcoded colors, spacing, and typography with canonical design system tokens; enforce WCAG AAA &gt;= 7:1 contrast, semantic landmarks, focus rings, and full keyboard navigation.</dd>
+          <dt>Database Queries &amp; Zero-Downtime Migrations</dt>
+          <dd>Eliminate N+1 queries, verify index coverage on filter/join columns, and include reversible rollback steps for every schema migration.</dd>
+        </dl>
+      </fieldset>
+    </section>
+
+    <section id="refactor-gates">
+      <fieldset>
+        <legend><strong>2. SOLID Refactoring &amp; Code Hygiene Checklist</strong></legend>
+        <ul class="checklist">
+          <li>[ ] <strong>Simplify Cyclomatic Complexity:</strong> Extract shared helpers instead of duplicating logic; flatten nested conditionals with linear guard clauses.</li>
+          <li>[ ] <strong>SOLID &amp; Dependency Injection:</strong> Decouple side-effect adapters from pure core logic so units remain deterministic and testable.</li>
+          <li>[ ] <strong>Modernize &amp; Prune Dead Code:</strong> Remove unreachable branches, unused variables, superfluous imports, and commented-out code blocks.</li>
+          <li>[ ] <strong>Comments Explain Why:</strong> Preserve existing unrelated docstrings and add concise comments only for non-obvious invariants.</li>
+        </ul>
+      </fieldset>
+    </section>
+
+    <section id="downstream">
+      <fieldset>
+        <legend><strong>3. Downstream DAG Edges</strong></legend>
+        <ul>
+          <li>Upstream specification: <a href="./01_planning_architecture_dag.html"><code>./01_planning_architecture_dag.html</code></a></li>
+          <li>Verify implementation and fix regressions: <a href="./03_bugfix_testing_dag.html"><code>./03_bugfix_testing_dag.html</code></a></li>
+        </ul>
+      </fieldset>
+    </section>
+
+    <section id="policy-disclosure">
+      <fieldset>
+        <legend><strong>3. Mandatory AI Risk Policy Disclosure &amp; 5-Year Audit Link</strong></legend>
+        <div class="callout callout-policy">
+          <p><strong>Disclosure Statement:</strong> Document exact AI tool name, version, and scope of use under <a href="../_assets/ai_risk_policy.html#tier-2">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a>. All statistical interpretation, algorithmic bias vetting, and scholarly conclusions remain exclusively human-verified. Full prompt/output audit trail: <code>decision_log.html</code>.</p>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC OSS STAGE 0 BRIEF -- AIRGAPPED HTML-TKG</dd></div>
+      
+      
+      
+      <div class="footer-item"><dt>Governance</dt><dd><a href="../_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,2133 @@
+/* ==========================================================================
+   Airgapped HTML-TKG Canonical Stylesheet (Zero-JS, WCAG AAA >= 7:1)
+   Version   : 0.0.5
+   Theme     : 100% Pure White Paper (rgb(255, 255, 255) Document-Security Contrast, A4-Equivalent 50rem)
+   Units Spec: Strict Pure rem Measurements ONLY (Zero px / mm / pt / em / ch)
+   Color Spec: Strict Opaque rgb(R, G, B) ONLY (Zero Transparency / Zero Alpha)
+   Media Spec: Zero @media Queries (Eliminates OS/Preference CSS Fingerprinting)
+   Fonts     : Zero-Fingerprint Universal System Stack (Georgia + Courier New)
+   Domains   : Accountancy (Blue/Crimson GAAP) + Cybersecurity (TLP 2.0 / WARN)
+               + Clerical Archival Systems (Spines, Column Rules, /s/ Sign-Off)
+               + Scan-Read 500ms Indicators (G/B Active, R/Y Error, G->Y->R Status) & 7 Rainbow Group Frames
+   Privacy   : 100% Brand-Agnostic, 127.0.0.1 HTML+CSS-Only Loopback, Zero Telemetry
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   SECTION 1: ATOMIC DESIGN TOKENS (OPAQUE rgb() + STRICT PURE rem SCALE)
+   Verified Floor: >= 8.46:1 Text (AAA) | >= 6.14:1 UI | >= 7.28:1 CVD Safe
+   -------------------------------------------------------------------------- */
+:root {
+  /* Core 100% Pure White Paper Surfaces (Document-Security Contrast) */
+  --bg: rgb(255, 255, 255);
+  --surface: rgb(255, 255, 255);
+  --surface-alt: rgb(255, 255, 255);
+  --ledger-stripe: rgb(255, 255, 255);
+  --code-bg: rgb(255, 255, 255);
+
+  /* Structural Borders & Focus Rules (WCAG 1.4.11 >= 6.14:1) */
+  --rule-line: rgb(76, 90, 108);
+  --border: rgb(0, 51, 102);
+  --focus-ring: rgb(0, 0, 0);
+  --focus-bg: rgb(254, 247, 195);
+  --paper-margin: rgb(127, 29, 29);
+
+  /* Primary Editorial & Navigation Ink */
+  --text: rgb(0, 0, 0);
+  --muted: rgb(36, 46, 60);
+  --link: rgb(0, 51, 102);
+  --link-hover: rgb(0, 28, 64);
+
+  /* Accountancy Ledger Polarity (CVD-Orthogonal Blue vs. Deep Crimson) */
+  --acct-pos: rgb(0, 56, 130);
+  --acct-neg: rgb(138, 17, 17);
+
+  /* Cybersecurity TLP 2.0, AI Risk Tiers & Provenance Ink */
+  --mint: rgb(6, 78, 59);
+  --amber: rgb(112, 46, 0);
+  --danger: rgb(127, 29, 29);
+  --critical: rgb(108, 12, 56);
+  --violet: rgb(64, 20, 108);
+
+  /* Semantic Opaque Pure-White Paper Surfaces (Differentiated by Borders & Ink) */
+  --ok-bg: rgb(255, 255, 255);
+  --warn-bg: rgb(255, 255, 255);
+  --danger-bg: rgb(255, 255, 255);
+  --critical-bg: rgb(255, 255, 255);
+  --info-bg: rgb(255, 255, 255);
+  --violet-bg: rgb(255, 255, 255);
+
+  /* Inverted High-Alert & Archival Block Tokens */
+  --inv-ink: rgb(255, 255, 255);
+  --skip-bg: rgb(0, 0, 0);
+  --skip-fg: rgb(255, 255, 255);
+  --tlp-red-bg: rgb(127, 29, 29);
+  --tlp-amber-bg: rgb(112, 46, 0);
+  --tlp-green-bg: rgb(6, 78, 59);
+  --redact-bg: rgb(0, 0, 0);
+
+  /* Uniform Code Block Theme: VS Code Default Dark+ Clone (Strict Opaque rgb())
+     Verified Floor on Dark Editor Surfaces: >= 8.05:1 AAA | >= 8.02:1 CVD Safe */
+  --vsc-bg: rgb(24, 24, 28);
+  --vsc-gutter-bg: rgb(30, 32, 38);
+  --vsc-header-bg: rgb(36, 38, 44);
+  --vsc-border: rgb(76, 90, 108);
+  --vsc-text: rgb(236, 239, 244);
+  --vsc-muted: rgb(182, 190, 204);
+  --vsc-kw: rgb(138, 206, 255);
+  --vsc-ctrl: rgb(222, 176, 255);
+  --vsc-str: rgb(255, 186, 152);
+  --vsc-num: rgb(184, 242, 184);
+  --vsc-fn: rgb(245, 240, 170);
+  --vsc-type: rgb(132, 232, 212);
+  --vsc-com: rgb(164, 218, 134);
+  --vsc-var: rgb(176, 224, 255);
+  --vsc-punc: rgb(212, 218, 228);
+  --vsc-diff-add-bg: rgb(14, 44, 26);
+  --vsc-diff-add-fg: rgb(192, 248, 206);
+  --vsc-diff-del-bg: rgb(56, 16, 20);
+  --vsc-diff-del-fg: rgb(255, 202, 202);
+  --vsc-diff-hunk-bg: rgb(20, 38, 62);
+  --vsc-diff-hunk-fg: rgb(186, 228, 255);
+
+  /* Pure rem Dimensional & Column-Rule Scale (Zero Fixed Pixel Units) */
+  --page-max: 50rem;
+  --prose-max: 44rem;
+  --b-thin: 0.0625rem;
+  --b-med: 0.09375rem;
+  --b-bold: 0.125rem;
+  --b-thick: 0.1875rem;
+  --b-heavy: 0.25rem;
+  --b-accent: 0.3125rem;
+  --b-bar: 0.375rem;
+  --b-spine: 0.5rem;
+  --radius: 0.125rem;
+  --col-gap: 1.5rem;
+  --col-gap-sm: 1rem;
+  --col-min-sm: 9.5rem;
+  --col-min-md: 11rem;
+  --col-min-filing: 13.5rem;
+  --col-min-lg: 15.5rem;
+  --token-pad-y: 0.125rem;
+  --token-pad-x: 0.375rem;
+  --token-outline-guard: 0.1875rem;
+  --token-outline-guard-bold: 0.25rem;
+
+  /* Zero-Fingerprint Universal System Documentation Font Stacks
+     Headings & Narrative Prose  : Georgia, 'Times New Roman', serif
+     Ledgers, Metadata, Stamps   : 'Courier New', Courier, monospace */
+  --font-head: Georgia, 'Times New Roman', serif;
+  --font-prose: Georgia, 'Times New Roman', serif;
+  --font-body: 'Courier New', Courier, monospace;
+  --font-mono: 'Courier New', Courier, monospace;
+
+  /* 7 Rainbow Group Frame Tokens (WCAG AAA >= 7.56:1 on Pure White, CVD >= 7.06:1) */
+  --frame-red: rgb(148, 22, 22);
+  --frame-yellow: rgb(112, 78, 0);
+  --frame-green: rgb(10, 96, 46);
+  --frame-blue: rgb(16, 68, 178);
+  --frame-indigo: rgb(58, 42, 168);
+  --frame-orange: rgb(134, 46, 0);
+  --frame-violet: rgb(108, 28, 158);
+
+  /* High-Contrast Signal Indicator Lamp Fills (AAA >= 8.43:1, CVD >= 7.06:1) */
+  --ind-green-fill: rgb(74, 232, 138);
+  --ind-blue-fill: rgb(16, 68, 178);
+  --ind-yellow-fill: rgb(255, 230, 0);
+  --ind-red-fill: rgb(153, 20, 20);
+}
+
+/* --------------------------------------------------------------------------
+   SECTION 2: PURE-REM A4 PAGE FOUNDATION & BROWSER-NATIVE ACCESSIBILITY
+   Defers root scaling and accessibility preferences to the user's browser.
+   Discrete 1Hz (500ms) steps(1, end) status indicators; zero px/em/ch or @media.
+   -------------------------------------------------------------------------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-prose);
+  font-size: 100%;
+  line-height: 1.68;
+  text-align: left;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  margin: 0 auto;
+  width: 100%;
+  max-width: var(--page-max);
+  padding: 1.5rem 1.35rem 2.75rem;
+  overflow-wrap: break-word;
+}
+
+::selection {
+  background-color: var(--focus-bg);
+  color: var(--text);
+}
+
+/* Accessibility Skip Link (21.00:1 Contrast) */
+.skip-link {
+  position: absolute;
+  left: -625rem;
+  top: 0;
+  background-color: var(--skip-bg);
+  color: var(--skip-fg);
+  border: var(--b-bold) solid var(--skip-fg);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 0.55rem 0.95rem;
+  text-decoration: none;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  left: 1rem;
+  top: 1rem;
+  z-index: 1000;
+  background-color: var(--skip-bg);
+  color: var(--skip-fg);
+  outline: var(--b-thick) solid var(--border);
+  outline-offset: var(--b-bold);
+}
+
+/* --------------------------------------------------------------------------
+   SECTION 3: EDITORIAL, CLERICAL TYPOGRAPHY & MULTI-COLUMN RULE LAYOUTS
+   Georgia for formal headings & narrative prose; Courier New for data/codes.
+   -------------------------------------------------------------------------- */
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-head);
+  color: var(--text);
+  line-height: 1.3;
+  letter-spacing: 0.01rem;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: 1.65rem;
+  margin: 0 0 0.45rem;
+}
+
+h2 {
+  font-size: 1.25rem;
+  margin: 1.2rem 0 0.5rem;
+}
+
+h3 {
+  font-size: 1.08rem;
+  margin: 0.95rem 0 0.4rem;
+}
+
+h4 {
+  font-size: 1rem;
+  margin: 0.8rem 0 0.35rem;
+}
+
+p {
+  margin: 0.45rem 0 0.85rem;
+  max-width: var(--prose-max);
+}
+
+ul,
+ol {
+  margin: 0.45rem 0 0.85rem;
+  padding-left: 1.45rem;
+}
+
+li {
+  margin-bottom: 0.32rem;
+  max-width: var(--prose-max);
+}
+
+blockquote {
+  margin: 0.85rem 0;
+  padding: 0.65rem 1rem;
+  background-color: var(--surface);
+  border-left: var(--b-heavy) solid var(--border);
+  border-top: var(--b-thin) solid var(--rule-line);
+  border-right: var(--b-thin) solid var(--rule-line);
+  border-bottom: var(--b-thin) solid var(--rule-line);
+  font-family: var(--font-prose);
+  color: var(--text);
+}
+
+hr {
+  border: 0;
+  border-top: var(--b-bold) solid var(--rule-line);
+  margin: 1.25rem 0;
+}
+
+/* Multi-Column Editorial & Archival Flows Using Pure rem Column Rules */
+.cols-2 {
+  columns: 2 var(--col-min-lg);
+  column-gap: var(--col-gap);
+  column-rule: var(--b-thin) solid var(--rule-line);
+  margin: 0.65rem 0;
+}
+
+.cols-3 {
+  columns: 3 var(--col-min-md);
+  column-gap: var(--col-gap-sm);
+  column-rule: var(--b-thin) solid var(--rule-line);
+  margin: 0.65rem 0;
+}
+
+.cols-2 > *,
+.cols-3 > * {
+  break-inside: avoid;
+  max-width: none;
+}
+
+.cols-2 > :first-child,
+.cols-3 > :first-child {
+  margin-top: 0;
+}
+
+/* Inline Semantic Elements */
+mark {
+  background-color: var(--focus-bg);
+  color: var(--text);
+  padding: 0.05rem 0.25rem;
+  border: var(--b-thin) solid var(--amber);
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background-color: var(--surface-alt);
+  color: var(--text);
+  border: var(--b-thin) solid var(--rule-line);
+  border-bottom: var(--b-bold) solid var(--text);
+  border-radius: var(--radius);
+  padding: 0.05rem 0.35rem;
+}
+
+ins {
+  text-decoration: underline;
+  color: var(--mint);
+  background-color: var(--ok-bg);
+  padding: 0 0.2rem;
+}
+
+del {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+time {
+  font-family: var(--font-mono);
+  color: var(--mint);
+  white-space: nowrap;
+}
+
+/* Hyperlinks & Keyboard Focus Trail */
+a {
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.1875rem;
+  text-decoration-thickness: var(--b-med);
+}
+
+a:hover {
+  color: var(--link-hover);
+  background-color: var(--info-bg);
+}
+
+a:focus,
+a:focus-visible,
+summary:focus,
+summary:focus-visible {
+  color: var(--text);
+  background-color: var(--focus-bg);
+  outline: var(--b-thick) solid var(--focus-ring);
+  outline-offset: var(--b-bold);
+  border-radius: var(--radius);
+}
+
+/* Anchor Target Spotlight */
+section,
+tr,
+details,
+.filing-card,
+.callout {
+  scroll-margin-top: 1.5rem;
+}
+
+tr:target,
+section:target > fieldset,
+details:target {
+  background-color: var(--bg);
+  outline: var(--b-thick) solid var(--focus-ring);
+  outline-offset: var(--b-bold);
+}
+
+/* Operational Inline Tokens (Depth-Gated Wrapping), Color Swatches & VS Code Dark+ Code Blocks */
+code,
+.hash {
+  font-family: var(--font-mono);
+  background-color: var(--code-bg);
+  color: var(--text);
+  border: var(--b-thin) solid var(--rule-line);
+  border-radius: var(--radius);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+code {
+  padding: 0.0625rem 0.34rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.hash {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: bottom;
+  color: var(--violet);
+  background-color: var(--violet-bg);
+  border-color: var(--violet);
+  padding: var(--token-pad-y) var(--token-pad-x);
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.38;
+}
+
+[data-swatch],
+[data-rgb] {
+  display: inline-block;
+  margin: 0.12rem 0.06rem;
+}
+
+/* Inner numeric-only RGB swatch inside <code>rgb(<span class="rgb-val" data-swatch="...">R, G, B</span>)</code> */
+code:has(> .rgb-val) {
+  display: inline-block;
+  max-width: 100%;
+  margin: 0.12rem 0.06rem;
+  padding: 0.05rem 0.3rem;
+}
+
+code .rgb-val {
+  display: inline-block;
+  margin: 0 0.06rem;
+  padding: 0 0.28rem;
+  border-radius: var(--radius);
+  line-height: 1.35;
+}
+
+/* Pure-CSS Color-Token Swatch Backgrounds (Zero-JS, Verified WCAG AAA) */
+[data-swatch="text"],
+[data-rgb="rgb(0, 0, 0)"] {
+  background-color: var(--text);
+  color: var(--inv-ink);
+  border-color: var(--text);
+}
+
+[data-swatch="muted"],
+[data-rgb="rgb(36, 46, 60)"] {
+  background-color: var(--muted);
+  color: var(--inv-ink);
+  border-color: var(--muted);
+}
+
+[data-swatch="border"],
+[data-swatch="link"],
+[data-rgb="rgb(0, 51, 102)"] {
+  background-color: var(--border);
+  color: var(--inv-ink);
+  border-color: var(--border);
+}
+
+[data-swatch="acct-pos"],
+[data-rgb="rgb(0, 56, 130)"] {
+  background-color: var(--acct-pos);
+  color: var(--inv-ink);
+  border-color: var(--acct-pos);
+}
+
+[data-swatch="acct-neg"],
+[data-rgb="rgb(138, 17, 17)"] {
+  background-color: var(--acct-neg);
+  color: var(--inv-ink);
+  border-color: var(--acct-neg);
+}
+
+[data-swatch="mint"],
+[data-rgb="rgb(6, 78, 59)"] {
+  background-color: var(--mint);
+  color: var(--inv-ink);
+  border-color: var(--mint);
+}
+
+[data-swatch="amber"],
+[data-rgb="rgb(112, 46, 0)"] {
+  background-color: var(--amber);
+  color: var(--inv-ink);
+  border-color: var(--amber);
+}
+
+[data-swatch="danger"],
+[data-rgb="rgb(127, 29, 29)"] {
+  background-color: var(--danger);
+  color: var(--inv-ink);
+  border-color: var(--danger);
+}
+
+[data-swatch="critical"],
+[data-rgb="rgb(108, 12, 56)"] {
+  background-color: var(--critical);
+  color: var(--inv-ink);
+  border-color: var(--critical);
+}
+
+[data-swatch="violet"],
+[data-rgb="rgb(64, 20, 108)"] {
+  background-color: var(--violet);
+  color: var(--inv-ink);
+  border-color: var(--violet);
+}
+
+[data-swatch="rule-line"],
+[data-rgb="rgb(76, 90, 108)"] {
+  background-color: var(--rule-line);
+  color: var(--inv-ink);
+  border-color: var(--rule-line);
+}
+
+[data-swatch="vsc-bg"],
+[data-rgb="rgb(24, 24, 28)"] {
+  background-color: var(--vsc-bg);
+  color: var(--vsc-text);
+  border-color: var(--vsc-bg);
+}
+
+[data-swatch="bg"],
+[data-rgb="rgb(255, 255, 255)"] {
+  background-color: var(--bg);
+  color: var(--text);
+  border: var(--b-med) solid var(--text);
+}
+
+[data-swatch="surface"],
+[data-rgb="rgb(244, 246, 249)"] {
+  background-color: var(--surface);
+  color: var(--text);
+  border: var(--b-med) solid var(--rule-line);
+}
+
+[data-swatch="surface-alt"],
+[data-rgb="rgb(236, 240, 245)"] {
+  background-color: var(--surface-alt);
+  color: var(--text);
+  border: var(--b-med) solid var(--rule-line);
+}
+
+[data-swatch="ok-bg"],
+[data-rgb="rgb(236, 250, 244)"] {
+  background-color: var(--ok-bg);
+  color: var(--mint);
+  border: var(--b-med) solid var(--mint);
+}
+
+[data-swatch="warn-bg"],
+[data-rgb="rgb(254, 246, 234)"] {
+  background-color: var(--warn-bg);
+  color: var(--amber);
+  border: var(--b-med) solid var(--amber);
+}
+
+[data-swatch="danger-bg"],
+[data-rgb="rgb(254, 240, 240)"] {
+  background-color: var(--danger-bg);
+  color: var(--danger);
+  border: var(--b-med) solid var(--danger);
+}
+
+/* Uniform VS Code Default Dark+ Code Blocks (Strict Pure-rem A4 Lock + Soft-Wrap) */
+pre {
+  font-family: var(--font-mono);
+  background-color: var(--vsc-bg);
+  color: var(--vsc-text);
+  border: var(--b-bold) solid var(--vsc-border);
+  border-left: var(--b-accent) solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  width: 100%;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  overflow-x: hidden;
+  line-height: 1.55;
+  tab-size: 4;
+  margin: 0.75rem 0;
+  break-inside: avoid;
+}
+
+pre[data-lang] {
+  padding-top: 0;
+}
+
+pre:has(> .code-lines) {
+  padding: 0 0 0.75rem;
+}
+
+pre[data-lang]::before {
+  content: attr(data-lang);
+  display: block;
+  margin: 0 -1rem 0.75rem;
+  padding: 0.36rem 1rem;
+  background-color: var(--vsc-header-bg);
+  color: var(--vsc-muted);
+  border-bottom: var(--b-thin) solid var(--vsc-border);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06rem;
+  text-transform: uppercase;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+pre[data-lang]:has(> .code-lines)::before {
+  margin: 0 0 0.65rem;
+}
+
+pre code {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  border: 0;
+  padding: 0;
+  background-color: var(--vsc-bg);
+  color: var(--vsc-text);
+  font-weight: 400;
+  font-size: 0.86rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Pure-CSS VS Code Line-Number Gutter & Soft-Wrap Continuation (.code-lines > .code-line)
+   Flush left gutter rail supporting 1-4 digit indices; wrapped continuation lines stay
+   indented past the gutter with a continuous blank gutter rail (exact VS Code wordWrap). */
+.code-lines {
+  counter-reset: vsc-line;
+}
+
+.code-line {
+  display: block;
+  min-height: 1.333rem;
+  counter-increment: vsc-line;
+  padding-left: 3.7rem;
+  padding-right: 1rem;
+  position: relative;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.code-line:empty::after {
+  content: " ";
+}
+
+.code-line::before {
+  content: counter(vsc-line);
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2.9rem;
+  text-align: right;
+  padding-right: 0.55rem;
+  font-variant-numeric: tabular-nums lining-nums;
+  background-color: var(--vsc-gutter-bg);
+  color: var(--vsc-muted);
+  border-right: var(--b-thin) solid var(--vsc-border);
+  user-select: none;
+}
+
+/* VS Code Default Dark+ Semantic Syntax Tokens (Zero-JS, >= 8.08:1 AAA & CVD) */
+.tok-kw { color: var(--vsc-kw); font-weight: 700; }
+.tok-ctrl { color: var(--vsc-ctrl); font-weight: 700; }
+.tok-str { color: var(--vsc-str); }
+.tok-num { color: var(--vsc-num); }
+.tok-fn { color: var(--vsc-fn); }
+.tok-type { color: var(--vsc-type); }
+.tok-com { color: var(--vsc-com); }
+.tok-var { color: var(--vsc-var); }
+.tok-punc { color: var(--vsc-punc); }
+
+/* VS Code Dark+ Diff Rows (Zero-JS, >= 8.05:1 AAA & >= 8.02:1 CVD) */
+.diff-add {
+  background-color: var(--vsc-diff-add-bg);
+  color: var(--vsc-diff-add-fg);
+  border-left: var(--b-thick) solid var(--vsc-diff-add-fg);
+}
+
+.diff-del {
+  background-color: var(--vsc-diff-del-bg);
+  color: var(--vsc-diff-del-fg);
+  border-left: var(--b-thick) solid var(--vsc-diff-del-fg);
+}
+
+.diff-hunk {
+  background-color: var(--vsc-diff-hunk-bg);
+  color: var(--vsc-diff-hunk-fg);
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+   SECTION 4: CLERICAL ARCHIVAL FILING CARD, RULED COLUMNS & SIGN-OFFS
+   Drives filing spine color & lifecycle borders directly from HTML data-*.
+   -------------------------------------------------------------------------- */
+.filing-card {
+  background-color: var(--surface);
+  border: var(--b-bold) solid var(--border);
+  border-left: var(--b-spine) solid var(--paper-margin);
+  border-radius: var(--radius);
+  padding: 0.9rem 1.05rem;
+  margin-bottom: 1rem;
+  overflow-x: clip;
+  break-inside: avoid;
+}
+
+/* Automatic Clerical Spine Classification by body[data-doc-type] */
+body[data-doc-type="governance-hub"] .filing-card,
+body[data-doc-type="root-tkg"] .filing-card,
+body[data-doc-type="hub"] .filing-card,
+body[data-doc-type="domain-hub"] .filing-card {
+  border-left-color: var(--border);
+}
+
+body[data-doc-type="rule"] .filing-card,
+body[data-doc-type="spec"] .filing-card {
+  border-left-color: var(--amber);
+}
+
+body[data-doc-type="audit"] .filing-card,
+body[data-doc-type="fiscal-audit"] .filing-card {
+  border-left-color: var(--mint);
+}
+
+body[data-doc-type="sow"] .filing-card,
+body[data-doc-type="change-request"] .filing-card {
+  border-left-color: var(--amber);
+}
+
+body[data-doc-type="handover"] .filing-card {
+  border-left-color: var(--border);
+}
+
+body[data-doc-type="decision-log"] .filing-card {
+  border-left-color: var(--violet);
+}
+
+body[data-doc-type="research"] .filing-card {
+  border-left-color: var(--danger);
+}
+
+body[data-doc-type="specimen"] .filing-card {
+  border-left-color: var(--acct-pos);
+}
+
+body[data-doc-type="readme"] .filing-card,
+body[data-doc-type="architecture"] .filing-card,
+body[data-doc-type="stage0-brief"] .filing-card,
+body[data-doc-type="model-registry"] .filing-card {
+  border-left-color: var(--acct-pos);
+}
+
+/* Automatic Clerical Lifecycle Framing by body[data-doc-status] */
+body[data-doc-status="draft"] .filing-card,
+body[data-doc-status="review"] .filing-card {
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+body[data-doc-status="frozen"] .filing-card,
+body[data-doc-status="archived"] .filing-card {
+  border: var(--b-heavy) double var(--text);
+  border-left: var(--b-spine) solid var(--text);
+}
+
+body[data-doc-status="superseded"] .filing-card,
+body[data-doc-status="deprecated"] .filing-card {
+  border: var(--b-thick) dashed var(--muted);
+  border-left: var(--b-spine) solid var(--muted);
+}
+
+body[data-doc-status="revoked"] .filing-card {
+  border: var(--b-heavy) double var(--danger);
+  border-left: var(--b-spine) solid var(--danger);
+  background-color: var(--danger-bg);
+}
+
+.filing-card-title {
+  border-bottom: var(--b-bold) solid var(--rule-line);
+  padding-bottom: 0.55rem;
+  margin-bottom: 0.65rem;
+}
+
+.filing-card-subtitle {
+  font-family: var(--font-prose);
+  color: var(--muted);
+  margin: 0;
+  font-size: 0.95rem;
+  max-width: var(--prose-max);
+}
+
+/* Ruled Archival Filing Columns (Orphan-Safe Horizontal + Vertical Column Rules in Pure rem) */
+.filing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--col-min-filing), 100%), 1fr));
+  gap: 0;
+  background-color: var(--surface);
+  border-top: var(--b-thin) solid var(--rule-line);
+  border-left: var(--b-thin) solid var(--rule-line);
+  margin: 0;
+  font-family: var(--font-mono);
+}
+
+.filing-row {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-x: clip;
+  padding: 0.45rem 0.6rem;
+  background-color: var(--surface);
+  border-right: var(--b-thin) solid var(--rule-line);
+  border-bottom: var(--b-thin) solid var(--rule-line);
+}
+
+.filing-grid .tag,
+.filing-grid code,
+.signoff-meta .tag,
+.signoff-meta code,
+.footer-grid .tag,
+.footer-grid code,
+.metric-card .tag,
+.metric-card code {
+  display: inline-block;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 0.76rem;
+  line-height: 1.38;
+  padding: var(--token-pad-y) var(--token-pad-x);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  vertical-align: top;
+  text-align: left;
+}
+
+.filing-grid .tag.tag-critical,
+.signoff-meta .tag.tag-critical,
+.footer-grid .tag.tag-critical,
+.metric-card .tag.tag-critical {
+  max-width: calc(100% - var(--token-outline-guard));
+  margin: var(--b-med);
+}
+
+.filing-row dt {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05rem;
+  color: var(--muted);
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.filing-row dd {
+  font-family: var(--font-mono);
+  margin: 0.16rem 0 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Clerical Rubber-Stamp & Sterile Archival Redaction Marker
+   OPSEC RULE: NEVER place real sensitive data inside .redacted!
+   Purge sensitive values from HTML source first; emit only sterile stubs. */
+.stamp {
+  display: inline-block;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: 0.2rem 0.55rem;
+  border: var(--b-thick) double var(--text);
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+.stamp-verified {
+  border-color: var(--mint);
+  color: var(--mint);
+  background-color: var(--ok-bg);
+}
+
+.stamp-draft {
+  border: var(--b-bold) dashed var(--amber);
+  color: var(--amber);
+  background-color: var(--warn-bg);
+}
+
+.stamp-void,
+.stamp-revoked {
+  border-color: var(--danger);
+  color: var(--danger);
+  background-color: var(--danger-bg);
+}
+
+.redacted {
+  display: inline-block;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.04rem;
+  text-transform: uppercase;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background-color: var(--redact-bg);
+  color: var(--inv-ink);
+  padding: 0.06rem 0.45rem;
+  border: var(--b-thin) solid var(--redact-bg);
+  text-decoration: none;
+}
+
+/* Human-First Coding: Clerical /s/ Audit Sign-Off & Attestation Card */
+.signoff-card {
+  background-color: var(--surface);
+  border: var(--b-bold) solid var(--text);
+  border-left: var(--b-bar) solid var(--mint);
+  padding: 0.85rem 1rem;
+  margin: 0.9rem 0;
+  break-inside: avoid;
+}
+
+.signoff-header {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06rem;
+  color: var(--mint);
+  border-bottom: var(--b-thin) solid var(--rule-line);
+  padding-bottom: 0.3rem;
+  margin: 0 0 0.55rem;
+}
+
+.signoff-line {
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text);
+  border-bottom: var(--b-bold) solid var(--text);
+  padding: 0.25rem 0 0.2rem;
+  margin: 0.35rem 0 0.55rem;
+}
+
+/* Ruled Column Sign-Off Metadata Grid (Orphan-Safe Pure rem Rules) */
+.signoff-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--col-min-sm), 100%), 1fr));
+  gap: 0;
+  background-color: var(--surface);
+  border-top: var(--b-thin) solid var(--rule-line);
+  border-left: var(--b-thin) solid var(--rule-line);
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+}
+
+.signoff-meta > div {
+  min-width: 0;
+  overflow-x: clip;
+  background-color: var(--surface);
+  border-right: var(--b-thin) solid var(--rule-line);
+  border-bottom: var(--b-thin) solid var(--rule-line);
+  padding: 0.35rem 0.5rem;
+}
+
+.signoff-meta dt {
+  text-transform: uppercase;
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.signoff-meta dd {
+  margin: 0.1rem 0 0;
+  color: var(--text);
+  font-weight: 700;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.signoff-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(var(--col-min-lg), 1fr));
+  gap: 0.85rem;
+  margin: 0.85rem 0;
+}
+
+.signoff-grid .signoff-card {
+  margin: 0;
+}
+
+/* --------------------------------------------------------------------------
+   SECTION 5: CYBERSECURITY COLOR SECURITY (TLP 2.0, AI TIERS, PROVENANCE, WARN)
+   Triple-Channel Encoded: Opaque rgb() + Distinct Border Geometry + Text Label
+   -------------------------------------------------------------------------- */
+.tlp-banner {
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06rem;
+  text-align: center;
+  padding: 0.45rem 0.85rem;
+  margin: 0 0 0.85rem;
+  border: var(--b-bold) solid var(--text);
+  background-color: var(--surface);
+  color: var(--text);
+  break-inside: avoid;
+}
+
+.tlp-banner[data-tlp="clear"],
+.tlp-clear {
+  background-color: var(--bg);
+  color: var(--text);
+  border: var(--b-bold) dotted var(--text);
+}
+
+.tlp-banner[data-tlp="green"],
+.tlp-green {
+  background-color: var(--ok-bg);
+  color: var(--mint);
+  border: var(--b-bold) solid var(--mint);
+}
+
+.tlp-banner[data-tlp="amber"],
+.tlp-amber {
+  background-color: var(--warn-bg);
+  color: var(--amber);
+  border: var(--b-bold) dashed var(--amber);
+}
+
+.tlp-banner[data-tlp="amber-strict"],
+.tlp-amber-strict {
+  background-color: var(--warn-bg);
+  color: var(--amber);
+  border: var(--b-heavy) double var(--amber);
+}
+
+.tlp-banner[data-tlp="red"],
+.tlp-red {
+  background-color: var(--tlp-red-bg);
+  color: var(--inv-ink);
+  border: var(--b-heavy) double var(--inv-ink);
+  outline: var(--b-bold) solid var(--tlp-red-bg);
+}
+
+/* Semantic Status Tags & Security Pills */
+.tag {
+  display: inline-block;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.38;
+  border: var(--b-med) dotted var(--border);
+  background-color: var(--surface-alt);
+  color: var(--text);
+  padding: var(--token-pad-y) var(--token-pad-x);
+  border-radius: var(--radius);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  vertical-align: middle;
+}
+
+.tag-info {
+  border: var(--b-med) dotted var(--link);
+  background-color: var(--info-bg);
+  color: var(--link);
+}
+
+.tag-ok,
+.tag-human {
+  border: var(--b-med) solid var(--mint);
+  background-color: var(--bg);
+  color: var(--mint);
+}
+
+.tag-warn {
+  border: var(--b-med) solid var(--frame-yellow);
+  background-color: var(--ind-yellow-fill);
+  color: var(--text);
+}
+
+.tag-active {
+  border: var(--b-med) solid var(--mint);
+  background-color: var(--ind-green-fill);
+  color: var(--text);
+  animation: tkg-flash-active 1s steps(1, end) infinite;
+}
+
+.tag-off {
+  border: var(--b-med) solid var(--danger);
+  background-color: var(--bg);
+  color: var(--danger);
+}
+
+.tag-danger {
+  border: var(--b-bold) solid var(--danger);
+  background-color: var(--ind-red-fill);
+  color: var(--inv-ink);
+  animation: tkg-flash-error 1s steps(1, end) infinite;
+}
+
+/* Discrete 500ms (1Hz) High-Contrast Signal-Lamp Animations (G<->B Active, R<->Y Error) */
+@keyframes tkg-flash-active {
+  0%, 49.99% {
+    background-color: var(--ind-green-fill);
+    color: var(--text);
+    border-color: var(--mint);
+  }
+  50%, 100% {
+    background-color: var(--ind-blue-fill);
+    color: var(--inv-ink);
+    border-color: var(--border);
+  }
+}
+
+@keyframes tkg-flash-active-led {
+  0%, 49.99% {
+    background-color: var(--text);
+  }
+  50%, 100% {
+    background-color: var(--inv-ink);
+  }
+}
+
+@keyframes tkg-flash-error {
+  0%, 49.99% {
+    background-color: var(--ind-red-fill);
+    color: var(--inv-ink);
+    border-color: var(--danger);
+  }
+  50%, 100% {
+    background-color: var(--ind-yellow-fill);
+    color: var(--text);
+    border-color: var(--frame-yellow);
+  }
+}
+
+@keyframes tkg-flash-error-led {
+  0%, 49.99% {
+    background-color: var(--inv-ink);
+  }
+  50%, 100% {
+    background-color: var(--text);
+  }
+}
+
+/* Pure-White Scan-Read Status Indicator Badges (Green -> Yellow -> Red + 500ms G/B & R/Y Lamps) */
+.ind-idle,
+.ind-warn,
+.ind-active,
+.ind-off,
+.ind-error {
+  display: inline-block;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.38;
+  background-color: var(--bg);
+  padding: var(--token-pad-y) var(--token-pad-x);
+  border-radius: var(--radius);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  vertical-align: middle;
+}
+
+.ind-idle::before,
+.ind-warn::before,
+.ind-active::before,
+.ind-off::before,
+.ind-error::before {
+  content: "";
+  display: inline-block;
+  width: 0.625rem;
+  height: 0.625rem;
+  margin-right: 0.375rem;
+  vertical-align: middle;
+}
+
+.ind-idle {
+  border: var(--b-med) solid var(--mint);
+  color: var(--mint);
+}
+
+.ind-idle::before {
+  border-radius: 50%;
+  background-color: var(--mint);
+}
+
+.ind-warn {
+  border: var(--b-med) solid var(--frame-yellow);
+  background-color: var(--ind-yellow-fill);
+  color: var(--text);
+}
+
+.ind-warn::before {
+  background-color: var(--text);
+  clip-path: polygon(10% 25%, 90% 25%, 90% 75%, 10% 75%);
+}
+
+.ind-active {
+  border: var(--b-med) solid var(--mint);
+  background-color: var(--ind-green-fill);
+  color: var(--text);
+  animation: tkg-flash-active 1s steps(1, end) infinite;
+}
+
+.ind-active::before {
+  border-radius: 0;
+  background-color: var(--text);
+  animation: tkg-flash-active-led 1s steps(1, end) infinite;
+}
+
+.ind-off {
+  border: var(--b-med) solid var(--danger);
+  color: var(--danger);
+}
+
+.ind-off::before {
+  background-color: var(--danger);
+  clip-path: polygon(50% 6%, 4% 94%, 96% 94%);
+}
+
+.ind-error {
+  border: var(--b-bold) solid var(--danger);
+  background-color: var(--ind-red-fill);
+  color: var(--inv-ink);
+  animation: tkg-flash-error 1s steps(1, end) infinite;
+}
+
+.ind-error::before {
+  background-color: var(--inv-ink);
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  animation: tkg-flash-error-led 1s steps(1, end) infinite;
+}
+
+/* 7 Solid Rainbow Group Frame Utility Classes (Pure-White Background, AAA >= 7.56:1) */
+.frame-1-red {
+  border: var(--b-bold) solid var(--frame-red);
+  background-color: var(--bg);
+}
+
+.frame-2-yellow {
+  border: var(--b-bold) solid var(--frame-yellow);
+  background-color: var(--bg);
+}
+
+.frame-3-green {
+  border: var(--b-bold) solid var(--frame-green);
+  background-color: var(--bg);
+}
+
+.frame-4-blue {
+  border: var(--b-bold) solid var(--frame-blue);
+  background-color: var(--bg);
+}
+
+.frame-5-indigo {
+  border: var(--b-bold) solid var(--frame-indigo);
+  background-color: var(--bg);
+}
+
+.frame-6-orange {
+  border: var(--b-bold) solid var(--frame-orange);
+  background-color: var(--bg);
+}
+
+.frame-7-violet {
+  border: var(--b-bold) solid var(--frame-violet);
+  background-color: var(--bg);
+}
+
+.tag-critical {
+  border: var(--b-thick) double var(--inv-ink);
+  outline: var(--b-med) solid var(--critical);
+  background-color: var(--critical);
+  color: var(--inv-ink);
+  max-width: calc(100% - var(--token-outline-guard));
+  margin: var(--b-med);
+}
+
+.tag-ai {
+  border: var(--b-med) solid var(--violet);
+  border-left: var(--b-heavy) solid var(--violet);
+  background-color: var(--violet-bg);
+  color: var(--violet);
+}
+
+/* Dedicated Short Security Injection / OpSec Alert Token: WARN */
+.tag-sec-warn,
+[data-opsec="warn"] {
+  display: inline-block;
+  max-width: calc(100% - var(--token-outline-guard-bold));
+  margin: var(--b-bold);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.06rem;
+  text-transform: uppercase;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background-color: var(--tlp-red-bg);
+  color: var(--inv-ink);
+  border: var(--b-thick) double var(--inv-ink);
+  outline: var(--b-bold) solid var(--tlp-red-bg);
+  padding: 0.08rem 0.5rem;
+}
+
+/* Callouts & Policy Banners */
+.callout {
+  border: var(--b-thin) solid var(--rule-line);
+  border-left: var(--b-accent) solid var(--border);
+  background-color: var(--surface);
+  padding: 0.72rem 0.95rem;
+  margin: 0.75rem 0;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  break-inside: avoid;
+}
+
+.callout p:last-child {
+  margin-bottom: 0;
+}
+
+.callout-info {
+  border-left-color: var(--link);
+  background-color: var(--info-bg);
+}
+
+.callout-ok {
+  border-left-color: var(--mint);
+  background-color: var(--ok-bg);
+}
+
+.callout-policy {
+  border-left: var(--b-accent) dashed var(--amber);
+  border-color: var(--amber);
+  border-left-width: var(--b-bar);
+  background-color: var(--warn-bg);
+}
+
+.callout-danger {
+  border-color: var(--danger);
+  border-left: var(--b-bar) solid var(--danger);
+  background-color: var(--danger-bg);
+}
+
+.callout-critical {
+  border: var(--b-thick) double var(--critical);
+  border-left: var(--b-spine) solid var(--critical);
+  background-color: var(--critical-bg);
+}
+
+.callout-provenance {
+  border-color: var(--violet);
+  border-left: var(--b-bar) solid var(--violet);
+  background-color: var(--violet-bg);
+}
+
+/* --------------------------------------------------------------------------
+   SECTION 6: NAVIGATION, SECTIONS, FIELDSETS & NATIVE ZERO-JS DRAWERS
+   -------------------------------------------------------------------------- */
+nav.tkg-nav {
+  background-color: var(--surface);
+  border: var(--b-med) solid var(--rule-line);
+  border-radius: var(--radius);
+  padding: 0.7rem 0.95rem;
+  margin-bottom: 1.1rem;
+  font-family: var(--font-mono);
+  break-inside: avoid;
+}
+
+nav.tkg-nav .nav-label {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--amber);
+  text-transform: uppercase;
+  letter-spacing: 0.05rem;
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+nav.tkg-nav ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 1.05rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+nav.tkg-nav li {
+  font-size: 0.88rem;
+  margin: 0;
+  max-width: none;
+}
+
+section {
+  margin-bottom: 1.25rem;
+}
+
+fieldset {
+  min-width: 0;
+  max-width: 100%;
+  border: var(--b-med) solid var(--rule-line);
+  border-radius: var(--radius);
+  background-color: var(--bg);
+  padding: 0.9rem 1rem;
+  margin: 0;
+}
+
+legend {
+  font-family: var(--font-head);
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: 0 0.5rem;
+  color: var(--text);
+  background-color: var(--bg);
+}
+
+/* Accessible Inline SVG Figures */
+figure {
+  margin: 0.85rem 0 0.45rem;
+  text-align: center;
+  break-inside: avoid;
+}
+
+figure svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  border: var(--b-thin) solid var(--rule-line);
+  background-color: var(--bg);
+}
+
+figcaption {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin-top: 0.45rem;
+  text-align: left;
+}
+
+/* Native Zero-JS Collapsible Drawers */
+details {
+  border: var(--b-med) solid var(--rule-line);
+  border-radius: var(--radius);
+  background-color: var(--surface);
+  padding: 0.55rem 0.85rem;
+  margin: 0.55rem 0;
+  break-inside: avoid;
+}
+
+details[open] {
+  border-color: var(--border);
+  background-color: var(--bg);
+}
+
+summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--link);
+  padding: 0.2rem 0;
+}
+
+summary:hover {
+  color: var(--link-hover);
+}
+
+/* Multi-Column File Index With Pure-rem Dashed Column Rule */
+.file-list {
+  columns: 2 var(--col-min-lg);
+  column-gap: var(--col-gap);
+  column-rule: var(--b-thin) dashed var(--rule-line);
+  margin: 0.45rem 0 0.25rem;
+  padding-left: 1.2rem;
+  font-family: var(--font-mono);
+}
+
+.file-list li {
+  break-inside: avoid;
+  margin-bottom: 0.22rem;
+  font-size: 0.84rem;
+}
+
+.checklist {
+  list-style: none;
+  padding-left: 0;
+}
+
+.checklist li {
+  padding: 0.3rem 0;
+  border-bottom: var(--b-thin) dashed var(--rule-line);
+  max-width: none;
+}
+
+dl.ledger dt {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--border);
+  margin-top: 0.65rem;
+}
+
+dl.ledger dd {
+  margin: 0.15rem 0 0.45rem 1rem;
+  max-width: var(--prose-max);
+}
+
+/* --------------------------------------------------------------------------
+   SECTION 7: ACCOUNTANCY & BOOKKEEPING LEDGER TABLES
+   Positive Integers = Deep Blue | Negative Integers = Deep Crimson + (Parens)
+   Single Top Rule = Subtotal | GAAP 0.25rem Double Bottom Rule = Total
+   -------------------------------------------------------------------------- */
+.table-wrap {
+  overflow-x: auto;
+  width: 100%;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.55rem 0;
+  font-size: 0.88rem;
+  background-color: var(--bg);
+}
+
+caption {
+  text-align: left;
+  font-family: var(--font-mono);
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin-bottom: 0.38rem;
+}
+
+th,
+td {
+  border: var(--b-thin) solid var(--rule-line);
+  padding: 0.48rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+th {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04rem;
+  background-color: var(--surface-alt);
+  color: var(--text);
+  border-bottom: var(--b-bold) solid var(--text);
+}
+
+tbody tr {
+  background-color: var(--bg);
+  break-inside: avoid;
+}
+
+tbody tr:nth-child(even) {
+  background-color: var(--ledger-stripe);
+}
+
+.num,
+.num-pos,
+.num-neg,
+.num-zero,
+.num-audit,
+.acct-pos,
+.acct-neg,
+.acct-variance {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.num-pos,
+.acct-pos {
+  color: var(--acct-pos);
+  font-weight: 700;
+}
+
+.num-neg,
+.acct-neg {
+  color: var(--acct-neg);
+  font-weight: 700;
+}
+
+.num-zero {
+  color: var(--muted);
+}
+
+.num-audit,
+.acct-variance {
+  color: var(--amber);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 0.1875rem;
+}
+
+.date {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  color: var(--mint);
+  font-weight: 700;
+}
+
+/* GAAP Ledger Rule Lines: Single Top Subtotal & Double Bottom Grand Total */
+tr.ledger-subtotal td,
+tr.ledger-subtotal th {
+  border-top: var(--b-bold) solid var(--text);
+  background-color: var(--surface);
+  font-weight: 700;
+}
+
+tr.ledger-total td,
+tr.ledger-total th,
+tfoot tr td,
+tfoot tr th {
+  border-top: var(--b-bold) solid var(--text);
+  border-bottom: var(--b-heavy) double var(--text);
+  background-color: var(--surface-alt);
+  font-weight: 700;
+}
+
+/* Preserved Audit Trail Void / Superseded Ledger Row (Never Silently Erased) */
+tr.ledger-void td,
+.entry-void {
+  color: var(--muted);
+  text-decoration: line-through;
+  background-color: var(--surface);
+}
+
+/* --------------------------------------------------------------------------
+   SECTION 7B: BUSINESS, AUDIT & TECHNICAL COMPONENTS (PURE rem COLUMNS)
+   KPI Strips, Chronological Timeline, Risk Matrix, API Endpoints, ISO Revs
+   -------------------------------------------------------------------------- */
+
+/* Executive KPI / Summary Scorecard Strip (Ruled Pure-rem Columns) */
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--col-min-sm), 100%), 1fr));
+  gap: 0.65rem;
+  margin: 0.7rem 0 0.95rem;
+  break-inside: avoid;
+}
+
+.metric-card {
+  min-width: 0;
+  overflow-x: clip;
+  background-color: var(--surface);
+  border: var(--b-med) solid var(--rule-line);
+  border-top: var(--b-heavy) solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 0.72rem;
+  break-inside: avoid;
+}
+
+.metric-card.metric-ok { border-top-color: var(--mint); background-color: var(--ok-bg); }
+.metric-card.metric-pos { border-top-color: var(--acct-pos); background-color: var(--info-bg); }
+.metric-card.metric-neg { border-top-color: var(--acct-neg); background-color: var(--danger-bg); }
+.metric-card.metric-warn { border-top-color: var(--amber); background-color: var(--warn-bg); }
+.metric-card.metric-danger { border-top-color: var(--danger); background-color: var(--danger-bg); }
+.metric-card.metric-info { border-top-color: var(--border); background-color: var(--info-bg); }
+
+.metric-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04rem;
+  color: var(--muted);
+  margin-bottom: 0.22rem;
+}
+
+.metric-value {
+  display: block;
+  max-width: 100%;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.metric-card.metric-ok .metric-value { color: var(--mint); }
+.metric-card.metric-pos .metric-value { color: var(--acct-pos); }
+.metric-card.metric-neg .metric-value { color: var(--acct-neg); }
+.metric-card.metric-warn .metric-value { color: var(--amber); }
+.metric-card.metric-danger .metric-value { color: var(--danger); }
+
+.metric-note {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+
+/* Chronological Audit / Milestone Timeline Rail */
+ol.timeline {
+  list-style: none;
+  padding: 0 0 0 1.25rem;
+  margin: 0.7rem 0;
+  border-left: var(--b-thick) solid var(--border);
+}
+
+ol.timeline li.timeline-item {
+  position: relative;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--surface);
+  border: var(--b-thin) solid var(--rule-line);
+  border-left: var(--b-heavy) solid var(--border);
+  max-width: none;
+  break-inside: avoid;
+}
+
+ol.timeline li.timeline-item.tl-ok { border-left-color: var(--mint); background-color: var(--ok-bg); }
+ol.timeline li.timeline-item.tl-warn { border-left-color: var(--amber); background-color: var(--warn-bg); }
+ol.timeline li.timeline-item.tl-danger { border-left-color: var(--danger); background-color: var(--danger-bg); }
+
+.timeline-ts {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--mint);
+  white-space: nowrap;
+  margin-right: 0.55rem;
+}
+
+.timeline-title {
+  font-family: var(--font-head);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.timeline-body {
+  margin: 0.25rem 0 0;
+  font-size: 0.92rem;
+}
+
+/* Triple-Encoded Risk Matrix (Likelihood x Impact) */
+table.risk-matrix th,
+table.risk-matrix td {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+table.risk-matrix th[scope="row"] {
+  text-align: left;
+  background-color: var(--surface-alt);
+}
+
+td.risk-low {
+  background-color: var(--ok-bg);
+  color: var(--mint);
+  border: var(--b-med) solid var(--mint);
+}
+
+td.risk-med {
+  background-color: var(--warn-bg);
+  color: var(--amber);
+  border: var(--b-med) dashed var(--amber);
+}
+
+td.risk-high {
+  background-color: var(--danger-bg);
+  color: var(--danger);
+  border: var(--b-bold) solid var(--danger);
+}
+
+td.risk-crit {
+  background-color: var(--critical);
+  color: var(--inv-ink);
+  border: var(--b-thick) double var(--inv-ink);
+  outline: var(--b-med) solid var(--critical);
+}
+
+/* ISO Document Control / Revision History Table */
+table.rev-table {
+  font-size: 0.84rem;
+}
+
+table.rev-table td:first-child,
+table.rev-table td:nth-child(2) {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+/* API / Service Contract Endpoint Card */
+.endpoint-card {
+  border: var(--b-med) solid var(--rule-line);
+  border-radius: var(--radius);
+  background-color: var(--bg);
+  margin: 0.7rem 0;
+  break-inside: avoid;
+}
+
+.endpoint-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--surface);
+  border-bottom: var(--b-med) solid var(--rule-line);
+  font-family: var(--font-mono);
+}
+
+.http-method {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.05rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 0.1rem 0.48rem;
+  border-radius: var(--radius);
+  color: var(--inv-ink);
+}
+
+.http-get { background-color: var(--acct-pos); border: var(--b-med) solid var(--acct-pos); }
+.http-post { background-color: var(--mint); border: var(--b-med) solid var(--mint); }
+.http-put { background-color: var(--amber); border: var(--b-med) dashed var(--inv-ink); outline: var(--b-med) solid var(--amber); }
+.http-del { background-color: var(--danger); border: var(--b-bold) double var(--inv-ink); outline: var(--b-med) solid var(--danger); }
+
+.endpoint-path {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text);
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.endpoint-body {
+  padding: 0.65rem 0.85rem;
+}
+
+.endpoint-body p:last-child {
+  margin-bottom: 0;
+}
+
+/* --------------------------------------------------------------------------
+   SECTION 8: RECEPTIVE LEGAL & ATTRIBUTION FOOTER (RULED COLUMNS)
+   -------------------------------------------------------------------------- */
+footer.doc-footer {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  border-top: var(--b-bold) solid var(--text);
+  padding-top: 0.85rem;
+  margin-top: 1.65rem;
+  break-inside: avoid;
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--col-min-md), 100%), 1fr));
+  gap: 0;
+  background-color: var(--bg);
+  border-top: var(--b-thin) solid var(--rule-line);
+  border-left: var(--b-thin) solid var(--rule-line);
+  margin: 0 0 0.5rem;
+}
+
+.footer-item {
+  min-width: 0;
+  overflow-x: clip;
+  background-color: var(--bg);
+  border-right: var(--b-thin) solid var(--rule-line);
+  border-bottom: var(--b-thin) solid var(--rule-line);
+  padding: 0.45rem 0.65rem;
+}
+
+.footer-item dt {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05rem;
+  color: var(--muted);
+}
+
+.footer-item dd {
+  margin: 0.14rem 0 0;
+  color: var(--text);
+  font-weight: 700;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   SECTION 9: TERMINAL LAYER-2 PURE-CSS OPSEC LOCKDOWN (!important)
+   1. History-Sniffing / Shoulder-Surfing Protection (a:visited unified)
+   2. Hard display:none !important on ALL disallowed schemes, active tags,
+      tracking beacons, and keyboard-hijack attributes (100% un-focusable,
+      un-tabbable, and un-clickable by mouse OR keyboard).
+   3. Pure-CSS :has() WARN Tamper Tripwires: fires BOTH a document-top crimson
+      WARN alert AND an inline [WARN] pill on the exact parent container if
+      ANY disallowed or injected markup exists anywhere in the HTML DOM.
+   ========================================================================== */
+
+/* 9.1 Visited-Link History Privacy Lock */
+a:visited {
+  color: var(--link) !important;
+}
+
+/* 9.2 Hard Quarantine: Disallowed URL Schemes, Tracking Beacons, Active Elements
+   & Keyboard Hijack Surfaces -> display: none !important (Zero Mouse/Tab/Enter) */
+a[href*="://" i],
+a[href^="//"],
+a[href^="\\"],
+a[href^="mailto:" i],
+a[href^="tel:" i],
+a[href^="sms:" i],
+a[href^="javascript:" i],
+a[href^="vbscript:" i],
+a[href^="data:" i],
+a[href^="blob:" i],
+a[href^="about:" i],
+a[href^="view-source:" i],
+a[ping],
+a[download],
+area[href],
+iframe,
+object,
+embed,
+applet,
+frame,
+frameset,
+form,
+input,
+button,
+select,
+textarea,
+script,
+style,
+[contenteditable],
+[accesskey],
+[tabindex]:not([tabindex="-1"]):not([tabindex="0"]),
+img[src*="://" i],
+img[src^="//"],
+img[src^="\\"],
+video[src*="://" i],
+video[src^="//"],
+audio[src*="://" i],
+audio[src^="//"],
+source[src*="://" i],
+source[src^="//"],
+track[src*="://" i] {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* 9.3 Pure-CSS Document-Wide :has() WARN Intrusion Tripwire (Head & Body) */
+:root:has(
+  meta[http-equiv="refresh" i],
+  base,
+  link[href*="://" i],
+  link[href^="//"],
+  link[href^="\\"],
+  a[href*="://" i],
+  a[href^="//"],
+  a[href^="\\"],
+  a[href^="mailto:" i],
+  a[href^="tel:" i],
+  a[href^="sms:" i],
+  a[href^="javascript:" i],
+  a[href^="vbscript:" i],
+  a[href^="data:" i],
+  a[href^="blob:" i],
+  a[href^="about:" i],
+  a[href^="view-source:" i],
+  a[ping],
+  a[download],
+  area[href],
+  iframe,
+  object,
+  embed,
+  applet,
+  frame,
+  frameset,
+  form,
+  input,
+  button,
+  select,
+  textarea,
+  script,
+  style,
+  [style],
+  [contenteditable],
+  [accesskey],
+  [tabindex]:not([tabindex="-1"]):not([tabindex="0"]),
+  img[src*="://" i],
+  img[src^="//"],
+  img[src^="\\"],
+  video[src*="://" i],
+  video[src^="//"],
+  audio[src*="://" i],
+  audio[src^="//"],
+  source[src*="://" i],
+  source[src^="//"],
+  track[src*="://" i]
+) body::before {
+  content: "WARN // DISALLOWED OR SUSPICIOUS MARKUP HIDDEN BY OPSEC CSS FILTER -- AUDIT SOURCE IMMEDIATELY";
+  display: block !important;
+  font-family: 'Courier New', Courier, monospace !important;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05rem !important;
+  text-transform: uppercase !important;
+  text-align: center !important;
+  background-color: rgb(127, 29, 29) !important;
+  color: rgb(255, 255, 255) !important;
+  border: 0.25rem double rgb(255, 255, 255) !important;
+  outline: 0.1875rem solid rgb(127, 29, 29) !important;
+  padding: 0.7rem 1rem !important;
+  margin: 0 0 1.1rem !important;
+}
+
+/* 9.4 Local Container :has() Inline [WARN] Marker Pinpointing Hidden Injections */
+:is(p, li, td, th, dd, div, section, .filing-card):has(
+  > a[href*="://" i],
+  > a[href^="//"],
+  > a[href^="\\"],
+  > a[href^="mailto:" i],
+  > a[href^="tel:" i],
+  > a[href^="sms:" i],
+  > a[href^="javascript:" i],
+  > a[href^="vbscript:" i],
+  > a[href^="data:" i],
+  > a[href^="blob:" i],
+  > a[href^="about:" i],
+  > a[href^="view-source:" i],
+  > a[ping],
+  > a[download],
+  > area[href],
+  > iframe,
+  > object,
+  > embed,
+  > applet,
+  > frame,
+  > frameset,
+  > form,
+  > input,
+  > button,
+  > select,
+  > textarea,
+  > script,
+  > style,
+  > [style],
+  > [contenteditable],
+  > [accesskey],
+  > [tabindex]:not([tabindex="-1"]):not([tabindex="0"]),
+  > img[src*="://" i],
+  > img[src^="//"],
+  > img[src^="\\"],
+  > video[src*="://" i],
+  > audio[src*="://" i]
+)::after {
+  content: " [WARN] ";
+  display: inline-block !important;
+  font-family: 'Courier New', Courier, monospace !important;
+  font-size: 0.8rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06rem !important;
+  background-color: rgb(127, 29, 29) !important;
+  color: rgb(255, 255, 255) !important;
+  border: 0.125rem double rgb(255, 255, 255) !important;
+  outline: 0.09375rem solid rgb(127, 29, 29) !important;
+  padding: 0.04rem 0.42rem !important;
+  margin-left: 0.35rem !important;
+  vertical-align: middle !important;
+}
+
+/* 9.5 Pure-HTML 127.0.0.1 Loopback Gate & Progressive Code-Table Enhancements (v0.0.3) */
+.loopback-only-gate {
+  display: none;
+}
+
+samp {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--text);
+}
+
+table.code-table td {
+  overflow-wrap: anywhere;
+}
+
+table.code-table td.num {
+  width: 3.4rem;
+}
+
+table.code-table td.op {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  width: 4.4rem;
+}

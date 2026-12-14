@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Briskli 2.0</title>
+  <script src="/preload.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar" role="banner">
+      <div class="status-row">
+        <div class="brand-cluster">
+          <span id="lamp" class="lamp lamp-idle" aria-hidden="true"></span>
+          <span class="brand-badge">BRISKLI 2.0</span>
+          <span id="addr-pill" class="meta-pill">127.0.0.1:--</span>
+          <span id="crypto-pill" class="meta-pill">TLS 1.3</span>
+          <span id="node-pill" class="meta-pill">[0/0]</span>
+          <span id="audit-pill" class="meta-pill" title="Live .wasm HTML-TKG & Custody Status">v0.0.0 · --</span>
+        </div>
+
+        <div class="action-cluster">
+          <button id="btn-comment" type="button" class="btn" aria-expanded="false" aria-controls="comment-drawer" title="Write a comment on this page or selected text">+ Comment</button>
+          <button id="btn-pick-top" type="button" class="btn" aria-pressed="false" title="Pick any block, paragraph, or table cell to comment or quote">Pick block</button>
+          <button id="btn-notes" type="button" class="btn" aria-expanded="false" aria-controls="notes-panel">Comments (0)</button>
+          <div class="quotes-split" role="group" aria-label="Saved quotes actions">
+            <button id="btn-quotes" type="button" class="btn quotes-split-main" aria-expanded="false" aria-controls="quotes-panel" title="Open saved quotes dropdown to send individually or delete">Quotes (0) &#9662;</button>
+            <button id="btn-send-quotes-top" type="button" class="btn btn-primary quotes-split-send hidden" title="Review, edit, and send all saved quotes to Agent">Send All</button>
+          </div>
+          <button id="btn-send-top" type="button" class="btn btn-primary" aria-expanded="false" aria-controls="send-drawer" title="Review, edit, and send feedback to the Agent">Send to Agent</button>
+          <button id="btn-signoff" type="button" class="btn" title="Approve Stage or Request Changes">Sign-Off</button>
+          <button id="btn-reload" type="button" class="btn" title="Reload document from Briskli 2.0">Reload</button>
+          <a id="btn-open-browser" class="btn hidden" href="http://127.0.0.1:47320/" target="_blank" rel="noopener" title="Open in selected browser">Browser &#8599;</a>
+          <button id="btn-source" type="button" class="btn hidden" title="Open raw HTML in code viewer" disabled>Source</button>
+          <span class="topbar-sep" aria-hidden="true"></span>
+          <a id="link-pastarafian" class="btn btn-pastarafian" href="https://pastarafian.org" target="_blank" rel="noopener noreferrer" title="Visit pastarafian.org">pastarafian.org &#8599;</a>
+          <button id="btn-donate" type="button" class="btn btn-donate" aria-haspopup="dialog" aria-controls="donate-bg" title="Support Pastarafian open-source development">
+            <svg class="icon-donate-heart" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" focusable="false">
+              <path fill="currentColor" d="M8 14.25l-1.05-.96C3.2 9.9 1 7.9 1 5.4 1 3.4 2.55 1.85 4.55 1.85c1.14 0 2.24.53 2.95 1.38.71-.85 1.81-1.38 2.95-1.38C12.45 1.85 14 3.4 14 5.4c0 2.5-2.2 4.5-5.95 7.89L8 14.25z"/>
+            </svg>
+            <span>Donate</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="comment-drawer" class="comment-drawer hidden" role="region" aria-label="Add Comment">
+        <div class="quote-bar">
+          <span id="selection-preview" class="selection-preview">Highlight text or click Pick block to target a block, or write a general page comment.</span>
+          <div class="quote-bar-actions">
+            <button id="btn-pick-anchor" type="button" class="btn-link" aria-pressed="false" title="Click any block, heading, or table cell to pick it for this comment">Pick block</button>
+            <button id="btn-clear-quote" type="button" class="btn-link hidden">Clear</button>
+          </div>
+        </div>
+        <form id="comment-form" class="comment-form">
+          <div class="composer-col">
+            <textarea id="comment-input" rows="2" class="comment-input" placeholder="Write your comment, answer, or change request..." aria-label="Review comment"></textarea>
+            <div class="composer-hint">Enter to save · Shift+Enter for new line &amp; auto-list (1. / - )</div>
+          </div>
+          <div class="composer-actions">
+            <button type="submit" class="btn btn-primary">Add Comment</button>
+            <button id="btn-send-now" type="button" class="btn" title="Save comment and open Send to Agent editor">Save &amp; Send...</button>
+            <button id="btn-cancel-comment" type="button" class="btn">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="send-drawer" class="comment-drawer send-drawer hidden" role="region" aria-label="Review and Confirm Send to Agent">
+        <div class="send-head">
+          <span id="send-preview-label" class="selection-preview">Review &amp; edit message before sending to Agent</span>
+          <div class="send-target-wrap">
+            <label for="send-conv-select" class="send-target-label">Target Conversation:</label>
+            <select id="send-conv-select" class="send-conv-select" aria-label="Target Antigravity Conversation"></select>
+          </div>
+        </div>
+        <form id="send-form" class="comment-form">
+          <div class="composer-col">
+            <textarea id="send-input" rows="5" class="comment-input send-input" placeholder="Review or edit the message to send to the Agent..." aria-label="Message to send to Agent"></textarea>
+            <div class="composer-hint">Edit freely · Ctrl+Enter (or click Confirm &amp; Send) to dispatch · Esc to cancel</div>
+          </div>
+          <div class="composer-actions">
+            <button id="btn-confirm-send" type="submit" class="btn btn-primary">Confirm &amp; Send</button>
+            <button id="btn-copy-send" type="button" class="btn" title="Copy edited message to clipboard">Copy</button>
+            <button id="btn-cancel-send" type="button" class="btn">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <nav id="doc-tabs" class="doc-tabs" role="tablist" aria-label="Workspace HTML-TKG Documents"></nav>
+    </header>
+
+    <section id="notes-panel" class="notes-panel hidden" aria-label="Queued Comments and Brief Placeholders">
+      <div class="notes-head">
+        <div class="notes-tabs" role="tablist">
+          <button id="ptab-notes" type="button" role="tab" aria-selected="true" class="tab-pill active" data-ptab="notes">Quotes &amp; Comments (0)</button>
+          <button id="ptab-placeholders" type="button" role="tab" aria-selected="false" class="tab-pill" data-ptab="placeholders">Brief Placeholders (0)</button>
+        </div>
+        <div class="action-cluster">
+          <button id="btn-send-agent" type="button" class="btn btn-primary" title="Stage all queued comments into chat input without submitting">Send All to Agent</button>
+          <button id="btn-copy-prompt" type="button" class="btn">Copy</button>
+          <button id="btn-clear-notes" type="button" class="btn">Clear</button>
+          <button id="btn-close-notes" type="button" class="btn">Close</button>
+        </div>
+      </div>
+      <div id="notes-list" class="notes-list"></div>
+      <div id="placeholders-list" class="notes-list hidden"></div>
+    </section>
+
+    <section id="quotes-panel" class="notes-panel quotes-panel hidden" aria-label="Saved Quotes">
+      <div class="notes-head">
+        <span id="quotes-panel-title" class="quotes-panel-title">Saved Quotes (0)</span>
+        <div class="action-cluster">
+          <button id="btn-send-all-quotes" type="button" class="btn btn-primary" title="Open all saved quotes in Send to Agent editor">Send All Quotes</button>
+          <button id="btn-copy-quotes" type="button" class="btn">Copy All</button>
+          <button id="btn-clear-quotes" type="button" class="btn">Clear</button>
+          <button id="btn-close-quotes" type="button" class="btn">Close</button>
+        </div>
+      </div>
+      <div id="quotes-list" class="notes-list"></div>
+    </section>
+
+    <div id="status-banner" class="status-banner" role="status">Connecting to Briskli 2.0 loopback ReverseProxy...</div>
+
+    <div id="doc-wrap" class="doc-wrap">
+      <iframe id="doc-frame" class="doc-frame hidden" title="Briskli HTML-TKG Document"></iframe>
+      <div id="markers-layer" class="markers-layer" aria-label="Page comment markers"></div>
+      <div id="selection-bar" class="selection-bar hidden" role="toolbar" aria-label="Selected text actions">
+        <button id="btn-sel-comment" type="button" class="sel-btn sel-btn-comment" title="Open comment box for selected text">Comment</button>
+        <button id="btn-sel-quote" type="button" class="sel-btn sel-btn-quote" title="Save selected passage to Quotes list in topbar">Quote</button>
+      </div>
+      <div id="comment-popover" class="comment-popover hidden" role="dialog" aria-modal="false" aria-label="Comment details"></div>
+    </div>
+  </div>
+
+  <!-- Minimal Stage-Gate Sign-Off Modal -->
+  <div id="signoff-bg" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="signoff-title">
+    <div class="modal-card">
+      <h3 id="signoff-title">Stage-Gate Sign-Off</h3>
+      <div id="signoff-meta" class="modal-meta"></div>
+      <label class="field-label" for="so-reviewer">Reviewer / Client</label>
+      <input id="so-reviewer" type="text" value="Owner">
+      <div class="radio-group" role="radiogroup" aria-label="Sign-Off Decision">
+        <label class="radio-opt"><input type="radio" name="so_status" value="APPROVED_ADVANCE_STAGE" checked> Approved -- Advance to Next Stage</label>
+        <label class="radio-opt"><input type="radio" name="so_status" value="APPROVED_WITH_NOTES"> Approved with Comments &amp; Placeholders</label>
+        <label class="radio-opt"><input type="radio" name="so_status" value="CHANGES_REQUESTED"> Changes Requested -- Hold Current Stage</label>
+      </div>
+      <label class="field-label" for="so-notes">Decision Notes</label>
+      <textarea id="so-notes" rows="3" placeholder="Confirm approved palette, branding, or requested updates..."></textarea>
+      <div class="modal-actions">
+        <button id="so-cancel" type="button" class="btn">Cancel</button>
+        <button id="so-submit" type="button" class="btn btn-primary">Record &amp; Review Send</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="donate-bg" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="donate-title">
+    <div class="modal-card donate-card">
+      <h3 id="donate-title">Support Pastarafian &mdash; Open Source</h3>
+      <p class="modal-meta">Briskli 2.0 is free MIT open-source software by <strong>Pastarafian</strong> with zero telemetry, zero ads, and zero cloud lock-in. Voluntary contributions help fund post-quantum security and accessible developer tooling.</p>
+      <div class="donate-links">
+        <a id="link-donate-primary" class="btn btn-donate-cta" href="https://pastarafian.org/#donate" target="_blank" rel="noopener noreferrer">Donate at pastarafian.org &#8599;</a>
+        <a id="link-donate-sponsors" class="btn" href="https://github.com/sponsors/pastarafian" target="_blank" rel="noopener noreferrer">GitHub Sponsors &#8599;</a>
+        <a id="link-donate-site" class="btn" href="https://pastarafian.org" target="_blank" rel="noopener noreferrer">Visit pastarafian.org &#8599;</a>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-copy-donate" type="button" class="btn" title="Copy https://pastarafian.org/#donate to clipboard">Copy Donation Link</button>
+        <button id="btn-close-donate" type="button" class="btn btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

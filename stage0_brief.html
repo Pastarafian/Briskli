@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Stage 0 discovery, scope lock, and regulatory brief for Briskli 2.0 (Pure Rust, HTML, and CSS DAG Harness) v0.0.0.">
+  <meta name="doc:id" content="BRK-S0-001">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 1 -- DESIGN &amp; DOCS">
+  <meta name="doc:version" content="v0.1.0">
+  <meta name="doc:status" content="APPROVED -- STAGE 2 BUILD:DEV">
+  <meta name="doc:created" content="2026-12-04">
+  <meta name="doc:updated" content="2026-12-06">
+  
+  
+  
+  
+  <title>Briskli 2.0 Desktop Utility &amp; Pillbar -- Stage 0 Discovery &amp; Regulatory Brief</title>
+  <link rel="stylesheet" href="_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-S0-001" data-doc-type="stage0-brief" data-doc-status="approved-stage-1-active">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Briskli 2.0 Desktop Utility &amp; Pillbar -- Stage 0 Discovery &amp; Regulatory Brief</h1>
+        <p class="filing-card-subtitle">Pure Rust, HTML &amp; CSS cryptographic workflow harness with hybrid-PQC TLS 1.3 loopback hosting, 3-state server fleet indicators, and zero-dependency Git-vault indexing (v0.0.1).</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-S0-001</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-warn">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+        
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="_assets/ai_risk_policy.html#tier-1">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v0.1.0</code></dd></div>
+        <div class="filing-row"><dt>Status</dt><dd><span class="ind-idle">APPROVED -- STAGE 2 BUILD:DEV</span></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-06</dd></div>
+        
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">AIRGAPPED // ZERO-NET</span></dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Knowledge Graph Navigation">
+      <span class="nav-label">Stage 0 Workflow Links</span>
+      <ul>
+        <li><a href="./README.html">Master Hub</a></li>
+        <li><a href="./dist-hero/hero.html">Stage 1 Showcase</a></li>
+        <li><a href="./architecture_plan.html">Architecture Plan</a></li>
+        <li><a href="./04_audit_report.html">Cargo &amp; PQC Audit</a></li>
+        <li><a href="./05_log_stream_and_magnet_proxy.html">HTTP Log Stream &amp; Magnet Proxy</a></li>
+        <li><a href="./boilerplates/README.html">Starter Workflow DAGs</a></li>
+        <li><a href="#brand-scope">1. Scope &amp; Assets</a></li>
+        <li><a href="#regulatory-check">2. Regulatory Checklist</a></li>
+        <li><a href="#stage-gate">3. Stage-Gate Sign-Off</a></li>
+        <li><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="brand-scope">
+      <fieldset>
+        <legend><strong>1. Identity, Assets &amp; Scope Inventory</strong></legend>
+        <div class="table-wrap">
+          <table>
+            <caption>Locked Stage 0 decisions from /grill-me discovery (zero fabricated claims)</caption>
+            <thead>
+              <tr>
+                <th scope="col">Scope Dimension</th>
+                <th scope="col">Locked Specification</th>
+                <th scope="col">Verification Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Product Positioning (Briskli 2.0)</td>
+                <td>Evolution from a VS Code prompt vault (which suffered from prompt bloat) into a Pure-HTML Agentic Workflow and Cryptographic DAG Harness replacing Markdown skills and artifacts with sealed <code>https://127.0.0.1:&lt;port&gt;</code> documentation graphs.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Repository Posture &amp; License</td>
+                <td>Public MIT open-source clean-slate replacement for the public MIT open-source repository. Zero hardcoded local drive paths, owner handles, or private IPs; ships bundled default <code>tkg.css</code> and starter workflow DAGs while loading private multi-root profiles from gitignored local user config.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Pure Rust + HTML + CSS Stack</td>
+                <td>100% pure Rust (<code>cargo build</code> only; zero TypeScript, zero JavaScript, zero Node dependencies). Uses ~15 self-contained atomic CSS modules under <code>./ui/styles/</code> (tokens, atoms, molecules, and <code>.ui-workbench</code> layout). Entire Document Workbench UI runs under <code>script-src 'none'</code> via Rust SSR using standard <code>&lt;a&gt;</code>, <code>&lt;details&gt;</code>, and <code>&lt;form method="POST"&gt;</code> routes that write directly to the OS clipboard.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Single Compact Pillbar with Rainbow Tabbed Drawers</td>
+                <td>Eliminates stacked or duplicated windows: Briskli operates from <strong>one single <code>530x36</code> Floating Pillbar</strong> containing numbered Task Tabs framed in the <strong>7 solid rainbow colors</strong> (<code>1 Red</code>, <code>2 Yellow</code>, <code>3 Green</code>, <code>4 Blue</code>, <code>5 Indigo</code>, <code>6 Orange</code>, <code>7 Violet</code>) matching the open <code>530px</code> Tabbed Drawer frame (via lightweight <code>tao</code> + <code>wry</code> OS WebView, ~3-4 MB binary), with status indicators following <code>Green -&gt; Yellow -&gt; Red</code> static phasing plus high-contrast <code>Green/Blue</code> active and <code>Red/Yellow</code> error 500ms flashes over isolated <code>127.0.0.1:&lt;port&gt;</code> servers per tab.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Document Preview Isolation (Rule 8)</td>
+                <td>Rust sanitizes document markup via an allowlist parser and scopes canonical <code>tkg.css</code> (<code>v0.0.5</code>, <code>100% pure white rgb(255, 255, 255)</code> document-security contrast + pure-CSS <code>500ms</code> Green/Blue &amp; Red/Yellow flashing signal lamps, <code>Georgia</code> / <code>Courier New</code>) to a <code>.tkg-preview-scope</code> container (or child <code>wry</code> webview), keeping <code>.ui-workbench</code> (black app chrome, dyslexia-safe monospace UI font stack) strictly isolated, plus 1-click Open Raw Window behind <code>frame-ancestors 'none'</code> and <code>X-Frame-Options: DENY</code>.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Hybrid-PQC TLS 1.3 &amp; Hash-Tripwire Circuit Breaker</td>
+                <td>Vetted OpenSSL 3.6+ FFI TLS 1.3 (<code>X25519MLKEM768</code> hybrid PQ KEX in <code>Suite 0x01</code>; isolated <code>ML-KEM-1024</code> + <code>ML-DSA-87</code> in <code>Suite 0x02</code>; classical-only <code>rcgen</code> <code>ES256</code> rejected). Loading a workflow sets every reachable <code>.html</code> node and <code>tkg.css</code> OS Read-Only (<code>+R</code> / <code>0o444</code>, restoring user write bits cleanly on <code>Close</code>), seals <code>SHA-384</code> digests (<code>sha2</code> + <code>subtle</code> + <code>zeroize</code>), jails HTTP routes strictly to that allowlist, runs a 500ms <code>std::thread</code> <code>+R</code>/stat poller plus pre-response constant-time hash checks, and automatically heals via Shamir <code>3-of-5</code> + Magnet seeds while flashing Red-to-Yellow every <code>500ms</code> (as with every <code>ERROR #&lt;http&gt;</code> state) if an agent attempts to unlock or modify the read-only HTML.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Git-Vault Tree Stepped Indicators &amp; Live Sub-Page Tracker</td>
+                <td>Each file row in the Tabbed Drawer's Git-Vault Tree replaces raw <code>:port</code> readouts with inline HTTP status telemetry (<code>200 [k/N]</code> coverage, <code>OFF</code>, <code>ERROR #400</code>..<code>#503</code>) alongside high-contrast status indicators following <code>Green -&gt; Yellow -&gt; Red</code> static phasing (static Green Circle <code>&gt;60s</code> + <code>+R</code> locked, Yellow caution bar, static Red Triangle <code>OFF</code>) plus <code>500ms</code> Green-to-Blue flashing Square for <code>&lt;=60s</code> activity and <code>500ms</code> Red-to-Yellow flashing Diamond for <strong>all</strong> errors anchored at <code>right: 15px</code>; the active <code>&gt;</code> row shifts outward by <code>&gt;</code> width and displays an indented <code>+- Last Accessed</code> sub-row updating with the most recently accessed sub-page <code>&lt;title&gt;</code> (synced live to the Pillbar hotbar tab), paired with <code>Load</code>, <code>Copy Error</code>, <code>Close</code>, <code>Close All</code>, <code>+ Tab</code>, and configurable Idle Auto-Close TTL.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>1-Click Auto-Start, Pinned TLS &amp; Smart Chip Click</td>
+                <td>Left-clicking a <code>200</code>/<code>OFF</code> chip or row starts an isolated <code>https://127.0.0.1:&lt;port&gt;</code> server (with <code>ETag</code>/<code>304</code> support) and copies <code>Use the Briskli web server: https://127.0.0.1:&lt;port&gt;</code> plus its zero-<code>-k</code> <code>sha256</code> TLS pin via <code>arboard</code>; left-clicking an <code>ERROR #&lt;http&gt;</code> chip (or <strong>Copy Error</strong>) copies the diagnostic snippet directly for coding agents and clears soft <code>4xx</code> badges while keeping <code>#423</code> latched. Right-clicking closes that server cleanly.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Zero-Dependency Git-Vault Workspace Engine</td>
+                <td>Multi-root workspace profiles with zero-dependency <code>std::fs</code> Git superproject + relative submodule indexing (<code>.gitmodules</code>, <code>.gitignore</code>, <code>.git/refs/tags</code>, and turnkey Init Airgapped Vault provisioning airgap gitconfig and pre-commit hooks, with plain-folder fallback — eliminating <code>gix</code> and its transitive <code>SHA-1</code> dependency).</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Document Workbench Scope</td>
+                <td>Offline workspace indexer, DAG edge graph viewer, Server Fleet Manager, boilerplate scaffolder, HTML-TKG / broken-link / custody validator, Pillbar pin organizer, and Open in External Editor handoff via parameterized <code>std::process::Command</code> (zero shell interpolation; <code>open</code> crate pruned). No built-in text or code editor.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Cross-Platform Distribution (APE Installer)</td>
+                <td>Targets Windows, macOS, and Linux from a single ~10-12 MB Cosmopolitan APE (Actually Portable Executable) offline universal installer (<code>briskli-setup.com</code>) carrying all three ~3-4 MB OS binaries verified by hardcoded <code>SHA-384</code> digests and stateless <code>SLH-DSA</code> (FIPS 205) signatures before extraction (zero external browser downloads).</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Legacy Carry-Over &amp; Retirements</td>
+                <td>Retire legacy VS Code extension, Electron shell, TypeScript/React frontend, unauthenticated WebSocket router (port <code>12121</code>), and stdio MCP bridge. Retain generic brand/icon and convert the strongest workflows from legacy <code>prompts.json</code> into five starter pure-HTML DAG boilerplates under <code>./boilerplates/</code>.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Dynamic Light &amp; Dark Palette (&gt;= 7.0:1 AAA)</td>
+                <td>Workbench and Pillbar default to sharp black chrome (<code>rgb(10, 14, 23)</code>) and switch dynamically between Dark and Light themes based on OS preference (<code>prefers-color-scheme</code> + live <code>tao</code> theme events), with every opaque <code>rgb(R, G, B)</code> pair verified &gt;= 9.04:1 AAA. Control documents retain untouched 100% pure white (<code>rgb(255, 255, 255)</code>) <code>_assets/tkg.css</code> (<code>v0.0.5</code>) with <code>500ms</code> Green/Blue &amp; Red/Yellow flashing indicators and <code>Green -&gt; Yellow -&gt; Red</code> static phasing for immediate security contrast against the black application frame.</td>
+                <td><code>verified</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="regulatory-check">
+      <fieldset>
+        <legend><strong>2. Jurisdictional Legal &amp; Regulatory Checklist (Rule 5)</strong></legend>
+        <ul class="checklist">
+          <li>[x] <strong>Open-Source Licensing (MIT):</strong> Public repository retains MIT license attribution without commercial SaaS lock-in, private telemetry, or proprietary asset leakage.</li>
+          <li>[x] <strong>Data Protection &amp; Global Data Directive (<a href="_assets/ai_risk_policy.html">AI Risk Policy</a>):</strong> Zero telemetry, zero analytics beacons, zero PII collection; local user workspace profiles stay gitignored on disk.</li>
+          <li>[x] <strong>Network Isolation &amp; Port Lockdown (Rule 14 &amp; Rule 21):</strong> Ephemeral loopback server binds strictly to <code>127.0.0.1</code> over per-project TLS HTTPS with Host-header pinning; zero ports exposed to LAN or public interfaces.</li>
+          <li>[x] <strong>Accessibility (Rules 2, 7, 8):</strong> WCAG 2.2 AAA &gt;= 7:1 contrast across all UI and doc surfaces, dyslexia-safe mono chrome in Document Workbench and Pillbar, zero-fingerprint <code>Georgia / Courier New</code> preserved in <code>tkg.css</code>, full keyboard navigation.</li>
+          <li>[x] <strong>PQC &amp; Cryptographic Readiness (Rules 16 &amp; 20):</strong> Release binary/checksum signing targets stateless <code>SLH-DSA</code> (FIPS 205); classical-only asymmetric auth is prohibited across Rust and build configs.</li>
+          <li>[x] <strong>Crawl Lock (Rule 9):</strong> Stage 0, Stage 1, and Stage 2 locked with <code>./robots.txt</code> (<code>Disallow: /</code>) and <code>noindex, nofollow</code>.</li>
+          <li>[x] <strong>Consumer &amp; Research Integrity (<a href="_assets/ai_risk_policy.html#tier-4">AI Risk Policy Tier 4</a>):</strong> Zero fabricated benchmarks, testimonials, or unverified claims.</li>
+        </ul>
+      </fieldset>
+    </section>
+
+    <section id="stage-gate">
+      <fieldset>
+        <legend><strong>3. Hard Stage-Gate Sign-Off Record (Stage 1 -&gt; Stage 2 <code>build:dev</code>)</strong></legend>
+        <div class="callout callout-policy">
+          <p><strong>Gate Status:</strong> Stage 0 Brief was approved on <span class="date">2026-12-04</span> (<code>build:hero</code>, <code>v0.0.1</code>), and explicit owner sign-off on <span class="date">2026-12-06</span> unlocked <strong>Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>)</strong> implementing the Pure Rust workspace (<code>Cargo.toml</code>, <code>./src/</code>, Hybrid-PQC HTTPS Reverse Proxy, Shamir <code>3-of-5</code> + Magnet self-healing, and full HTTP Log Stream documented in <a href="./05_log_stream_and_magnet_proxy.html"><code>./05_log_stream_and_magnet_proxy.html</code></a>). Stage 3 (<code>build:prod</code> / <code>build:live</code>, <code>v1.0.0</code>, APE installer) remains locked pending owner sign-off.</p>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC OSS STAGE 0 BRIEF -- AIRGAPPED HTML-TKG</dd></div>
+      
+      
+      
+      <div class="footer-item"><dt>Governance</dt><dd><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

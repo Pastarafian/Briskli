@@ -1,0 +1,6 @@
+{
+  "name": "briskli-viewer",
+  "version": "0.5.0",
+  "type": "module",
+  "description": "Briskli 2.0 Clean Documentation Portal Gateway and Auxiliary Pane Sidecar"
+}

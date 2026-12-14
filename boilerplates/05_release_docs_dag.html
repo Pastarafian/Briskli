@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="CI/CD reproducible builds, release management, peer review, and documentation workflow DAG.">
+  <meta name="doc:id" content="BRK-DAG-005">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 1 -- DESIGN &amp; DOCS">
+  <meta name="doc:version" content="v0.0.0">
+  <meta name="doc:status" content="ACTIVE">
+  <meta name="doc:created" content="2026-12-04">
+  <meta name="doc:updated" content="2026-12-04">
+  
+  
+  
+  
+  <title>Release, GitHub and Documentation DAG</title>
+  <link rel="stylesheet" href="../_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-DAG-005" data-doc-type="workflow-dag" data-doc-status="active">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Release, GitHub and Documentation DAG</h1>
+        <p class="filing-card-subtitle">CI/CD reproducible builds, release management, peer review, and documentation workflow DAG.</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-DAG-005</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-ok">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="../_assets/ai_risk_policy.html#tier-1">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v0.0.0</code></dd></div>
+        <div class="filing-row"><dt>Status</dt><dd><span class="tag tag-ok">ACTIVE</span></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-04</dd></div>
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">AIRGAPPED // ZERO-NET</span></dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Knowledge Graph Navigation">
+      <span class="nav-label">DAG Links</span>
+      <ul>
+        <li><a href="./README.html">Starter DAG Hub</a></li>
+        <li><a href="./04_security_audit_dag.html">Prev: Security &amp; PQC DAG</a></li>
+        <li><a href="./01_planning_architecture_dag.html">Next Cycle: Planning DAG</a></li>
+        <li><a href="../_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="release-pipeline">
+      <fieldset>
+        <legend><strong>1. Reproducible Build, Release &amp; GitHub Hygiene</strong></legend>
+        <div class="callout callout-info">
+          <p><strong>Pillbar Payload:</strong> <code>Use the Briskli web server: https://127.0.0.1:&lt;port&gt; to understand this workflow and the documentation for this workspace</code>. Run final verification only after all edits are complete and security checks pass.</p>
+        </div>
+        <dl class="ledger">
+          <dt>CI/CD &amp; Rollback Readiness</dt>
+          <dd>Verify deterministic Lint, Typecheck, Test, Package Build, and Smoke Test stages alongside an explicit rollback plan if post-release health checks fail.</dd>
+          <dt>SemVer, Changelog &amp; Conventional Commits</dt>
+          <dd>Map stage gates strictly (<code>0.0.0</code> Stage 0 Brief, <code>0.0.1</code> build:hero, <code>0.1.0</code> build:dev, <code>v1.0.0</code> build:prod, <code>v1.0.1</code> build:live) with concise Conventional Commit messages and structured PR summaries (Motivation, Test Plan, Verification).</dd>
+          <dt>Third-Party Credits &amp; License Audit</dt>
+          <dd>Inventory direct dependencies and verify license compatibility before tagging public releases.</dd>
+        </dl>
+      </fieldset>
+    </section>
+
+    <section id="docs-diplomat">
+      <fieldset>
+        <legend><strong>2. Documentation, Peer Review &amp; Breaking-Change Checklist</strong></legend>
+        <ul class="checklist">
+          <li>[ ] <strong>Setup &amp; API Docs:</strong> Update developer onboarding steps, prerequisites, and schema/CLI contracts to match verified current code.</li>
+          <li>[ ] <strong>Peer Review &amp; RFC Clarity:</strong> Frame architectural tradeoffs with Context, Proposed Solution, Alternatives Considered, and constructive review feedback.</li>
+          <li>[ ] <strong>Breaking-Change Notice:</strong> Document what changed, why it improved safety or maintainability, and provide exact migration steps.</li>
+          <li>[ ] <strong>Read-Only Custody &amp; Crawl Lock:</strong> Verify the read-only policy custody file is OS Read-Only (<code>0o444</code>) with normalized SHA-384 parity, and keep <code>robots.txt</code> aligned with current release stage.</li>
+        </ul>
+      </fieldset>
+    </section>
+
+    <section id="downstream">
+      <fieldset>
+        <legend><strong>3. Downstream DAG Edges</strong></legend>
+        <ul>
+          <li>Upstream security clearance: <a href="./04_security_audit_dag.html"><code>./04_security_audit_dag.html</code></a></li>
+          <li>Begin next iteration cycle: <a href="./01_planning_architecture_dag.html"><code>./01_planning_architecture_dag.html</code></a></li>
+        </ul>
+      </fieldset>
+    </section>
+
+    <section id="policy-disclosure">
+      <fieldset>
+        <legend><strong>3. Mandatory AI Risk Policy Disclosure &amp; 5-Year Audit Link</strong></legend>
+        <div class="callout callout-policy">
+          <p><strong>Disclosure Statement:</strong> Document exact AI tool name, version, and scope of use under <a href="../_assets/ai_risk_policy.html#tier-2">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a>. All statistical interpretation, algorithmic bias vetting, and scholarly conclusions remain exclusively human-verified. Full prompt/output audit trail: <code>decision_log.html</code>.</p>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC OSS STAGE 0 BRIEF -- AIRGAPPED HTML-TKG</dd></div>
+      
+      
+      
+      <div class="footer-item"><dt>Governance</dt><dd><a href="../_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

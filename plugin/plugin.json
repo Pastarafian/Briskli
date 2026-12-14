@@ -1,0 +1,11 @@
+{
+  "name": "briskli",
+  "displayName": "Briskli 2.0",
+  "version": "0.6.0",
+  "description": "Clean Browser-First Loopback Portal (http://127.0.0.1:47320/) and Aux Pane viewer by Pastarafian (pastarafian.org) over Hybrid-PQC 127.0.0.1 Briskli 2.0: rainbow document tabs, automatic rgb() color-token swatches, passage quoting/comments, Brief Placeholders, and 1-click Sign-Off.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Serve this workspace's HTML-TKG brief via Briskli 2.0 and give me a clickable Portal link",
+    "Verify HTML-TKG integrity and refresh the Briskli 2.0 Browser Portal"
+  ]
+}

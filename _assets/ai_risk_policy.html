@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Canonical AI Risk Assessment Policy v1.1 covering the Global Data Privacy Directive, Risk Tiers 1 through 4, Tier 2 five-year audit trails, 6-month cybersecurity review term, Independent Body Policy Audit Gate, and Read-Only Policy SHA-384 parity.">
+  <meta name="doc:id" content="RULE-POLICY-001">
+  <meta name="doc:classification" content="MANDATORY // ALL PROJECTS">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="POLICY ROOT (TIERS 1-4)">
+  <meta name="doc:version" content="v1.1.0">
+  <meta name="doc:status" content="ACTIVE">
+  <meta name="doc:updated" content="2026-12-03">
+  <title>AI Risk Assessment Policy v1.1 -- Governance Standard</title>
+  <link rel="stylesheet" href="./tkg.css">
+</head>
+<body data-doc-id="RULE-POLICY-001" data-doc-type="rule" data-doc-status="active">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>AI Risk Assessment Policy (v1.1)</h1>
+        <p class="filing-card-subtitle">Brand-agnostic AI governance framework establishing data privacy boundaries, human accountability, disclosure rules, and five-year audit trails.</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>RULE-POLICY-001</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-warn">MANDATORY // GLOBAL</span></dd></div>
+        <div class="filing-row"><dt>Policy Scope</dt><dd><span class="tag tag-ok">POLICY ROOT v1.1</span></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v1.1.0</code></dd></div>
+        <div class="filing-row"><dt>Status</dt><dd><span class="tag tag-ok">ACTIVE</span></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-03</dd></div>
+        <div class="filing-row"><dt>Cyber Review</dt><dd><span class="tag tag-warn">6 MONTHS (NEXT: 2027-06-03)</span></dd></div>
+        
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">AIRGAPPED // ZERO-NET</span></dd></div>
+      </dl>
+    </div>
+
+    
+  </header>
+
+  <main id="main-content">
+    <section id="global-directive">
+      <fieldset>
+        <legend><strong>Global Directive: Data Privacy &amp; Security (Zero Exceptions)</strong></legend>
+        <div class="callout callout-danger">
+          <p><strong>UNDER NO CIRCUMSTANCES</strong> may sensitive participant data, Personally Identifiable Information (PII), proprietary Intellectual Property (IP), classified material, or unpublished research be uploaded to public platforms.</p>
+          <p>This directive applies to <strong>ALL tiers of AI use without exception</strong>.</p>
+        </div>
+        <p><strong>Scope:</strong> Applies to single-prompt LLM interactions, multi-step or agentic AI pipelines, AI-generated code/scripts/data tools, AI-assisted visualization/media, and AI embedded in third-party research or statistical software.</p>
+        <p><strong>Chain-of-Risk Invariant:</strong> Where multiple AI steps are chained together, the <strong>highest risk tier</strong> that applies to ANY step in the chain governs the entire workflow. Tier 1 steps do not neutralize Tier 2 or Tier 3 steps upstream.</p>
+        <figure>
+          <svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="policy-svg-title policy-svg-desc" viewBox="0 0 760 128" width="760" height="128">
+            <title id="policy-svg-title">Four-Tier AI Risk Classification Ladder</title>
+            <desc id="policy-svg-desc">Four-tier progression on crisp white paper: Tier 1 Low Risk Assistive (Permitted), Tier 2 Medium Risk Evaluative (Permitted with Oversight, Disclosure, and 5-Year Audit Trail), Tier 3 High Risk Opaque (Not Permitted, Policy Violation), and Tier 4 Critical Risk Misconduct (Not Permitted, Potential Misconduct).</desc>
+            <rect x="0" y="0" width="760" height="128" fill="rgb(255,255,255)" stroke="rgb(76,90,108)" stroke-width="1.5" />
+            <rect x="16" y="18" width="170" height="92" fill="rgb(236,250,244)" stroke="rgb(6,78,59)" stroke-width="2" />
+            <text x="101" y="42" fill="rgb(6,78,59)" font-family="Courier New, monospace" font-size="11.5" font-weight="bold" text-anchor="middle">TIER 1: LOW</text>
+            <text x="101" y="62" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="9.5" text-anchor="middle">Assistive AI Use</text>
+            <text x="101" y="80" fill="rgb(36,46,60)" font-family="Courier New, monospace" font-size="9.5" text-anchor="middle">Permitted</text>
+            <text x="101" y="96" fill="rgb(36,46,60)" font-family="Courier New, monospace" font-size="9" text-anchor="middle">No audit required</text>
+
+            <rect x="202" y="18" width="174" height="92" fill="rgb(254,246,234)" stroke="rgb(112,46,0)" stroke-width="2" stroke-dasharray="6,3" />
+            <text x="289" y="42" fill="rgb(112,46,0)" font-family="Courier New, monospace" font-size="11.5" font-weight="bold" text-anchor="middle">TIER 2: MEDIUM</text>
+            <text x="289" y="62" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="9.5" text-anchor="middle">Evaluative / Code</text>
+            <text x="289" y="80" fill="rgb(112,46,0)" font-family="Courier New, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">Disclosure Required</text>
+            <text x="289" y="96" fill="rgb(112,46,0)" font-family="Courier New, monospace" font-size="9" font-weight="bold" text-anchor="middle">5-Year Audit Trail</text>
+
+            <rect x="392" y="18" width="170" height="92" fill="rgb(254,240,240)" stroke="rgb(127,29,29)" stroke-width="2.5" />
+            <text x="477" y="42" fill="rgb(127,29,29)" font-family="Courier New, monospace" font-size="11.5" font-weight="bold" text-anchor="middle">TIER 3: HIGH</text>
+            <text x="477" y="62" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="9.5" text-anchor="middle">Opaque / Undisclosed</text>
+            <text x="477" y="80" fill="rgb(127,29,29)" font-family="Courier New, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">NOT PERMITTED</text>
+            <text x="477" y="96" fill="rgb(36,46,60)" font-family="Courier New, monospace" font-size="9" text-anchor="middle">Policy Violation</text>
+
+            <rect x="578" y="18" width="166" height="92" fill="rgb(253,239,246)" stroke="rgb(108,12,56)" stroke-width="3" />
+            <rect x="582" y="22" width="158" height="84" fill="rgb(253,239,246)" stroke="rgb(108,12,56)" stroke-width="1" />
+            <text x="661" y="42" fill="rgb(108,12,56)" font-family="Courier New, monospace" font-size="11" font-weight="bold" text-anchor="middle">TIER 4: CRITICAL</text>
+            <text x="661" y="62" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="9.5" text-anchor="middle">Fabrication / Leak</text>
+            <text x="661" y="80" fill="rgb(108,12,56)" font-family="Courier New, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">NOT PERMITTED</text>
+            <text x="661" y="96" fill="rgb(36,46,60)" font-family="Courier New, monospace" font-size="9" text-anchor="middle">Research Misconduct</text>
+          </svg>
+          <figcaption>Figure 1: Four-tier AI risk classification ladder from permitted assistive use to strictly prohibited misconduct.</figcaption>
+        </figure>
+      </fieldset>
+    </section>
+
+    <section id="quick-reference">
+      <fieldset>
+        <legend><strong>Quick Reference Tier Summary</strong></legend>
+        <div class="table-wrap">
+          <table>
+            <caption>AI risk compliance matrix across Tiers 1-4</caption>
+            <thead>
+              <tr>
+                <th scope="col">Tier</th>
+                <th scope="col">Risk Level</th>
+                <th scope="col">Category</th>
+                <th scope="col">Permitted</th>
+                <th scope="col">Disclosure</th>
+                <th scope="col">Audit Trail</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr id="tier-1">
+                <td><code>TIER 1</code></td>
+                <td>Low Risk</td>
+                <td>Assistive AI Use</td>
+                <td><span class="tag tag-ok">YES</span></td>
+                <td>Recommended (tool, version, scope)</td>
+                <td>Not required</td>
+              </tr>
+              <tr id="tier-2">
+                <td><code>TIER 2</code></td>
+                <td>Medium Risk</td>
+                <td>Evaluative / Interpretive / Code Gen</td>
+                <td><span class="tag tag-warn">YES (WITH OVERSIGHT)</span></td>
+                <td><strong>Required in text</strong> (tool + version)</td>
+                <td><strong>Required (min. 5 years)</strong></td>
+              </tr>
+              <tr id="tier-3">
+                <td><code>TIER 3</code></td>
+                <td>High Risk</td>
+                <td>Opaque / Unaccountable Use</td>
+                <td><span class="tag tag-danger">NO (VIOLATION)</span></td>
+                <td>N/A</td>
+                <td>N/A</td>
+              </tr>
+              <tr id="tier-4">
+                <td><code>TIER 4</code></td>
+                <td>Critical Risk</td>
+                <td>Research Misconduct / Breach</td>
+                <td><span class="tag tag-danger">NO (MISCONDUCT)</span></td>
+                <td>N/A</td>
+                <td>N/A</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="tier-details">
+      <fieldset>
+        <legend><strong>Detailed Tier Requirements &amp; Tier 2 Five-Year Audit Trail</strong></legend>
+
+        <details open>
+          <summary>Tier 1 -- Low Risk (Assistive AI Use -- Permitted)</summary>
+          <p>Supports expression, organization, or efficiency without influencing scientific, scholarly, or evaluative judgment. Outputs are directly verifiable by the human author and introduce no new intellectual content.</p>
+          <ul>
+            <li>Polishing or refining language (with line-by-line human review for semantic drift).</li>
+            <li>Suggesting document structure, formatting, translation, or clarifying reviewer comments.</li>
+            <li>Data cleaning and deduplication.</li>
+          </ul>
+        </details>
+
+        <details open>
+          <summary>Tier 2 -- Medium Risk (Evaluative / Interpretive / Code -- Permitted With Oversight)</summary>
+          <p>May influence interpretation, framing, emphasis, or generate analytical/visual code. Human accountability must be demonstrable and outputs actively vetted for algorithmic bias.</p>
+          <div class="callout callout-policy">
+            <p><strong>Mandatory 5-Year Audit Trail (Retain Minimum 5 Years):</strong></p>
+            <ol>
+              <li><strong>(a) Complete Prompt Log:</strong> All prompts submitted to the AI.</li>
+              <li><strong>(b) Raw Outputs:</strong> Unedited AI outputs corresponding to each prompt.</li>
+              <li><strong>(c) Full Pipeline Chain:</strong> Record of every step in multi-step AI pipelines.</li>
+              <li><strong>(d) Modification Account:</strong> Clear record of how AI outputs were verified, modified, and applied.</li>
+            </ol>
+            <p>Use boilerplate <code>decision_log.html</code> to maintain this audit trail offline inside any project.</p>
+          </div>
+        </details>
+
+        <details>
+          <summary>Tier 3 -- High Risk (Not Permitted -- Policy Violation)</summary>
+          <ul>
+            <li>Generating core research reasoning, framing, or conclusions without disclosure.</li>
+            <li>Omitting required Tier 2 disclosure or failing to maintain/produce the 5-year audit trail.</li>
+            <li>Delegating peer review, editorial assessment, or grant evaluation to AI.</li>
+            <li>Assigning authorship or formal accountability to AI systems.</li>
+          </ul>
+        </details>
+
+        <details>
+          <summary>Tier 4 -- Critical Risk (Not Permitted -- Research Misconduct)</summary>
+          <ul>
+            <li>Fabricating data, citations, reviews, or results (including hallucinated outputs).</li>
+            <li>Generating hypotheses or conclusions and presenting them as human-derived.</li>
+            <li>Generating synthetic media (images/video) that could be mistaken for real participants, experimental subjects, or verifiable evidence.</li>
+            <li>Breaching participant confidentiality or the Global Data Privacy Directive.</li>
+          </ul>
+        </details>
+      </fieldset>
+    </section>
+
+    <section id="cyber-governance">
+      <fieldset>
+        <legend><strong>v1.1 Cybersecurity Review Cadence, Independent Body Audit Gate &amp; Policy Custody</strong></legend>
+        <div class="callout callout-danger">
+          <p><strong>Mandatory Independent Body Policy Audit Gate:</strong> Every <code>policy.txt</code> compliance audit prompt MUST execute parallel Independent Body Policy Audits across cryptographic standards, privacy/regulatory compliance, and independent governance. Internal self-certification alone is non-compliant.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>Policy v1.1 governance controls, review dates, and custody verification requirements</caption>
+            <thead>
+              <tr>
+                <th scope="col">Mandate</th>
+                <th scope="col">Requirement</th>
+                <th scope="col">Verification &amp; Cadence</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>6-Month Cybersecurity Review Term</strong></td>
+                <td>Issued <code>2026-12-03</code>; all cryptographic baselines, AI governance policies, and audit artifacts expire for mandatory human review every <strong>6 months</strong> (next mandatory audit: <code>2027-06-03</code>) or immediately upon upstream NIST, IETF, CVE, or AI capability advisories.</td>
+                <td><span class="tag tag-warn">EVERY 6 MONTHS</span></td>
+              </tr>
+              <tr>
+                <td><strong>Independent Body Policy Audit Gate</strong></td>
+                <td>Every <code>policy.txt</code> audit MUST concurrently verify external baselines: <strong>Cryptographic Standards</strong> (<code>NIST FIPS 203/204/205</code>, <code>IR 8547</code>, <code>NSA CNSA 2.0</code>, <code>CMVP FIPS 140-3</code>), <strong>Privacy &amp; Regulatory</strong> (<code>ISO/IEC 27001</code>, <code>ISO/IEC 42001</code>, jurisdictional disclosure), and <strong>Independent Governance &amp; AppSec/A11y</strong> (<code>OWASP ASVS</code>, <code>IETF</code>, <code>ENISA/BSI/NCSC</code>, <code>W3C WCAG 2.2 AAA</code>).</td>
+                <td><span class="tag tag-critical">MANDATORY PER AUDIT</span></td>
+              </tr>
+              <tr>
+                <td><strong>OS Read-Only Custody &amp; <code>SHA-384</code> Parity</strong></td>
+                <td>Every <code>policy.txt</code> custody copy MUST be saved with OS Read-Only attributes (<code>+R</code> on Windows / <code>0o444</code> POSIX, write bit cleared) and match the normalized (<code>\r\n</code> -&gt; <code>\n</code>) <code>SHA-384</code> digest of the canonical AI Risk Policy block.</td>
+                <td><span class="tag tag-ok">AUTOMATED IN VERIFIER</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="table-wrap">
+          <table class="code-table">
+            <caption>CUSTODY // AI RISK POLICY OS READ-ONLY &amp; SHA-384 PARITY INVARIANT</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="num">Ln</th>
+                <th scope="col">Op</th>
+                <th scope="col">Custody &amp; Parity Assertion (Pure-HTML)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="num">001</td>
+                <td class="op"><code>CHK</code></td>
+                <td><samp>assert not bool(os.stat(policy_path).st_mode &amp;<wbr> stat.S_IWRITE)  # OS Read-Only (+R / 0o444)</samp></td>
+              </tr>
+              <tr>
+                <td class="num">002</td>
+                <td class="op"><code>CHK</code></td>
+                <td><samp>norm_pol = policy_path.read_text(encoding="utf-8").replace("\r\n", "\n").rstrip("\n")</samp></td>
+              </tr>
+              <tr>
+                <td class="num">003</td>
+                <td class="op"><code>CHK</code></td>
+                <td><samp>assert hashlib.sha384(norm_pol.encode("utf-8")).hexdigest() ==<wbr> canonical_policy_sha384</samp></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Document Handling</dt><dd>AGNOSTIC STANDARD // AIRGAPPED</dd></div>
+      <div class="footer-item"><dt>Review Cadence</dt><dd>Every 6 Months (Issued 2026-12-03; Next Audit 2027-06-03)</dd></div>
+      <div class="footer-item"><dt>Cross-Reference</dt><dd><code>Rule 11</code></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

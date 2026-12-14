@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Loopback port isolation, injection defense, dual-suite PQC audit, and secret hygiene DAG.">
+  <meta name="doc:id" content="BRK-DAG-004">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 1 -- DESIGN &amp; DOCS">
+  <meta name="doc:version" content="v0.0.0">
+  <meta name="doc:status" content="ACTIVE">
+  <meta name="doc:created" content="2026-12-04">
+  <meta name="doc:updated" content="2026-12-04">
+  
+  
+  
+  
+  <title>Security Hardening and PQC Audit DAG</title>
+  <link rel="stylesheet" href="../_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-DAG-004" data-doc-type="workflow-dag" data-doc-status="active">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Security Hardening and PQC Audit DAG</h1>
+        <p class="filing-card-subtitle">Loopback port isolation, injection defense, dual-suite PQC audit, and secret hygiene DAG.</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-DAG-004</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-ok">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="../_assets/ai_risk_policy.html#tier-1">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v0.0.0</code></dd></div>
+        <div class="filing-row"><dt>Status</dt><dd><span class="tag tag-ok">ACTIVE</span></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-04</dd></div>
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">AIRGAPPED // ZERO-NET</span></dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Knowledge Graph Navigation">
+      <span class="nav-label">DAG Links</span>
+      <ul>
+        <li><a href="./README.html">Starter DAG Hub</a></li>
+        <li><a href="./03_bugfix_testing_dag.html">Prev: Bug-Fix &amp; Testing DAG</a></li>
+        <li><a href="./05_release_docs_dag.html">Next: Release &amp; Docs DAG</a></li>
+        <li><a href="../_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="surface-audit">
+      <fieldset>
+        <legend><strong>1. Network, Injection &amp; Auth Hardening Gates</strong></legend>
+        <div class="callout callout-info">
+          <p><strong>Pillbar Payload:</strong> <code>Use the Briskli web server: https://127.0.0.1:&lt;port&gt; to understand this workflow and the documentation for this workspace</code>. Enforce Rule 1, Rule 16, Rule 20, and Rule 21 across every active language in the repository.</p>
+        </div>
+        <ul class="checklist">
+          <li>[ ] <strong>Zero Public Ports (Rule 21):</strong> Verify all local servers bind strictly to <code>127.0.0.1</code> with Host-header pinning and per-session authentication where stateful actions exist.</li>
+          <li>[ ] <strong>Injection &amp; XSS Defense:</strong> Use parameterized SQL/command APIs (zero shell string interpolation), canonical path containment against symlink/junction traversal, and strict HTML escaping/CSP.</li>
+          <li>[ ] <strong>Auth, Token &amp; Anti-CSRF Hygiene:</strong> Verify signature, expiration, issuer, SameSite/anti-forgery controls, and zero session fixation vectors.</li>
+          <li>[ ] <strong>Zero PII or Secret Leakage:</strong> Scan logs, configs, and diffs for credentials, API tokens, absolute user paths, and sensitive participant data (<a href="../_assets/ai_risk_policy.html">AI Risk Policy</a>).</li>
+        </ul>
+      </fieldset>
+    </section>
+
+    <section id="pqc-audit">
+      <fieldset>
+        <legend><strong>2. Polyglot Post-Quantum Cryptography (PQC) Gate (Rules 16 &amp; 20)</strong></legend>
+        <div class="table-wrap">
+          <table>
+            <caption>Cryptographic compliance requirements across Rust, TypeScript, Python, and CI configs</caption>
+            <thead>
+              <tr>
+                <th scope="col">Suite / Mechanism</th>
+                <th scope="col">Required Standard</th>
+                <th scope="col">Prohibited Anti-Patterns</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Suite 0x01 AGILE_HYBRID_PQC</code></td>
+                <td><code>X25519MLKEM768</code>, composite <code>Ed25519 + ML-DSA-65</code>, <code>XChaCha20-Poly1305</code>, <code>Argon2id</code>.</td>
+                <td>Cross-suite imports into Suite 0x02; classical-only asymmetric auth.</td>
+              </tr>
+              <tr>
+                <td><code>Suite 0x02 CNSA2_STRICT_PQC</code></td>
+                <td><code>ML-KEM-1024</code>, <code>ML-DSA-87</code>, <code>AES-256-GCM</code>, <code>PBKDF2-HMAC-SHA-512</code> + KMS <code>HMAC-SHA-384</code> pepper.</td>
+                <td>Unauthenticated AEAD, custom lattice primitives, hardcoded keys.</td>
+              </tr>
+              <tr>
+                <td><code>Software / Release Signing</code></td>
+                <td>Stateless <code>SLH-DSA</code> (FIPS 205) for release artifacts and checksums.</td>
+                <td>Stateful <code>LMS</code>/<code>XMSS</code> state-reuse risks; standalone <code>RS256</code>/<code>ECDSA</code>/<code>Ed25519</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="downstream">
+      <fieldset>
+        <legend><strong>3. Downstream DAG Edges</strong></legend>
+        <ul>
+          <li>Upstream defect triage: <a href="./03_bugfix_testing_dag.html"><code>./03_bugfix_testing_dag.html</code></a></li>
+          <li>Proceed to release clearance: <a href="./05_release_docs_dag.html"><code>./05_release_docs_dag.html</code></a></li>
+        </ul>
+      </fieldset>
+    </section>
+
+    <section id="policy-disclosure">
+      <fieldset>
+        <legend><strong>3. Mandatory AI Risk Policy Disclosure &amp; 5-Year Audit Link</strong></legend>
+        <div class="callout callout-policy">
+          <p><strong>Disclosure Statement:</strong> Document exact AI tool name, version, and scope of use under <a href="../_assets/ai_risk_policy.html#tier-2">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a>. All statistical interpretation, algorithmic bias vetting, and scholarly conclusions remain exclusively human-verified. Full prompt/output audit trail: <code>decision_log.html</code>.</p>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC OSS STAGE 0 BRIEF -- AIRGAPPED HTML-TKG</dd></div>
+      
+      
+      
+      <div class="footer-item"><dt>Governance</dt><dd><a href="../_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

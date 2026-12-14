@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Briskli 2.0 Stage 2 build:dev v0.1.0 airgapped distribution hub: Dual-Suite PQC TLS 1.3 ReverseProxy, 3-of-5 Shamir GF(2^8) Magnet auto-repair, atomic workbench UI, and Stage 3 gate.">
+  <meta name="doc:id" content="BRK-DEV-001">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE -- ZERO ATTRIBUTION">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 2 -- EVALUATIVE BUILD">
+  <meta name="doc:version" content="v0.1.0">
+  <meta name="doc:status" content="STAGE 2: build:dev">
+  <meta name="doc:created" content="2026-12-07">
+  <meta name="doc:updated" content="2026-12-07">
+  <title>Briskli 2.0 -- Stage 2 build:dev (v0.1.0) Distribution Hub</title>
+  <link rel="stylesheet" href="_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-DEV-001" data-doc-type="stage2-build-dev" data-doc-status="stage-2-build-dev">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server or HTTPS ReverseProxy (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Briskli 2.0 -- Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>) Distribution Hub</h1>
+        <p class="filing-card-subtitle">Self-contained Stage 2 Pure-Rust, HTML, and CSS distribution bundle with Dual-Leaf PQC TLS 1.3 ReverseProxy, crash-safe Shamir <code>3-of-5</code> + Magnet self-repair, progressive Rainbow Tabbed Drawers, and Stage 3 release gate.</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-DEV-001</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-ok">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="_assets/ai_risk_policy.html#tier-2">AI Risk Policy (TIER 2 -- EVALUATIVE BUILD)</a></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v0.1.0</code></dd></div>
+        <div class="filing-row"><dt>Status</dt><dd><span class="ind-idle">STAGE 2: build:dev ACTIVE</span></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-07</dd></div>
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">127.0.0.1 LOOPBACK ONLY</span></dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Stage 2 Build Graph Navigation">
+      <span class="nav-label">Stage 2 Distribution Graph</span>
+      <ul>
+        <li><a href="./README.html">Master Hub</a></li>
+        <li><a href="./hero.html">Stage 1 Showcase</a></li>
+        <li><a href="./stage0_brief.html">Stage 0 Brief</a></li>
+        <li><a href="./architecture_plan.html">Architecture Plan</a></li>
+        <li><a href="./04_audit_report.html">Cargo &amp; PQC Audit</a></li>
+        <li><a href="./05_log_stream_and_magnet_proxy.html">HTTP Log Stream &amp; Magnet Proxy</a></li>
+        <li><a href="./boilerplates/README.html">Starter Workflow DAGs</a></li>
+        <li><a href="#stage2-matrix">1. Stage 2 Verification Matrix</a></li>
+        <li><a href="#module-ledger">2. Atomic Module Ledger</a></li>
+        <li><a href="#stage3-gate">3. Stage 3 Release Gate</a></li>
+        <li><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="stage2-matrix">
+      <fieldset>
+        <legend><strong>1. Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>) Capability &amp; Verification Matrix</strong></legend>
+        <div class="callout callout-info">
+          <p><strong>Stage 2 Custody &amp; Quality Boundary:</strong> Generated deterministically by <code>briskli build:dev</code> in pure Rust without external JS frameworks. All pages enforce <code>Disallow: /</code>, <code>noindex, nofollow</code>, opaque <code>rgb()</code> AAA contrast, and read-only policy custody while Stage 3 (<code>build:prod</code>, <code>v1.0.0</code>) remains gated behind explicit owner approval.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>Implemented Stage 2 capabilities and verified runtime invariants</caption>
+            <thead>
+              <tr>
+                <th scope="col">Subsystem</th>
+                <th scope="col">Implemented Behaviour (v0.1.0)</th>
+                <th scope="col">Verification Signal</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>Dual-Leaf PQC TLS 1.3</code></td>
+                <td>OpenSSL 3.6+ <code>Suite 0x01</code> (<code>X25519MLKEM768</code> + <code>ML-DSA-65</code> + <code>P-384</code> bridge attested via <code>SLH-DSA-SHA2-256s</code>) physically separated from <code>Suite 0x02</code> (<code>MLKEM1024</code> + <code>ML-DSA-87</code>) across 32-worker bounded TLS accept threads.</td>
+                <td><span class="ind-idle">SUITE ISOLATED (GREEN)</span></td>
+              </tr>
+              <tr>
+                <td><code>Shamir 3-of-5 + Magnet Heal</code></td>
+                <td>Constant-time <code>GF(2^8)</code> secret sharing with 16 KiB <code>HMAC-SHA-384</code> Magnet seeds (<code>.briskli/seeds/</code>), hot-swapping <code>SLH-DSA</code> updates (<code>200</code>) and reverting unsigned edits (<code>#423</code>).</td>
+                <td><span class="ind-active">500MS WATCHER (G/B FLASH)</span></td>
+              </tr>
+              <tr>
+                <td><code>Crash-Safe +R Lock Journal</code></td>
+                <td><code>GlobalLockTable</code> persists active writable-restore paths to <code>.briskli/locks.jsonl</code>, checks OS PID liveness on startup, and recovers stale non-policy <code>+R</code> locks while preserving immutable policy custody.</td>
+                <td><span class="ind-idle">JOURNAL RECOVERED (GREEN)</span></td>
+              </tr>
+              <tr>
+                <td><code>Inactivity Deadman Switch</code></td>
+                <td>Timeout holds <code>127.0.0.1:&lt;port&gt;</code> on a zero-JS short-code cycling gate (<code>/__briskli/deadman/&lt;5CHAR&gt;</code> &amp; <code>&lt;5char&gt;.localhost</code>): type <code>&lt;CODE&gt; yes</code> to resume or click <code>No</code> to close the port cleanly.</td>
+                <td><span class="ind-warn">SHORT-CODE HOLD (YELLOW)</span></td>
+              </tr>
+              <tr>
+                <td><code>Atomic Dark/Light Pillbar UI</code></td>
+                <td>Zero-JS SSR workbench backed by four atomic CSS modules under <code>ui/styles/</code> with progressive <code>+ Tab</code> rainbow drawers, per-tab Idle TTL (<code>30m</code>/<code>60m</code>/<code>Off</code>), state-aware soft error ack, and scoped white-paper preview.</td>
+                <td><span class="ind-idle">AAA DARK &amp; LIGHT (GREEN)</span></td>
+              </tr>
+              <tr>
+                <td><code>Loopback QA &amp; Showcase</code></td>
+                <td><code>briskli serve --static-dir --log-stream</code> fronts both 10-pillar CDP <code>/site-test</code> audits and hardened <code>127.0.0.1</code> local Docker <code>/site-showcase</code> previews.</td>
+                <td><span class="ind-active">HTTP STREAM ARMED (G/B FLASH)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="module-ledger">
+      <fieldset>
+        <legend><strong>2. Stage 2 Pure-Rust Module Ledger (Rule 15 Progressive Code Table)</strong></legend>
+        <details open>
+          <summary>Active Stage 2 workspace modules &amp; build outputs (Lines 001-006)</summary>
+          <div class="table-wrap">
+            <table class="code-table">
+              <caption>MODULE // BRISKLI STAGE 2 WORKSPACE INVENTORY -- Lines 001-006</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="num">Ln</th>
+                  <th scope="col">Layer</th>
+                  <th scope="col">Relative Path &amp; Responsibility</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="num">001</td>
+                  <td class="op"><code>TLS</code></td>
+                  <td><samp>./src/crypto/{openssl_ffi,suite_01_hybrid,suite_02_cnsa2}.rs<wbr> -- Dual-leaf TLS 1.3 contexts, X25519MLKEM768 / MLKEM1024 separation, and Shamir GF(2^8)</samp></td>
+                </tr>
+                <tr>
+                  <td class="num">002</td>
+                  <td class="op"><code>SEED</code></td>
+                  <td><samp>./src/seed/magnet_cas.rs<wbr> -- 16 KiB HMAC-SHA-384 chunk seeding, SLH-DSA-SHA2-256s signatures, and Magnet self-repair</samp></td>
+                </tr>
+                <tr>
+                  <td class="num">003</td>
+                  <td class="op"><code>LOCK</code></td>
+                  <td><samp>./src/vault/{git_vault,lock_table,sanitizer}.rs<wbr> -- Zero-dep DAG/static crawl, crash-safe locks.jsonl recovery, and preview allowlist sanitizer</samp></td>
+                </tr>
+                <tr>
+                  <td class="num">004</td>
+                  <td class="op"><code>PROXY</code></td>
+                  <td><samp>./src/proxy/{reverse_proxy,deadman_gate}.rs<wbr> -- Bounded 32-worker 127.0.0.1 HTTPS gateway, ETag/304, soft-error ack, and short-code Deadman Switch</samp></td>
+                </tr>
+                <tr>
+                  <td class="num">005</td>
+                  <td class="op"><code>GUI</code></td>
+                  <td><samp>./src/ui/ssr_render.rs + ./ui/styles/01..04.css<wbr> -- Zero-JS atomic workbench SSR with Dark/Light themes and live background refresh</samp></td>
+                </tr>
+                <tr>
+                  <td class="num">006</td>
+                  <td class="op"><code>DIST</code></td>
+                  <td><samp>./src/main.rs (briskli build:dev)<wbr> -- Pure-Rust airgapped dist-dev/ generator and static HTML-TKG validation pass</samp></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </fieldset>
+    </section>
+
+    <section id="stage3-gate">
+      <fieldset>
+        <legend><strong>3. Hard Rule 12 Gate -- Stage 2 (<code>build:dev</code>) to Stage 3 (<code>build:prod</code>)</strong></legend>
+        <div class="callout callout-policy">
+          <p><strong>Stage Gate Discipline:</strong> All Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>) crates, tests, UI modules, and airgapped documentation artifacts remain non-indexable (<code>Disallow: /</code>) and require explicit owner sign-off before advancing to Stage 3 (<code>build:prod</code> / <code>v1.0.0</code>, cross-platform Cosmopolitan APE packaging, and public release).</p>
+        </div>
+        <div class="signoff-card" role="region" aria-label="Stage 2 Build Sign-Off">
+          <p class="signoff-header">Stage 2 (build:dev v0.1.0) &rarr; Stage 3 (build:prod v1.0.0) Gate Record</p>
+          <p class="signoff-line">[Stage 2 build:dev v0.1.0 Verified -- Awaiting Explicit Owner Sign-Off Before Stage 3 build:prod]</p>
+          <dl class="signoff-meta">
+            <div><dt>Document ID</dt><dd><code>BRK-DEV-001</code></dd></div>
+            <div><dt>Current Stage</dt><dd><code>STAGE 2: build:dev (v0.1.0)</code></dd></div>
+            <div><dt>Next Stage</dt><dd><code>STAGE 3: build:prod (v1.0.0)</code></dd></div>
+            <div><dt>Gate State</dt><dd><span class="ind-warn">STAGE 3 LOCKED PENDING APPROVAL</span></dd></div>
+          </dl>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC OSS STAGE 2 BUILD:DEV -- ZERO ATTRIBUTION -- NOINDEX</dd></div>
+      <div class="footer-item"><dt>Build Version</dt><dd><code>v0.1.0</code></dd></div>
+      <div class="footer-item"><dt>Governance</dt><dd><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

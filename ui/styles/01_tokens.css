@@ -1,0 +1,68 @@
+/* Briskli 2.0 -- Atomic Workbench CSS Module 01: AAA Design Tokens (Dark + Light, Opaque rgb()) */
+* {
+  box-sizing: border-box;
+}
+
+:root,
+body[data-theme="dark"] {
+  --wb-bg: rgb(10, 14, 23);
+  --wb-surface: rgb(15, 22, 34);
+  --wb-surface-sel: rgb(20, 30, 48);
+  --wb-text: rgb(241, 245, 249);
+  --wb-muted: rgb(203, 213, 225);
+  --wb-border: rgb(71, 85, 105);
+  --wb-accent: rgb(125, 211, 252);
+  --wb-focus: rgb(255, 230, 0);
+  --act-green: rgb(74, 222, 128);
+  --act-blue: rgb(56, 189, 248);
+  --act-yellow: rgb(250, 204, 21);
+  --act-red: rgb(255, 156, 156);
+  --tab-1-b: rgb(255, 110, 110);
+  --tab-2-b: rgb(250, 204, 21);
+  --tab-3-b: rgb(74, 222, 128);
+  --tab-4-b: rgb(96, 165, 250);
+  --tab-5-b: rgb(165, 180, 252);
+  --tab-6-b: rgb(255, 165, 80);
+  --tab-7-b: rgb(216, 180, 254);
+}
+
+body[data-theme="light"] {
+  --wb-bg: rgb(248, 250, 252);
+  --wb-surface: rgb(255, 255, 255);
+  --wb-surface-sel: rgb(238, 245, 253);
+  --wb-text: rgb(15, 23, 42);
+  --wb-muted: rgb(30, 41, 59);
+  --wb-border: rgb(76, 90, 108);
+  --wb-accent: rgb(0, 51, 102);
+  --wb-focus: rgb(153, 20, 20);
+  --act-green: rgb(6, 78, 59);
+  --act-blue: rgb(0, 51, 102);
+  --act-yellow: rgb(112, 46, 0);
+  --act-red: rgb(127, 29, 29);
+  --tab-1-b: rgb(153, 20, 20);
+  --tab-2-b: rgb(112, 46, 0);
+  --tab-3-b: rgb(6, 78, 59);
+  --tab-4-b: rgb(0, 51, 102);
+  --tab-5-b: rgb(49, 46, 129);
+  --tab-6-b: rgb(124, 45, 18);
+  --tab-7-b: rgb(88, 28, 135);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--wb-bg);
+  color: var(--wb-text);
+  font-family: 'Oxygen Mono', 'Fragment Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+h1, h2, h3, strong, .pill-tab {
+  font-family: 'Fragment Mono', 'Oxygen Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--wb-focus);
+  outline-offset: 2px;
+}

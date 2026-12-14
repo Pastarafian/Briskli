@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Master Stage 2 (v0.1.0) knowledge graph hub for Briskli 2.0 -- Pure Rust, HTML, and CSS HTTPS Reverse Proxy, Shamir + Magnet Auto-Repair, and HTTP Log Stream.">
+  <meta name="doc:id" content="BRK-HUB-001">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 1 -- DESIGN &amp; DOCS">
+  <meta name="doc:version" content="v0.1.0">
+  <meta name="doc:status" content="STAGE 2: build:dev">
+  <meta name="doc:created" content="2026-12-04">
+  <meta name="doc:updated" content="2026-12-14">
+  
+  
+  
+  
+  <title>Briskli 2.0 -- Pure-HTML Workflow &amp; DAG Harness -- Domain Hub Index</title>
+  <link rel="stylesheet" href="_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-HUB-001" data-doc-type="hub" data-doc-status="stage-2-build-dev">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Briskli 2.0 -- Pure-HTML Workflow &amp; DAG Harness</h1>
+        <p class="filing-card-subtitle">Master Stage 2 (v0.1.0) knowledge graph hub for the Pure Rust, HTML, and CSS cryptographic DAG harness, server fleet manager, and Pillbar.</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-HUB-001</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-ok">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+        
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="_assets/ai_risk_policy.html#tier-1">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v0.1.0</code></dd></div>
+        <div class="filing-row"><dt>Status</dt><dd><span class="ind-idle">STAGE 2: build:dev</span></dd></div>
+        <div class="filing-row"><dt>Maintainer</dt><dd><code>Pastarafian (pastarafian.org)</code></dd></div>
+        <div class="filing-row"><dt>Repository</dt><dd><code>github.com/pastarafian/briskli</code></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-14</dd></div>
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">AIRGAPPED // ZERO-NET</span></dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Knowledge Graph Navigation">
+      <span class="nav-label">Workspace Graph</span>
+      <ul>
+        <li><a href="./index.html">Stage 2 build:dev Bundle</a></li>
+        <li><a href="./hero.html">Stage 1 Showcase</a></li>
+        <li><a href="./stage0_brief.html">Stage 0 Brief</a></li>
+        <li><a href="./architecture_plan.html">Architecture Plan</a></li>
+        <li><a href="./04_audit_report.html">Cargo &amp; PQC Audit</a></li>
+        <li><a href="./05_log_stream_and_magnet_proxy.html">HTTP Log Stream &amp; Magnet Proxy</a></li>
+        <li><a href="./boilerplates/README.html">Starter Workflow DAGs</a></li>
+        <li><a href="#nodes">1. Project Nodes</a></li>
+        <li><a href="#edges">2. Internal Edges</a></li>
+        <li><a href="#policy-compliance">3. Policy &amp; Privacy</a></li>
+        <li><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="principle">
+      <fieldset>
+        <legend><strong>Core Principle: Cryptographically Sealed Pure-HTML Workflow DAGs</strong></legend>
+        <div class="callout callout-info">
+          <p>Briskli 2.0 replaces bloated prompt vaults, Markdown skills, and multi-window clutter with a <strong>single compact <code>530x36</code> Floating Pillbar</strong> compacted into numbered, rainbow-framed Tabbed Drawers (<code>1 Red</code>, <code>2 Yellow</code>, <code>3 Green</code>, <code>4 Blue</code>, <code>5 Indigo</code>, <code>6 Orange</code>, <code>7 Violet</code> solid tab borders matching the open Drawer frame; each tab owns completely separate <code>127.0.0.1:&lt;port&gt;</code> servers with reference-counted <code>+R</code> / <code>0o444</code> locks). Left-clicking a healthy/<code>OFF</code> tab or row locks loaded HTML Read-Only, starts its <code>SHA-384</code>-sealed hybrid-PQC TLS 1.3 (<code>X25519MLKEM768</code>) ReverseProxy server (with <code>ETag</code>/<code>304</code>, Shamir <code>3-of-5</code> + Magnet auto-repair, and Idle Auto-Close TTL), and copies the prompt plus zero-<code>-k</code> <code>sha256</code> TLS pin to the clipboard. Both the Pillbar hotbar tab and an indented <code>+- Last Accessed</code> subsection below the DAG update live with <code>[k/N] &lt;Most Recent Page Title&gt;</code> as the agent navigates sub-pages, while static indicators follow high-contrast <strong>Green -&gt; Yellow -&gt; Red</strong> phasing (<code>IDLE</code> / <code>CAUTION</code> / <code>OFF</code>) paired with discrete <code>500ms</code> <strong>Green-to-Blue</strong> flashing Square (active within 60s) and <code>500ms</code> <strong>Red-to-Yellow</strong> flashing Diamond across all <code>ERROR #&lt;http&gt;</code> states. Canonical <code>_assets/tkg.css</code> (<code>v0.0.5</code>) enforces a <strong>100% pure white (<code>rgb(255, 255, 255)</code>)</strong> document background to sharpen security contrast against Briskli&apos;s black application chrome and ships matching pure-CSS <code>500ms</code> signal-lamp indicators (<code>.ind-idle</code>, <code>.ind-warn</code>, <code>.ind-active</code>, <code>.ind-off</code>, <code>.ind-error</code>) plus the <code>7</code> solid rainbow frame classes.</p>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="nodes">
+      <fieldset>
+        <legend><strong>1. Domain Project Nodes</strong></legend>
+        <div class="table-wrap">
+          <table>
+            <caption>Briskli Stage 0/1 documents, build:hero consultation showcase, and starter workflow DAG boilerplates</caption>
+            <thead>
+              <tr>
+                <th scope="col">Project Node</th>
+                <th scope="col">Doc-ID</th>
+                <th scope="col">Purpose</th>
+                <th scope="col">Status</th>
+                <th scope="col">Updated</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a href="./index.html"><code>./index.html</code></a></td>
+                <td><code>BRK-DEV-001</code></td>
+                <td>Self-contained Stage 2 <code>build:dev</code> (<code>v0.1.0</code>) distribution hub, capability verification matrix, atomic module ledger, and Stage 3 gate.</td>
+                <td><span class="tag tag-ok">STAGE 2 ACTIVE</span></td>
+                <td class="date">2026-12-07</td>
+              </tr>
+              <tr>
+                <td><a href="./hero.html"><code>./hero.html</code></a></td>
+                <td><code>BRK-HERO-001</code></td>
+                <td>Stage 1 <code>build:hero</code> 6-slot consultation showcase, UI wireframe, opaque <code>rgb()</code> contrast matrix, and Stage 2 Rust contract.</td>
+                <td><span class="tag tag-ok">STAGE 1 SYNCED</span></td>
+                <td class="date">2026-12-07</td>
+              </tr>
+              <tr>
+                <td><a href="./stage0_brief.html"><code>./stage0_brief.html</code></a></td>
+                <td><code>BRK-S0-001</code></td>
+                <td>Approved Stage 0 discovery brief, locked scope inventory, and regulatory checklist.</td>
+                <td><span class="tag tag-ok">APPROVED</span></td>
+                <td class="date">2026-12-04</td>
+              </tr>
+              <tr>
+                <td><a href="./architecture_plan.html"><code>./architecture_plan.html</code></a></td>
+                <td><code>BRK-ARCH-001</code></td>
+                <td>Pure Rust, HTML &amp; CSS architecture, hybrid-PQC TLS 1.3 hash-tripwire harness, fleet state machine, and threat model.</td>
+                <td><span class="tag tag-ok">STAGE 1 AUDITED</span></td>
+                <td class="date">2026-12-05</td>
+              </tr>
+              <tr>
+                <td><a href="./04_audit_report.html"><code>./04_audit_report.html</code></a></td>
+                <td><code>BRK-AUD-001</code></td>
+                <td>Complete Stage 2 Cargo, Dual-Suite PQC, OpSec &amp; Portal Audit Report verifying 9 direct / 133 locked offline crates, <code>16/16</code> unit+E2E tests, 37-event selftest, and zero-PII readiness.</td>
+                <td><span class="tag tag-ok">VERIFIED</span></td>
+                <td class="date">2026-12-14</td>
+              </tr>
+              <tr>
+                <td><a href="./05_log_stream_and_magnet_proxy.html"><code>./05_log_stream_and_magnet_proxy.html</code></a></td>
+                <td><code>BRK-LOG-001</code></td>
+                <td>Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>) HTTP ReverseProxy Log Stream, constant-time <code>3-of-5</code> Shamir GF(2^8) custody, and Magnet automated document repair report.</td>
+                <td><span class="tag tag-ok">STAGE 2 VERIFIED</span></td>
+                <td class="date">2026-12-06</td>
+              </tr>
+              <tr>
+                <td><a href="./boilerplates/README.html"><code>./boilerplates/README.html</code></a></td>
+                <td><code>BRK-DAG-000</code></td>
+                <td>Starter workflow DAG hub indexing the five distilled engineering protocol entrypoints.</td>
+                <td><span class="tag tag-ok">ACTIVE</span></td>
+                <td class="date">2026-12-04</td>
+              </tr>
+              <tr>
+                <td><a href="./boilerplates/01_planning_architecture_dag.html"><code>./boilerplates/01_planning_architecture_dag.html</code></a></td>
+                <td><code>BRK-DAG-001</code></td>
+                <td>Tech specs, ADR, data schema, API contract, coupling, and Big-O complexity DAG.</td>
+                <td><span class="tag tag-ok">ACTIVE</span></td>
+                <td class="date">2026-12-04</td>
+              </tr>
+              <tr>
+                <td><a href="./boilerplates/02_build_refactor_dag.html"><code>./boilerplates/02_build_refactor_dag.html</code></a></td>
+                <td><code>BRK-DAG-002</code></td>
+                <td>Feature scaffolding, WCAG AAA tokens, SOLID refactoring, and SQL migration DAG.</td>
+                <td><span class="tag tag-ok">ACTIVE</span></td>
+                <td class="date">2026-12-04</td>
+              </tr>
+              <tr>
+                <td><a href="./boilerplates/03_bugfix_testing_dag.html"><code>./boilerplates/03_bugfix_testing_dag.html</code></a></td>
+                <td><code>BRK-DAG-003</code></td>
+                <td>Root-cause safety audit, race/leak isolation, failing tests, and E2E verification DAG.</td>
+                <td><span class="tag tag-ok">ACTIVE</span></td>
+                <td class="date">2026-12-04</td>
+              </tr>
+              <tr>
+                <td><a href="./boilerplates/04_security_audit_dag.html"><code>./boilerplates/04_security_audit_dag.html</code></a></td>
+                <td><code>BRK-DAG-004</code></td>
+                <td>Loopback port isolation, OWASP hardening, dual-suite PQC audit, and secret hygiene DAG.</td>
+                <td><span class="tag tag-ok">ACTIVE</span></td>
+                <td class="date">2026-12-04</td>
+              </tr>
+              <tr>
+                <td><a href="./boilerplates/05_release_docs_dag.html"><code>./boilerplates/05_release_docs_dag.html</code></a></td>
+                <td><code>BRK-DAG-005</code></td>
+                <td>CI/CD reproducible builds, release checklist, peer review, and documentation DAG.</td>
+                <td><span class="tag tag-ok">ACTIVE</span></td>
+                <td class="date">2026-12-04</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="edges">
+      <fieldset>
+        <legend><strong>2. Internal Knowledge Graph Edges</strong></legend>
+        <ul>
+          <li><a href="./stage0_brief.html"><code>./stage0_brief.html</code></a> -- <em>approved and unlocked</em> --&gt; <a href="./hero.html"><code>./hero.html</code></a></li>
+          <li><a href="./hero.html"><code>./hero.html</code></a> -- <em>unlocked Stage 2 build:dev</em> --&gt; <a href="./index.html"><code>./index.html</code></a></li>
+          <li><a href="./stage0_brief.html"><code>./stage0_brief.html</code></a> -- <em>governs scope and gates</em> --&gt; <a href="./architecture_plan.html"><code>./architecture_plan.html</code></a></li>
+          <li><a href="./04_audit_report.html"><code>./04_audit_report.html</code></a> -- <em>verifies Cargo.lock supply-chain gate for</em> --&gt; <a href="./architecture_plan.html"><code>./architecture_plan.html</code></a></li>
+          <li><a href="./architecture_plan.html"><code>./architecture_plan.html</code></a> -- <em>realized in Stage 2 telemetry &amp; Magnet ReverseProxy by</em> --&gt; <a href="./05_log_stream_and_magnet_proxy.html"><code>./05_log_stream_and_magnet_proxy.html</code></a></li>
+          <li><a href="./architecture_plan.html"><code>./architecture_plan.html</code></a> -- <em>specifies runtime and validation for</em> --&gt; <a href="./boilerplates/README.html"><code>./boilerplates/README.html</code></a></li>
+          <li><a href="./boilerplates/01_planning_architecture_dag.html"><code>01_planning_architecture_dag.html</code></a> -- <em>feeds implementation</em> --&gt; <a href="./boilerplates/02_build_refactor_dag.html"><code>02_build_refactor_dag.html</code></a></li>
+          <li><a href="./boilerplates/02_build_refactor_dag.html"><code>02_build_refactor_dag.html</code></a> -- <em>verified by</em> --&gt; <a href="./boilerplates/03_bugfix_testing_dag.html"><code>03_bugfix_testing_dag.html</code></a></li>
+          <li><a href="./boilerplates/03_bugfix_testing_dag.html"><code>03_bugfix_testing_dag.html</code></a> -- <em>hardened by</em> --&gt; <a href="./boilerplates/04_security_audit_dag.html"><code>04_security_audit_dag.html</code></a></li>
+          <li><a href="./boilerplates/04_security_audit_dag.html"><code>04_security_audit_dag.html</code></a> -- <em>cleared for</em> --&gt; <a href="./boilerplates/05_release_docs_dag.html"><code>05_release_docs_dag.html</code></a></li>
+          <li><a href="./boilerplates/05_release_docs_dag.html"><code>05_release_docs_dag.html</code></a> -- <em>closes engineering loop back to</em> --&gt; <a href="./boilerplates/01_planning_architecture_dag.html"><code>01_planning_architecture_dag.html</code></a></li>
+          <li>All nodes -- <em>styled and governed by</em> --&gt; <a href="_assets/tkg.css"><code>_assets/tkg.css</code></a> &amp; <a href="_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+        </ul>
+      </fieldset>
+    </section>
+
+    <section id="policy-compliance">
+      <fieldset>
+        <legend><strong>3. AI Risk Policy Governance &amp; Privacy Boundary</strong></legend>
+        <div class="callout callout-policy">
+          <p><strong>Global Data Directive:</strong> No PII, sensitive participant data, classified records, or proprietary IP may leave this isolated workspace to public platforms. Consult <a href="_assets/ai_risk_policy.html">AI Risk Policy</a> before escalating any workflow above Tier 1.</p>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC OSS STAGE 0 BRIEF -- AIRGAPPED HTML-TKG</dd></div>
+      
+      
+      
+      <div class="footer-item"><dt>Governance</dt><dd><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

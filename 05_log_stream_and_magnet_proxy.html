@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Briskli 2.0 Stage 2 build:dev v0.1.0 HTTP Log Stream, 127.0.0.1 Hybrid-PQC HTTPS Reverse Proxy, Constant-Time 3-of-5 Shamir GF(2^8) Quorum, and Magnet Automated Document Repair.">
+  <meta name="doc:id" content="BRK-LOG-001">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 2 -- SYSTEM TELEMETRY">
+  <meta name="doc:version" content="v0.1.0">
+  <meta name="doc:status" content="STAGE 2: VERIFIED">
+  <meta name="doc:created" content="2026-12-06">
+  <meta name="doc:updated" content="2026-12-06">
+  <title>Briskli 2.0 -- HTTP Log Stream, 3-of-5 Shamir Quorum &amp; Magnet HTTPS Reverse Proxy</title>
+  <link rel="stylesheet" href="_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-LOG-001" data-doc-type="telemetry-architecture" data-doc-status="stage-2-verified">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server or HTTPS ReverseProxy (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Briskli 2.0 -- HTTP Log Stream, 3-of-5 Shamir Quorum &amp; Magnet HTTPS Reverse Proxy</h1>
+        <p class="filing-card-subtitle">Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>) architecture &amp; live telemetry specification: full HTTP reverse proxy request logging, constant-time GF(2^8) Shamir threshold custody, content-addressed Magnet seeds, and automated dev/tamper document repair.</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-LOG-001</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-ok">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="_assets/ai_risk_policy.html#tier-2">AI Risk Policy (TIER 2 -- SYSTEM TELEMETRY)</a></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v0.1.0</code></dd></div>
+        <div class="filing-row"><dt>Status</dt><dd><span class="ind-idle">STAGE 2: VERIFIED</span></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-06</dd></div>
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">127.0.0.1 LOOPBACK ONLY</span></dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Knowledge Graph Navigation">
+      <span class="nav-label">Document Graph</span>
+      <ul>
+        <li><a href="./README.html">Master Hub</a></li>
+        <li><a href="./stage0_brief.html">Stage 0 Brief</a></li>
+        <li><a href="./architecture_plan.html">Architecture Plan</a></li>
+        <li><a href="./04_audit_report.html">Cargo &amp; PQC Audit</a></li>
+        <li><a href="./dist-hero/hero.html">Stage 1 Showcase</a></li>
+        <li><a href="./boilerplates/README.html">Starter Workflow DAGs</a></li>
+        <li><a href="#reverse-proxy">1. HTTPS Reverse Proxy</a></li>
+        <li><a href="#shamir-magnet">2. Shamir 3-of-5 &amp; Magnets</a></li>
+        <li><a href="#http-stream">3. Verified HTTP Log Stream</a></li>
+        <li><a href="#cli-reference">4. CLI &amp; Stream Reference</a></li>
+        <li><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="reverse-proxy">
+      <fieldset>
+        <legend><strong>1. 127.0.0.1 Hybrid-PQC HTTPS Reverse Proxy &amp; Origin Separation</strong></legend>
+        <div class="callout callout-info">
+          <p><strong>Zero-Downtime Localhost Reverse Proxy &amp; Deadman Switch:</strong> <code>ReverseProxyGateway</code> (<code>./src/proxy/reverse_proxy.rs</code>) binds strictly to <code>127.0.0.1</code> and terminates OpenSSL 3.6+ TLS 1.3 (<code>X25519MLKEM768</code> + <code>mldsa65</code> under Suite <code>0x01</code>; isolated <code>MLKEM1024</code> + <code>mldsa87</code> under Suite <code>0x02</code>) with mandatory SPKI <code>sha256//...</code> public-key pinning. Validated requests are forwarded over loopback with a per-tab 32-byte <code>X-Briskli-Proxy-Token</code> (verified via <code>subtle::ConstantTimeEq</code>) to an internal <code>OriginDagServer</code>, keeping client URLs and TLS pins unbroken while documents reload or heal. On inactivity timeout, <code>./src/proxy/deadman_gate.rs</code> redirects all routes (<code>302</code>) to <code>/__briskli/deadman/&lt;5-CHAR-CODE&gt;</code> (and <code>&lt;5char&gt;.localhost</code>) rather than abruptly culling the server: type <code>&lt;5-CHAR-CODE&gt; yes</code> to resume or click <code>No</code> to close the port cleanly.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>ReverseProxyGateway HTTP enforcement, status codes, and scan-read indicator mapping</caption>
+            <thead>
+              <tr>
+                <th scope="col">Condition</th>
+                <th scope="col">HTTP Status</th>
+                <th scope="col">Scan-Read Indicator</th>
+                <th scope="col">Logged Telemetry &amp; Proxy Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Sealed <code>GET</code> / <code>HEAD</code> / <code>304</code></td>
+                <td><code>200</code> / <code>304</code></td>
+                <td><span class="ind-active">ACTIVE &lt;=60s (500ms G/B)</span></td>
+                <td>Relays content or <code>304 Not Modified</code>, updates <code>[k/N] &lt;title&gt;</code>, appends <code>HTTP_PROXY</code> + <code>HTTP_ORIGIN</code> rows.</td>
+              </tr>
+              <tr>
+                <td>Clean &gt; 60s Idle</td>
+                <td><code>200</code> Idle</td>
+                <td><span class="ind-idle">IDLE &gt;60s (STATIC G)</span></td>
+                <td>All DAG nodes locked <code>+R</code> / <code>0o444</code> with intact <code>SHA-384</code> seals and verified Magnet chunks.</td>
+              </tr>
+              <tr>
+                <td>Inactivity Deadman Hold / Short-Code Cycle</td>
+                <td><code>302</code> / <code>200</code> Yellow Gate</td>
+                <td><span class="ind-warn">DEADMAN HOLD (STATIC Y)</span></td>
+                <td>Idle timer pauses content behind <code>/__briskli/deadman/&lt;5CHAR&gt;</code> (cycling on timeout); type <code>&lt;CODE&gt; yes</code> to resume or 1-click <code>No</code> to close port.</td>
+              </tr>
+              <tr>
+                <td>Signed Rotation / Gated / Policy Notice</td>
+                <td><code>200</code> Yellow Phase</td>
+                <td><span class="ind-warn">WARN / GATED (STATIC Y)</span></td>
+                <td>Static Yellow step in <code>Green -&gt; Yellow -&gt; Red</code> phasing (pre-cut gate, CMVP Rule 5 advisory, or queued re-seal).</td>
+              </tr>
+              <tr>
+                <td>Clean Proxy Shutdown</td>
+                <td><code>OFF</code></td>
+                <td><span class="ind-off">OFF (STATIC R)</span></td>
+                <td><code>ReverseProxyGateway</code> and <code>OriginDagServer</code> stop cleanly; non-policy write bits restored via <code>GlobalLockTable</code>.</td>
+              </tr>
+              <tr>
+                <td>Malformed Line / Host-Pin Fail</td>
+                <td><code>ERROR #400</code></td>
+                <td><span class="ind-error">ERROR #400 (500ms R/Y)</span></td>
+                <td>Rejects DNS rebinding or missing <code>Host: 127.0.0.1:&lt;port&gt;</code>; records full request error to <code>http_stream.jsonl</code>.</td>
+              </tr>
+              <tr>
+                <td>Path Escape / Non-DAG Route</td>
+                <td><code>ERROR #403</code></td>
+                <td><span class="ind-error">ERROR #403 (500ms R/Y)</span></td>
+                <td>Blocks <code>..</code>, <code>%2e</code>, symlinks, junctions, and off-DAG paths at proxy edge; emits <code>HTTP_PROXY</code> <code>403</code> alert.</td>
+              </tr>
+              <tr>
+                <td>Unsupported HTTP Method</td>
+                <td><code>ERROR #405</code></td>
+                <td><span class="ind-error">ERROR #405 (500ms R/Y)</span></td>
+                <td>Blocks <code>POST</code>/<code>PUT</code>/<code>DELETE</code>/<code>PATCH</code> on read-only workflow proxy; logs <code>405 Method Not Allowed</code>.</td>
+              </tr>
+              <tr>
+                <td>Unsigned Tamper / Breach</td>
+                <td><code>ERROR #423</code></td>
+                <td><span class="ind-error">ERROR #423 (500ms R/Y)</span></td>
+                <td>Triggers Shamir <code>3-of-5</code> + Magnet self-heal, restores canonical file + <code>+R</code>, returns <code>423 Locked</code> &amp; logs <code>BREACH_ALERT</code>.</td>
+              </tr>
+              <tr>
+                <td>Oversized URI / Headers / Flood</td>
+                <td><code>#408</code>/<code>#414</code>/<code>#429</code>/<code>#431</code></td>
+                <td><span class="ind-error">ERROR #429 (500ms R/Y)</span></td>
+                <td>Caps URIs at 2048B, headers at 8192B, and request rate at 120 req/10s; streams all rejections live.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="shamir-magnet">
+      <fieldset>
+        <legend><strong>2. Constant-Time 3-of-5 Shamir GF(2^8) &amp; Magnet Automated Repair</strong></legend>
+        <dl class="ledger">
+          <dt>Threshold Key Splitting (<code>./src/crypto/shamir_gf256.rs</code>)</dt>
+          <dd>Every workspace mints a 32-byte <code>MasterProxySealKey</code> via OpenSSL <code>RAND_bytes</code> and splits it across <strong>5 shares with threshold k = 3</strong> over <code>GF(2^8)</code> modulo <code>0x11b</code>. Multiplication (<code>gf256_mul</code>) and inversion (<code>gf256_inv</code> via Fermat square-and-multiply) run with zero lookup tables, zero secret-dependent branches, and zero division/modulo operators. Reconstruction verifies a domain-separated <code>SHA-384</code> commitment in constant time (<code>subtle::ConstantTimeEq</code>) and scrubs memory on drop via <code>zeroize::ZeroizeOnDrop</code>.</dd>
+          <dt>Airgapped Content-Addressed Magnet Seeding (<code>./src/seed/magnet_cas.rs</code>)</dt>
+          <dd>Sealed workflow files are chunked into 16 KiB content-addressed containers under <code>.briskli/seeds/&lt;sha384&gt;.seed</code> where every chunk carries both a <code>SHA-384</code> hash and an <code>HMAC-SHA-384(MasterProxySealKey, chunk)</code> authentication tag, plus a stateless <code>SLH-DSA-SHA2-256s</code> (FIPS 205) signature in <code>manifest.sig.jsonl</code>. Each node publishes a local-only URI (zero external trackers or public ports): <code>magnet:?xt=urn:sha384:&lt;digest&gt;&amp;xt=urn:slhdsa256s:&lt;fp16&gt;&amp;dn=&lt;rel&gt;&amp;xl=&lt;bytes&gt;&amp;xs=https://127.0.0.1:&lt;port&gt;/__briskli/seed/&lt;digest&gt;</code>.</dd>
+          <dt>Branch A -- Authorized Development Signing Change (<code>briskli sign</code>)</dt>
+          <dd>When a developer authorizes a workflow HTML edit via <code>briskli sign --file &lt;rel&gt;</code>, the vault validates HTML-TKG airgap CSP safety, reconstructs <code>MasterProxySealKey</code> from <code>3-of-5</code> Shamir shares, and records an <code>SLH-DSA-SHA2-256s</code> signature in <code>signed_updates.jsonl</code>. On the next 500ms custody tick or HTTP request, <code>ReverseProxyGateway</code> verifies the signature, mints new Magnet chunks, hot-swaps <code>OriginDagServer</code> in memory without closing the HTTPS proxy socket or changing the TLS pin, re-applies <code>+R</code>, and emits <code>AUTO_REPAIR [HTTP 200]</code>.</dd>
+          <dt>Branch B -- Unsigned Modification / Rogue Tamper Auto-Repair</dt>
+          <dd>If any byte on disk diverges from the sealed <code>SHA-384</code> digest without a valid <code>SLH-DSA-SHA2-256s</code> update signature (or if an agent strips <code>+R</code>), <code>inspect_and_heal</code> reconstructs <code>MasterProxySealKey</code> from <code>3-of-5</code> Shamir shares, verifies every chunk in <code>.briskli/seeds/&lt;expected_sha384&gt;.seed</code>, atomically writes the repaired document back to disk, re-arms <code>+R</code> / <code>0o444</code>, latches <code>ERROR #423</code> on the active Tab, and records <code>BREACH_ALERT</code> in both the live stream and <code>events.jsonl</code>.</dd>
+        </dl>
+      </fieldset>
+    </section>
+
+    <section id="http-stream">
+      <fieldset>
+        <legend><strong>3. Verified Stage 2 HTTP &amp; Security Log Stream (<code>briskli selftest --log-stream</code>)</strong></legend>
+        <div class="callout callout-ok">
+          <p><strong>Live Scan-Read Specimen &amp; Verified End-to-End Capture:</strong> Status indicators on pure white (<code>rgb(255, 255, 255)</code>, <code>Green -&gt; Yellow -&gt; Red</code> static phasing + <code>500ms</code> Green/Blue Active &amp; Red/Yellow Error flashes):
+            <span class="ind-idle">IDLE (&gt;60s // GREEN)</span>
+            <span class="ind-warn">CAUTION (STATIC YELLOW)</span>
+            <span class="ind-off">OFF (STATIC RED)</span>
+            <span class="ind-active">200/ROTATE (500ms G/B)</span>
+            <span class="ind-error">ERROR #423 REPAIR (500ms R/Y)</span>
+          </p>
+        </div>
+        <div class="table-wrap">
+          <table class="code-table">
+            <caption>VERIFIED STAGE 2 SELFTEST STREAM (Suite 0x01 X25519MLKEM768 + Suite 0x02 MLKEM1024 + Shamir 3-of-5 + Magnet Auto-Repair) -- Lines 001-012</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="num">Ln</th>
+                <th scope="col">Captured LogStreamHub Event Record</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="num">001</td><td><span class="ind-idle">HTTP #201</span> <samp>[#00001][T1 Red][SHAMIR_QUORUM][0x01-AGILE_HYBRID_PQC][X25519MLKEM768] SPLIT /__briskli/shamir/3-of-5 -&gt; 165B :: Generated MasterProxySealKey, split 3-of-5 GF(2^8) shares, minted SLH-DSA-SHA2-256s key</samp></td></tr>
+              <tr><td class="num">002</td><td><span class="ind-idle">HTTP #201</span> <samp>[#00002][T1 Red][MAGNET_SEED][0x01-AGILE_HYBRID_PQC][X25519MLKEM768] SEED /dag.html -&gt; 261B xt=urn:sha384:<wbr>e83050eeb4ca... :: Seeded 1 HMAC-authenticated chunk(s) &amp; SLH-DSA-SHA2-256s manifest</samp></td></tr>
+              <tr><td class="num">003</td><td><span class="ind-idle">HTTP #200</span> <samp>[#00005][T1 Red][TLS_HANDSHAKE][0x01-AGILE_HYBRID_PQC][X25519MLKEM768] LISTEN https://127.0.0.1:50643/dag.html :: ReverseProxy armed pin=sha256//2h5G1clIWTSEFZUnBtdcjzdAlx3N+IqXh4PZofO1tWE=</samp></td></tr>
+              <tr><td class="num">004</td><td><span class="ind-active">HTTP #200</span> <samp>[#00007][T1 Red][HTTP_PROXY][0x01-AGILE_HYBRID_PQC][X25519MLKEM768] GET /dag.html -&gt; 261B etag="sha384:<wbr>e83050eeb4caff3b" title="Stage2 SelfTest V1" :: Proxied over pinned PQC TLS 1.3 loopback</samp></td></tr>
+              <tr><td class="num">005</td><td><span class="ind-active">HTTP #304</span> <samp>[#00008][T1 Red][HTTP_PROXY][0x01-AGILE_HYBRID_PQC][X25519MLKEM768] GET /dag.html -&gt; 0B etag="sha384:<wbr>e83050eeb4caff3b" title="Stage2 SelfTest V1" :: Conditional ETag revalidation hit</samp></td></tr>
+              <tr><td class="num">006</td><td><span class="ind-error">HTTP #400</span> <samp>[#00009][T1 Red][HTTP_PROXY][0x01-AGILE_HYBRID_PQC][X25519MLKEM768] GET /dag.html -&gt; 96B :: Host-pin mismatch: expected 127.0.0.1:50643, got bad-host.invalid:443</samp></td></tr>
+              <tr><td class="num">007</td><td><span class="ind-error">HTTP #403</span> <samp>[#00010][T1 Red][HTTP_PROXY][0x01-AGILE_HYBRID_PQC][X25519MLKEM768] GET /../secret -&gt; 74B :: Traversal escape sequence blocked at ReverseProxy</samp></td></tr>
+              <tr><td class="num">008</td><td><span class="ind-error">HTTP #405</span> <samp>[#00011][T1 Red][HTTP_PROXY][0x01-AGILE_HYBRID_PQC][X25519MLKEM768] POST /dag.html -&gt; 88B :: Only GET and HEAD are allowed on sealed workflow proxy</samp></td></tr>
+              <tr><td class="num">009</td><td><span class="ind-error">HTTP #423</span> <samp>[#00012][T1 Red][HTTP_PROXY][0x01-AGILE_HYBRID_PQC][X25519MLKEM768] GET /dag.html -&gt; 463B :: ERROR #423: Unsigned tamper (0eed4783e03e) reverted via Shamir 3-of-5 + Magnet restore (e83050eeb4ca) &amp; re-locked +R</samp></td></tr>
+              <tr><td class="num">010</td><td><span class="ind-active">HTTP #200</span> <samp>[#00017][T1 Red][AUTO_REPAIR][0x01-AGILE_HYBRID_PQC][X25519MLKEM768] GET /dag.html -&gt; etag="sha384:<wbr>5c10e296131584cd" :: Verified SLH-DSA-SHA2-256s + Shamir 3-of-5 signed rotation swapped cleanly behind live ReverseProxy</samp></td></tr>
+              <tr><td class="num">011</td><td><span class="ind-idle">HTTP #200</span> <samp>[#00024][T2 Yellow][POLICY_WARN][0x02-CNSA2_STRICT_PQC][MLKEM1024] AUDIT /__briskli/cmvp :: RULE 5 STATUTORY NOTICE: Suite 0x02 requires a CMVP FIPS 140-3 validated provider boundary</samp></td></tr>
+              <tr><td class="num">012</td><td><span class="ind-active">HTTP #200</span> <samp>[#00027][T2 Yellow][HTTP_PROXY][0x02-CNSA2_STRICT_PQC][MLKEM1024] GET /dag.html -&gt; 244B etag="sha384:<wbr>5c10e296131584cd" :: Proxied over pinned Suite 0x02 MLKEM1024 TLS 1.3 loopback</samp></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="cli-reference">
+      <fieldset>
+        <legend><strong>4. Stage 2 Binary Subcommands &amp; Log Stream Endpoints</strong></legend>
+        <div class="table-wrap">
+          <table>
+            <caption>Briskli 2.0 (v0.1.0) CLI modes and real-time HTTP telemetry sinks</caption>
+            <thead>
+              <tr>
+                <th scope="col">Command / Endpoint</th>
+                <th scope="col">Purpose</th>
+                <th scope="col">Outputs &amp; Custody</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>bin/briskli gui</code></td>
+                <td>Launches native <code>tao</code> + <code>wry</code> floating Pillbar &amp; Tabbed Drawer UI</td>
+                <td>Renders live HTTP stream drawer fold, stepped <code>-15px</code> indicators, and <code>.tkg-preview-scope</code> preview.</td>
+              </tr>
+              <tr>
+                <td><code>bin/briskli serve --entry &lt;rel&gt; --log-stream</code></td>
+                <td>Starts <code>127.0.0.1</code> Hybrid-PQC HTTPS ReverseProxy + Shamir <code>3-of-5</code> + Magnet Seeder</td>
+                <td>Streams every HTTP &amp; security event to stdout, <code>.briskli/http_stream.jsonl</code>, and <code>/__briskli/logs</code>.</td>
+              </tr>
+              <tr>
+                <td><code>bin/briskli sign --file &lt;rel&gt;</code></td>
+                <td>Signs an updated HTML-TKG workflow file using <code>SLH-DSA-SHA2-256s</code> + Shamir quorum</td>
+                <td>Appends verified signature to <code>signed_updates.jsonl</code> for zero-downtime live ReverseProxy rotation.</td>
+              </tr>
+              <tr>
+                <td><code>bin/briskli fetch --url ... --pin ...</code></td>
+                <td>Pinned OpenSSL 3.6+ PQC TLS 1.3 client verifying SPKI pin &amp; KEM group</td>
+                <td>Prints <code>STATUS</code>, negotiated PQ <code>KEM</code> (<code>X25519MLKEM768</code> / <code>MLKEM1024</code>), and headers.</td>
+              </tr>
+              <tr>
+                <td><code>bin/briskli selftest --log-stream</code></td>
+                <td>Runs live dual-suite E2E proxy, error matrix, tamper auto-heal &amp; signed rotation self-test</td>
+                <td>Exits <code>0</code> with verified 28-event dual-suite HTTP stream summary.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="human-signoff">
+      <fieldset>
+        <legend><strong>5. Human-First Attestation &amp; /s/ Sign-Off</strong></legend>
+        <div class="signoff-card" role="region" aria-label="Human-First Audit Attestation">
+          <p class="signoff-header">Stage 2 build:dev Verification Record</p>
+          <p class="signoff-line">/s/ [Authorized Human Reviewer -- Stage 2 build:dev v0.1.0]</p>
+          <dl class="signoff-meta">
+            <div><dt>Document ID</dt><dd><code>BRK-LOG-001</code></dd></div>
+            <div><dt>Build Version</dt><dd><code>v0.1.0</code></dd></div>
+            <div><dt>Attestation Date</dt><dd class="date">2026-12-06</dd></div>
+            <div><dt>Governance</dt><dd><a href="_assets/ai_risk_policy.html#tier-2">AI Risk Policy</a></dd></div>
+          </dl>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC OSS STAGE 2 LOG STREAM SPEC -- ZERO ATTRIBUTION -- AIRGAPPED HTML-TKG</dd></div>
+      <div class="footer-item"><dt>Governance</dt><dd><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

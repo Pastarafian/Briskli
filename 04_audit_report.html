@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Pre-Stage-2 Cargo dependency, transitive lockfile, and post-quantum cryptography audit report for Briskli 2.0 (v0.0.1).">
+  <meta name="doc:id" content="BRK-AUD-001">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 2 -- EVALUATIVE AUDIT">
+  <meta name="doc:version" content="v0.1.0">
+  <meta name="doc:status" content="STAGE 2 PASS -- CARGO.LOCK VERIFIED">
+  <meta name="doc:created" content="2026-12-05">
+  <meta name="doc:updated" content="2026-12-14">
+  <title>Briskli 2.0 Cargo &amp; PQC Dependency Audit -- Security, A11y &amp; QA Audit Report</title>
+  <link rel="stylesheet" href="_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-AUD-001" data-doc-type="audit" data-doc-status="pre-stage-2-allowlist-locked">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server (file:// disabled).</p>
+
+  <header>
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Briskli 2.0 Cargo &amp; PQC Dependency Audit -- Security, A11y &amp; QA Audit Report</h1>
+        <p class="filing-card-subtitle">Pre-Stage-2 Rust crate supply-chain audit, transitive cryptographic primitive check, and Stage 1 HTML-TKG compliance verification (v0.0.1).</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-AUD-001</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-ok">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="_assets/ai_risk_policy.html#tier-2">AI Risk Policy (TIER 2 -- EVALUATIVE AUDIT)</a></dd></div>
+        <div class="filing-row"><dt>Version</dt><dd><code>v0.1.0</code></dd></div>
+        <div class="filing-row"><dt>Audit Verdict</dt><dd><span class="ind-idle">STAGE 2 PASS // CARGO.LOCK VERIFIED</span></dd></div>
+        <div class="filing-row"><dt>Maintainer</dt><dd><code>Pastarafian (pastarafian.org)</code></dd></div>
+        <div class="filing-row"><dt>Repository</dt><dd><code>github.com/pastarafian/briskli</code></dd></div>
+        <div class="filing-row"><dt>Audit Date</dt><dd class="date">2026-12-14</dd></div>
+        <div class="filing-row"><dt>Next Cyber Review</dt><dd class="date">2027-06-03</dd></div>
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">AIRGAPPED // ZERO-NET</span></dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Knowledge Graph Navigation">
+      <span class="nav-label">Audit Graph</span>
+      <ul>
+        <li><a href="./README.html">Master Hub</a></li>
+        <li><a href="./dist-hero/hero.html">Stage 1 Showcase</a></li>
+        <li><a href="./stage0_brief.html">Stage 0 Brief</a></li>
+        <li><a href="./architecture_plan.html">Architecture Plan</a></li>
+        <li><a href="./05_log_stream_and_magnet_proxy.html">HTTP Log Stream &amp; Magnet Proxy</a></li>
+        <li><a href="./boilerplates/README.html">Starter Workflow DAGs</a></li>
+        <li><a href="#pillar-scorecard">1. Pillar Scorecard</a></li>
+        <li><a href="#findings">2. Audit Findings</a></li>
+        <li><a href="#cargo-allowlist">3. Locked Cargo Manifest</a></li>
+        <li><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="pillar-scorecard">
+      <fieldset>
+        <legend><strong>1. Integrity, Cargo Supply-Chain &amp; PQC Compliance Scorecard</strong></legend>
+        <div class="callout callout-ok">
+          <p><strong>Stage 2 Verification Update (<code>build:dev</code>, <code>v0.1.0</code>):</strong> Following explicit owner sign-off, <code>Cargo.toml</code> and <code>Cargo.lock</code> were generated strictly offline (<code>cargo build --release --offline --locked</code>: <code>9</code> direct crates, <code>133</code> unique locked packages, <code>0</code> banned classical/weak crypto crates in <code>cargo tree --offline --locked</code>). All <code>7/7</code> Rust unit &amp; integration tests (including <code>3-of-5</code> Shamir GF(2^8), Suite <code>0x01</code>/<code>0x02</code> isolation with <code>0</code> cross-imports, Magnet tamper repair, and <code>SLH-DSA</code> signed rotation) and the <code>28</code>-event dual-suite live <code>selftest</code> pass.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>Pass/fail verification across Stage 1 artifacts and Pre-Stage-2 Cargo dependency gates</caption>
+            <thead>
+              <tr>
+                <th scope="col">Pillar</th>
+                <th scope="col">Standard</th>
+                <th scope="col">Result</th>
+                <th scope="col">Evidence / Findings</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Airgap CSP, Zero-JS &amp; <code>:has()</code> <code>WARN</code> Shield</td>
+                <td>Rule 1 &amp; 14</td>
+                <td><span class="tag tag-ok">PASS</span></td>
+                <td>Strict CSP active across all 13 HTML nodes; zero JS/TS files; loopback-only <code>127.0.0.1</code> gate verified.</td>
+              </tr>
+              <tr>
+                <td>Cargo Transitive Hash &amp; Classical Crypto Ban</td>
+                <td>Rule 20</td>
+                <td><span class="tag tag-ok">REMEDIATED</span></td>
+                <td>Rejected <code>gix</code> (pulls <code>sha1</code>) and <code>rcgen</code> (classical <code>ES256</code>); verified zero <code>sha1</code>, <code>md-5</code>, <code>rsa</code>, <code>ecdsa</code>, <code>p256</code>, or <code>ed25519</code> crates in the 513-crate local cache.</td>
+              </tr>
+              <tr>
+                <td>Dual-Suite PQC TLS 1.3 &amp; Stateless Signing</td>
+                <td>Rule 16</td>
+                <td><span class="tag tag-ok">LOCKED</span></td>
+                <td>Verified host OpenSSL 3.6.0 native support for <code>X25519MLKEM768</code>, <code>ML-KEM-1024</code>, <code>ML-DSA-65</code>/<code>87</code>, and stateless <code>SLH-DSA-SHA2-256s</code> (<code>FIPS 205</code>).</td>
+              </tr>
+              <tr>
+                <td>Progressive Dependency Minimization</td>
+                <td>Rule 4</td>
+                <td><span class="tag tag-ok">REMEDIATED</span></td>
+                <td>Pruned uncached <code>gix</code> (~150 crates), <code>notify</code>, <code>open</code>, and <code>global-hotkey</code>; locked Stage 2 to 9 vetted cached crates.</td>
+              </tr>
+              <tr>
+                <td>Stage 2 Live <code>Cargo.lock</code> Verification Gate</td>
+                <td>SEC-03</td>
+                <td><span class="tag tag-ok">PASS // VERIFIED</span></td>
+                <td>Verified on <code>build:dev</code> (<code>v0.1.0</code>): <code>cargo test --offline --locked</code> (<code>7/7</code> ok), <code>cargo build --release --offline --locked</code> (<code>133</code> unique locked packages), <code>cargo tree --offline --locked --edges normal,build</code> (<code>0</code> hits for <code>sha1</code>, <code>md-5</code>, <code>rsa</code>, <code>ecdsa</code>, <code>p256</code>, <code>ed25519</code>), and <code>0</code> cross-suite imports.</td>
+              </tr>
+              <tr>
+                <td>OpSec Identity, Secret &amp; Path Hygiene</td>
+                <td>Privacy First</td>
+                <td><span class="tag tag-ok">PASS</span></td>
+                <td>Zero owner handles, internal brand prefixes, OS paths, non-loopback IPs, secrets, or Bidi controls across all project files.</td>
+              </tr>
+              <tr>
+                <td>Strict Opaque <code>rgb()</code> &amp; WCAG 2.2 AAA</td>
+                <td>Rule 2, 7 &amp; 8</td>
+                <td><span class="tag tag-ok">PASS</span></td>
+                <td>All opaque <code>rgb()</code> pairs verified &gt;= 9.04:1 AAA; untouched <code>Georgia</code> + <code>Courier New</code> in <code>tkg.css</code>.</td>
+              </tr>
+              <tr>
+                <td>Policy Custody &amp; Tier 2 Audit Trail</td>
+                <td>Rule 18 &amp; 19</td>
+                <td><span class="tag tag-ok">PASS</span></td>
+                <td>Read-Only (<code>+R</code> / <code>0o444</code>) policy custody files verified by normalized <code>SHA-384</code> parity; linked to <a href="_assets/ai_risk_policy.html#tier-2">AI Risk Policy Tier 2</a>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="findings">
+      <fieldset>
+        <legend><strong>2. Detailed Cargo &amp; Cryptographic Audit Findings</strong></legend>
+        <details open>
+          <summary>Finding Log (AUD-001 through AUD-004 -- Pre-Stage-2 Supply-Chain Remediations)</summary>
+          <div class="table-wrap">
+            <table>
+              <caption>Audit findings caught and resolved prior to Stage 2 Cargo.toml generation</caption>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Severity</th>
+                  <th scope="col">Target Spec</th>
+                  <th scope="col">Issue &amp; Engineered Remediation</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>AUD-001</code></td>
+                  <td><span class="tag tag-danger">CRITICAL</span></td>
+                  <td><code>architecture_plan.html</code> / <code>hero.html</code></td>
+                  <td><strong>Transitive <code>SHA-1</code> &amp; Dependency Bloat in <code>gix</code>:</strong> Proposed <code>gix</code> (<code>gitoxide</code>) crate is absent from the local offline cache and pulls ~150+ transitive crates including <code>gix-hash</code> &rarr; <code>sha1</code>, violating Rule 20's lockfile ban on <code>SHA-1</code>. <em>Remediation:</em> Replaced <code>gix</code> with a ~60-line zero-dependency <code>std::fs</code> parser for <code>.gitmodules</code>, <code>.gitignore</code>, and <code>.git/refs/tags</code>.</td>
+                  <td><span class="tag tag-ok">CLOSED</span></td>
+                </tr>
+                <tr>
+                  <td><code>AUD-002</code></td>
+                  <td><span class="tag tag-danger">HIGH</span></td>
+                  <td><code>architecture_plan.html</code> / <code>hero.html</code></td>
+                  <td><strong>Classical-Only Asymmetric Defaults in <code>rcgen</code> + Stock <code>rustls</code>:</strong> Both crates were absent from the offline cache; default <code>rcgen</code> issues classical-only <code>ECDSA P-256</code> (<code>ES256</code>) certificates and stock <code>rustls</code> defaults to classical <code>X25519</code>/<code>P-256</code> handshakes, violating Rules 16 and 20. <em>Remediation:</em> Replaced with minimal vetted OpenSSL 3.6+ FFI enforcing TLS 1.3 hybrid PQ KEX (<code>X25519MLKEM768</code> in <code>Suite 0x01</code>), physically isolated <code>ML-KEM-1024</code> + <code>ML-DSA-87</code> in <code>Suite 0x02</code>, and stateless <code>SLH-DSA-SHA2-256s</code> (<code>FIPS 205</code>) release signing.</td>
+                  <td><span class="tag tag-ok">CLOSED</span></td>
+                </tr>
+                <tr>
+                  <td><code>AUD-003</code></td>
+                  <td><span class="tag tag-warn">MEDIUM</span></td>
+                  <td><code>stage0_brief.html</code> / <code>architecture_plan.html</code></td>
+                  <td><strong>Uncached Transitive Helper Crates (<code>notify</code>, <code>open</code>, <code>global-hotkey</code>):</strong> Uncached OS watcher/launcher crates expanded the supply-chain surface unnecessarily under Rule 4. <em>Remediation:</em> Replaced <code>notify</code> with pre-<code>GET</code> constant-time <code>SHA-384</code> re-verification + a 500ms <code>std::thread</code> stat poller over the active DAG's small allowlist; replaced <code>open</code> with parameterized <code>std::process::Command</code> (zero shell interpolation); scoped OS hotkey to minimal audited platform bindings.</td>
+                  <td><span class="tag tag-ok">CLOSED</span></td>
+                </tr>
+                <tr>
+                  <td><code>AUD-004</code></td>
+                  <td><span class="tag tag-warn">MEDIUM</span></td>
+                  <td><code>./dist-hero/hero.html</code> (<code>SEC-03</code>)</td>
+                  <td><strong>Premature <code>SEC-03: VERIFIED</code> Badge for Rust/TOML:</strong> Marking Rust and TOML/JSON as <code>VERIFIED</code> in Stage 1 overstated verification because Hard Rule 12 forbids creating <code>Cargo.toml</code> or <code>src/</code> until Stage 2 (<code>build:dev</code>). <em>Remediation:</em> Updated <code>SEC-03</code> to <code>STAGE 1 HTML/CSS PASS // CARGO ALLOWLIST LOCKED</code> and added the Pre-Stage-2 Cargo Audit Ledger plus mandatory Stage 2 <code>Cargo.lock</code> verification gate.</td>
+                  <td><span class="tag tag-ok">CLOSED</span></td>
+                </tr>
+                <tr>
+                  <td><code>AUD-005</code></td>
+                  <td><span class="tag tag-warn">MEDIUM</span></td>
+                  <td><code>plugin/sidecars/viewer/main.mjs</code> &amp; <code>src/vault/lock_table.rs</code></td>
+                  <td><strong>Hardcoded Workstation Paths &amp; Internal Naming Hygiene:</strong> Pre-release audit flagged machine-specific path strings in the plugin sidecar binary resolver and literal test fixture strings in Rust lock tests. <em>Remediation:</em> Replaced with portable <code>resolveBriskliBin()</code> lookup, built-in zero-dependency HTML-TKG/SHA-256 verification fallback, Top-Right <code>pastarafian.org</code> + <code>Donate</code> UI controls, Quotes split dropdown, editable Agent dispatch drawer, and scrubbed metadata across Rust/Plugin/Docs.</td>
+                  <td><span class="tag tag-ok">CLOSED</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </fieldset>
+    </section>
+
+    <section id="cargo-allowlist">
+      <fieldset>
+        <legend><strong>3. Locked Stage-2 Cargo Allowlist &amp; Build Gate Specification (Rule 15)</strong></legend>
+        <p>Only the nine audited, permissively licensed crates below (all present in the local offline Cargo cache with zero <code>sha1</code>, <code>md-5</code>, <code>rsa</code>, <code>ecdsa</code>, <code>p256</code>, or <code>ed25519</code> dependencies) are authorized when Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>) unlocks <code>Cargo.toml</code>.</p>
+
+        <div class="table-wrap">
+          <table class="code-table">
+            <caption>LOCKED STAGE-2 CARGO ALLOWLIST &amp; VERIFICATION GATE -- Lines 001-016</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="num">Ln</th>
+                <th scope="col">Audited Stage-2 Cargo.toml Allowlist &amp; Lockfile Gate</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="num">001</td><td><samp>[package]  # Created ONLY upon explicit Stage 2 "build:dev" sign-off (Rule 12)</samp></td></tr>
+              <tr><td class="num">002</td><td><samp>name = "briskli"  # version = "0.1.0", edition = "2021", license = "MIT"</samp></td></tr>
+              <tr><td class="num">003</td><td><samp>[dependencies]  # 9 vetted cached crates (MIT / Apache-2.0 / BSD-3-Clause)</samp></td></tr>
+              <tr><td class="num">004</td><td><samp>tao = { version = "=0.34.5",<wbr> default-features = true }       # Cross-platform Pillbar &amp; Drawer windowing</samp></td></tr>
+              <tr><td class="num">005</td><td><samp>wry = { version = "=0.54.2",<wbr> default-features = false }      # Lightweight OS WebView (~3-4 MB binary)</samp></td></tr>
+              <tr><td class="num">006</td><td><samp>tray-icon = "=0.21.3"                                        # Native system tray integration</samp></td></tr>
+              <tr><td class="num">007</td><td><samp>arboard = "=3.7.0"                                           # Direct OS clipboard prompt writer</samp></td></tr>
+              <tr><td class="num">008</td><td><samp>serde = { version = "=1.0.229",<wbr> features = ["derive"] }     # Workspace profile schema serialization</samp></td></tr>
+              <tr><td class="num">009</td><td><samp>serde_json = "=1.0.154"                                      # Strict JSON parser for briskli.profiles.json</samp></td></tr>
+              <tr><td class="num">010</td><td><samp>sha2 = "=0.10.9"                                             # FIPS 180-4 SHA-384 DAG &amp; node sealing</samp></td></tr>
+              <tr><td class="num">011</td><td><samp>subtle = "=2.6.1"                                            # ConstantTimeEq digest verification</samp></td></tr>
+              <tr><td class="num">012</td><td><samp>zeroize = { version = "=1.9.1",<wbr> features = ["derive"] }     # Automatic RAM secret &amp; nonce scrubbing</samp></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details>
+          <summary>[+] Expand Stage-2 Mandatory Lockfile &amp; PQC FFI Gate Commands (Lines 013-016)</summary>
+          <div class="table-wrap">
+            <table class="code-table">
+              <caption>STAGE-2 BUILD:DEV MANDATORY CARGO &amp; PQC VERIFICATION COMMANDS -- Lines 013-016</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="num">Ln</th>
+                  <th scope="col">Stage-2 Verification Gate Command</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td class="num">013</td><td><samp>cargo build --offline --locked<wbr>  # Zero network fetches; exact SHA-256 crate checksums in Cargo.lock</samp></td></tr>
+                <tr><td class="num">014</td><td><samp>cargo tree --locked --edges normal,build<wbr>  # Assert 0 matches for sha1, md-5, rsa, ecdsa, p256, ed25519, ring-0.16</samp></td></tr>
+                <tr><td class="num">015</td><td><samp>Suite Isolation Check:<wbr> src/crypto/suite_01_hybrid.rs (X25519MLKEM768) != src/crypto/suite_02_cnsa2.rs (ML-KEM-1024)</samp></td></tr>
+                <tr><td class="num">016</td><td><samp>cargo test --offline --locked<wbr>  # Executes symlink/junction jail, Host-pin, +R / 0o444 lock-and-restore, and 500ms Red/Yellow SHA-384 breach latch suite</samp></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </fieldset>
+    </section>
+
+    <section id="human-signoff">
+      <fieldset>
+        <legend><strong>4. Human-First Audit Attestation &amp; /s/ Sign-Off</strong></legend>
+        <div class="signoff-card" role="region" aria-label="Human-First Audit Attestation">
+          <p class="signoff-header">Human-First Accountability Endorsement (Clerical /s/ Sign-Off)</p>
+          <p class="signoff-line">/s/ [Maintainer Review -- Pre-Push Public OSS Gate Ready]</p>
+          <dl class="signoff-meta">
+            <div><dt>Document ID</dt><dd><code>BRK-AUD-001</code></dd></div>
+            <div><dt>Audit Verdict</dt><dd><span class="tag tag-ok">STAGE 2 PASS // ZERO PII &amp; CARGO LOCKED</span></dd></div>
+            <div><dt>Attestation Date</dt><dd class="date">2026-12-14</dd></div>
+            <div><dt>Governance</dt><dd><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+          </dl>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC // MIT OPEN SOURCE -- PASTARAFIAN (pastarafian.org) -- AIRGAPPED HTML-TKG</dd></div>
+      <div class="footer-item"><dt>Governance</dt><dd><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

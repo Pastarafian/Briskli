@@ -1,0 +1,105 @@
+/* Briskli 2.0 -- Atomic Workbench CSS Module 02: Compact Pillbar, Rainbow Tabs & 500ms Flashers */
+.pillbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 6px;
+  padding: 6px 8px;
+  background-color: var(--wb-bg);
+  border-bottom: 1px solid var(--wb-border);
+  overflow-x: auto;
+}
+
+.pill-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  background-color: var(--wb-surface);
+  color: var(--wb-text);
+  text-decoration: none;
+  font-weight: 700;
+  border-radius: 3px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.pill-tab-current {
+  background-color: var(--wb-surface-sel);
+}
+
+.pill-tab-label {
+  display: inline-block;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.tab-1 { border: 2px solid var(--tab-1-b); }
+.tab-2 { border: 2px solid var(--tab-2-b); }
+.tab-3 { border: 2px solid var(--tab-3-b); }
+.tab-4 { border: 2px solid var(--tab-4-b); }
+.tab-5 { border: 2px solid var(--tab-5-b); }
+.tab-6 { border: 2px solid var(--tab-6-b); }
+.tab-7 { border: 2px solid var(--tab-7-b); }
+
+.act-green { color: var(--act-green); }
+.act-blue { color: var(--act-blue); }
+.act-yellow { color: var(--act-yellow); }
+.act-red { color: var(--act-red); }
+
+@keyframes ui-flash-active {
+  0%, 49.99% { color: rgb(0, 0, 0); background-color: rgb(74, 232, 138); }
+  50%, 100% { color: rgb(255, 255, 255); background-color: rgb(16, 68, 178); }
+}
+
+@keyframes ui-flash-error {
+  0%, 49.99% { color: rgb(255, 255, 255); background-color: rgb(153, 20, 20); }
+  50%, 100% { color: rgb(0, 0, 0); background-color: rgb(255, 230, 0); }
+}
+
+.act-flash-active {
+  color: rgb(0, 0, 0);
+  background-color: rgb(74, 232, 138);
+  padding: 1px 5px;
+  border-radius: 2px;
+  animation: ui-flash-active 1s steps(1, end) infinite;
+}
+
+.act-flash-error {
+  color: rgb(255, 255, 255);
+  background-color: rgb(153, 20, 20);
+  padding: 1px 5px;
+  border-radius: 2px;
+  animation: ui-flash-error 1s steps(1, end) infinite;
+}
+
+.pillbar-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-pastarafian {
+  color: rgb(103, 232, 249);
+  border-color: rgb(103, 232, 249);
+}
+
+.btn-donate {
+  color: rgb(255, 162, 178);
+  border-color: rgb(255, 162, 178);
+  font-weight: 700;
+}
+
+body[data-theme="light"] .btn-pastarafian {
+  color: rgb(7, 68, 118);
+  border-color: rgb(7, 68, 118);
+}
+
+body[data-theme="light"] .btn-donate {
+  color: rgb(145, 16, 38);
+  border-color: rgb(145, 16, 38);
+}

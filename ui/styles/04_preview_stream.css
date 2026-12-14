@@ -1,0 +1,18 @@
+/* Briskli 2.0 -- Atomic Workbench CSS Module 04: Scoped Document Preview & HTTP Log Stream */
+.tkg-preview-scope {
+  margin-top: 10px;
+  padding: 14px;
+  background-color: rgb(255, 255, 255);
+  color: rgb(0, 0, 0);
+  font-family: Georgia, 'Times New Roman', serif;
+  border: 2px solid rgb(0, 51, 102);
+}
+
+.log-box {
+  margin-top: 10px;
+  padding: 8px;
+  background-color: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+  max-height: 220px;
+  overflow-y: auto;
+}

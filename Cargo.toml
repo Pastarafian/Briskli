@@ -1,0 +1,20 @@
+[package]
+name = "briskli"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["pastarafian <pastarafian@users.noreply.github.com>"]
+homepage = "https://pastarafian.org"
+repository = "https://github.com/pastarafian/briskli"
+description = "Airgapped HTML-TKG workbench, hybrid-PQC TLS 1.3 reverse proxy, Shamir + Magnet self-healing seeder, and HTTP log stream"
+
+[dependencies]
+tao = { version = "=0.34.5", default-features = false, features = ["rwh_06"] }
+wry = { version = "=0.54.2", default-features = false, features = ["protocol", "drag-drop"] }
+tray-icon = { version = "=0.21.3", default-features = false }
+arboard = { version = "=3.7.0", default-features = false }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+sha2 = "=0.10.9"
+subtle = "=2.6.1"
+zeroize = { version = "=1.9.1", features = ["derive"] }

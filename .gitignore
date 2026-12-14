@@ -1,0 +1,15 @@
+/target/
+/bin/
+/.briskli/
+/test-logs/
+/showcase-logs/
+plugin/**/node_modules/
+*.slhdsa
+*.key
+*.pem
+*.pfx
+*.seal
+*.jsonl
+*.prev.*.exe
+.DS_Store
+Thumbs.db

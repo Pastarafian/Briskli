@@ -1,0 +1,2380 @@
+(() => {
+  const $ = (id) => document.getElementById(id);
+
+  const rawSearch =
+    (typeof window.__ANTIGRAVITY_SIDECAR_SEARCH__ === 'string' &&
+      window.__ANTIGRAVITY_SIDECAR_SEARCH__) ||
+    window.location.search ||
+    '';
+  const initParams = new URLSearchParams(rawSearch.startsWith('?') ? rawSearch : `?${rawSearch}`);
+  const portalCfg = window.__BRISKLI_PORTAL_CONFIG__ || null;
+  const isBrowserPortal = Boolean(portalCfg && portalCfg.mode === 'browser');
+
+  const state = {
+    port: initParams.get('port') || '',
+    pin: initParams.get('pin') || '',
+    doc: initParams.get('doc') || '',
+    hash: initParams.get('hash') || '',
+    workspaceUri: initParams.get('workspaceUri') || initParams.get('root') || '',
+    conversationId: initParams.get('conv') || initParams.get('conversationId') || window.sidecar?.conversationId || '',
+    sessionConversationId: '',
+    portalPort: portalCfg?.portalPort || 47320,
+    workspaceRoot: '',
+    docs: [],
+    title: '',
+    fileUri: '',
+    loading: false,
+    selection: '',
+    selectionSection: '',
+    selectionSelector: '',
+    selectionOffset: -1,
+    selectionBodyOffset: -1,
+    selectionSource: '',
+    selectionGuardUntil: 0,
+    latchedSelection: null,
+    pickMode: false,
+    draftsByDoc: Object.create(null),
+    notes: [],
+    quotes: [],
+    notesLoaded: false,
+    placeholderValues: {},
+    placeholders: [],
+    signOff: null,
+    audit: null,
+    panelOpen: false,
+    quotesOpen: false,
+    panelTab: 'notes',
+    editingNoteId: '',
+    activeCommentId: '',
+    popoverCommentId: '',
+    popoverEditing: false,
+    pendingOpenPopoverId: '',
+    markerPositions: [],
+    renderedMarkers: [],
+    stagedCommentIds: new Set(),
+    conversations: [],
+    sendingToAgent: false,
+    auxClientId: `aux-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+  };
+
+  const els = {
+    lamp: $('lamp'),
+    addrPill: $('addr-pill'),
+    cryptoPill: $('crypto-pill'),
+    nodePill: $('node-pill'),
+    auditPill: $('audit-pill'),
+    btnComment: $('btn-comment'),
+    btnPickTop: $('btn-pick-top'),
+    btnNotes: $('btn-notes'),
+    btnQuotes: $('btn-quotes'),
+    btnSendQuotesTop: $('btn-send-quotes-top'),
+    btnSendTop: $('btn-send-top'),
+    btnSignoff: $('btn-signoff'),
+    btnReload: $('btn-reload'),
+    btnOpenBrowser: $('btn-open-browser'),
+    btnSource: $('btn-source'),
+    linkPastarafian: $('link-pastarafian'),
+    btnDonate: $('btn-donate'),
+    drawer: $('comment-drawer'),
+    selPreview: $('selection-preview'),
+    btnPickAnchor: $('btn-pick-anchor'),
+    btnClearQuote: $('btn-clear-quote'),
+    commentForm: $('comment-form'),
+    commentInput: $('comment-input'),
+    btnSendNow: $('btn-send-now'),
+    btnCancelComment: $('btn-cancel-comment'),
+    sendDrawer: $('send-drawer'),
+    sendPreviewLabel: $('send-preview-label'),
+    sendConvSelect: $('send-conv-select'),
+    sendForm: $('send-form'),
+    sendInput: $('send-input'),
+    btnConfirmSend: $('btn-confirm-send'),
+    btnCopySend: $('btn-copy-send'),
+    btnCancelSend: $('btn-cancel-send'),
+    docTabs: $('doc-tabs'),
+    notesPanel: $('notes-panel'),
+    ptabNotes: $('ptab-notes'),
+    ptabPlaceholders: $('ptab-placeholders'),
+    notesList: $('notes-list'),
+    placeholdersList: $('placeholders-list'),
+    btnSendAgent: $('btn-send-agent'),
+    btnCopyPrompt: $('btn-copy-prompt'),
+    btnClearNotes: $('btn-clear-notes'),
+    btnCloseNotes: $('btn-close-notes'),
+    quotesPanel: $('quotes-panel'),
+    quotesPanelTitle: $('quotes-panel-title'),
+    btnSendAllQuotes: $('btn-send-all-quotes'),
+    btnCopyQuotes: $('btn-copy-quotes'),
+    btnClearQuotes: $('btn-clear-quotes'),
+    btnCloseQuotes: $('btn-close-quotes'),
+    quotesList: $('quotes-list'),
+    banner: $('status-banner'),
+    docWrap: $('doc-wrap'),
+    frame: $('doc-frame'),
+    markersLayer: $('markers-layer'),
+    selectionBar: $('selection-bar'),
+    btnSelComment: $('btn-sel-comment'),
+    btnSelQuote: $('btn-sel-quote'),
+    commentPopover: $('comment-popover'),
+    signoffBg: $('signoff-bg'),
+    signoffMeta: $('signoff-meta'),
+    soReviewer: $('so-reviewer'),
+    soNotes: $('so-notes'),
+    soCancel: $('so-cancel'),
+    soSubmit: $('so-submit'),
+    donateBg: $('donate-bg'),
+    linkDonatePrimary: $('link-donate-primary'),
+    btnCopyDonate: $('btn-copy-donate'),
+    btnCloseDonate: $('btn-close-donate'),
+    toast: $('toast')
+  };
+
+  let toastTimer = null;
+  function showToast(msg, isError = false) {
+    els.toast.textContent = msg;
+    els.toast.style.color = isError ? 'var(--brk-red)' : 'var(--brk-green)';
+    els.toast.style.borderColor = isError ? 'var(--brk-red)' : 'var(--brk-green)';
+    els.toast.classList.remove('hidden');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 2800);
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatInlineText(raw) {
+    return esc(raw).replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  }
+
+  function renderFormattedCommentHtml(rawText) {
+    const lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+    const out = [];
+    let listType = '';
+    let paraLines = [];
+
+    function flushPara() {
+      if (!paraLines.length) return;
+      out.push(`<p>${paraLines.map((l) => formatInlineText(l)).join('<br>')}</p>`);
+      paraLines = [];
+    }
+
+    function flushList() {
+      if (!listType) return;
+      out.push(listType === 'ol' ? '</ol>' : '</ul>');
+      listType = '';
+    }
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        flushPara();
+        flushList();
+        continue;
+      }
+
+      const chk = /^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/.exec(line);
+      if (chk) {
+        flushPara();
+        if (listType !== 'ul') {
+          flushList();
+          out.push('<ul>');
+          listType = 'ul';
+        }
+        const mark = chk[1].toLowerCase() === 'x' ? '[x]' : '[ ]';
+        out.push(`<li><code>${mark}</code> ${formatInlineText(chk[2])}</li>`);
+        continue;
+      }
+
+      const ord = /^\s*(\d+)[.)]\s+(.*)$/.exec(line);
+      if (ord) {
+        flushPara();
+        if (listType !== 'ol') {
+          flushList();
+          out.push('<ol>');
+          listType = 'ol';
+        }
+        out.push(`<li>${formatInlineText(ord[2])}</li>`);
+        continue;
+      }
+
+      const bul = /^\s*[-*+]\s+(.*)$/.exec(line);
+      if (bul) {
+        flushPara();
+        if (listType !== 'ul') {
+          flushList();
+          out.push('<ul>');
+          listType = 'ul';
+        }
+        out.push(`<li>${formatInlineText(bul[1])}</li>`);
+        continue;
+      }
+
+      flushList();
+      paraLines.push(line);
+    }
+
+    flushPara();
+    flushList();
+    return out.length ? `<div class="cmt-rendered">${out.join('')}</div>` : '';
+  }
+
+  function autoResizeTextarea(ta, minH = 46, maxH = 220) {
+    if (!ta) return;
+    ta.style.height = 'auto';
+    const nextH = Math.min(maxH, Math.max(minH, ta.scrollHeight));
+    ta.style.height = `${nextH}px`;
+    ta.style.overflowY = ta.scrollHeight > maxH ? 'auto' : 'hidden';
+  }
+
+  function attachSmartTextarea(ta, { onSubmit, onCancel } = {}) {
+    if (!ta) return;
+    if (ta.dataset.smartBound === '1') {
+      autoResizeTextarea(ta);
+      return;
+    }
+    ta.dataset.smartBound = '1';
+    autoResizeTextarea(ta);
+
+    ta.addEventListener('input', () => autoResizeTextarea(ta));
+
+    ta.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onCancel?.();
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        if (!e.shiftKey && !e.altKey) {
+          e.preventDefault();
+          onSubmit?.();
+          return;
+        }
+        if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          const val = ta.value;
+          const start = ta.selectionStart ?? val.length;
+          const end = ta.selectionEnd ?? start;
+          const before = val.slice(0, start);
+          const after = val.slice(end);
+          const lineStart = before.lastIndexOf('\n') + 1;
+          const currentLine = before.slice(lineStart);
+          let nextBefore = before;
+          let insert = '\n';
+
+          if (/^\s*(?:\d+[.)]\s+|[-*+]\s+(?:\[[ xX]\]\s+)?)$/.test(currentLine)) {
+            nextBefore = before.slice(0, lineStart);
+            insert = '';
+          } else {
+            const checkMatch = /^(\s*)([-*+]\s+\[[ xX]\]\s+)(.+)$/.exec(currentLine);
+            const numMatch = !checkMatch ? /^(\s*)(\d+)(\.\s+|\)\s+)(.+)$/.exec(currentLine) : null;
+            const bulletMatch = !checkMatch && !numMatch ? /^(\s*)([-*+]\s+)(.+)$/.exec(currentLine) : null;
+            if (checkMatch) {
+              insert = `\n${checkMatch[1]}- [ ] `;
+            } else if (numMatch) {
+              insert = `\n${numMatch[1]}${Number(numMatch[2]) + 1}${numMatch[3]}`;
+            } else if (bulletMatch) {
+              insert = `\n${bulletMatch[1]}${bulletMatch[2]}`;
+            }
+          }
+
+          const nextVal = nextBefore + insert + after;
+          const caret = nextBefore.length + insert.length;
+          ta.value = nextVal;
+          ta.selectionStart = caret;
+          ta.selectionEnd = caret;
+          autoResizeTextarea(ta);
+          return;
+        }
+      }
+
+      if (e.key === 'Tab' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const val = ta.value;
+        const start = ta.selectionStart ?? 0;
+        const end = ta.selectionEnd ?? start;
+        const blockStart = start === 0 ? 0 : val.lastIndexOf('\n', start - 1) + 1;
+        const rawBlockEnd = val.indexOf('\n', end);
+        const blockEnd = rawBlockEnd === -1 ? val.length : rawBlockEnd;
+        const lines = val.slice(blockStart, blockEnd).split('\n');
+        const hasListLine = lines.some((ln) => /^\s*(?:\d+[.)]\s+|[-*+]\s+)/.test(ln));
+        if (!hasListLine) return;
+
+        e.preventDefault();
+        if (!e.shiftKey) {
+          const updated = lines.map((ln) => `  ${ln}`).join('\n');
+          ta.value = val.slice(0, blockStart) + updated + val.slice(blockEnd);
+          ta.selectionStart = start + 2;
+          ta.selectionEnd = end + 2 * lines.length;
+        } else {
+          let firstRemoved = 0;
+          let totalRemoved = 0;
+          const updated = lines
+            .map((ln, idx) => {
+              const m = /^( {1,2})/.exec(ln);
+              const rm = m ? m[1].length : 0;
+              if (idx === 0) firstRemoved = rm;
+              totalRemoved += rm;
+              return ln.slice(rm);
+            })
+            .join('\n');
+          ta.value = val.slice(0, blockStart) + updated + val.slice(blockEnd);
+          ta.selectionStart = Math.max(blockStart, start - firstRemoved);
+          ta.selectionEnd = Math.max(blockStart, end - totalRemoved);
+        }
+        autoResizeTextarea(ta);
+      }
+    });
+  }
+
+  function setBanner(text, isError = false) {
+    if (!text) {
+      els.banner.classList.add('hidden');
+      return;
+    }
+    els.banner.textContent = text;
+    els.banner.classList.toggle('error', isError);
+    els.banner.classList.remove('hidden');
+  }
+
+  function setLamp(mode) {
+    els.lamp.className = 'lamp ' + (mode === 'ok' ? 'lamp-ok' : mode === 'err' ? 'lamp-err' : 'lamp-idle');
+  }
+
+  function effectiveConvId() {
+    return state.conversationId || window.sidecar?.conversationId || state.sessionConversationId || '';
+  }
+
+  async function apiGet(pathAndQuery) {
+    const f = !isBrowserPortal && window.sidecar?.fetch ? window.sidecar.fetch.bind(window.sidecar) : fetch;
+    const res = await f(pathAndQuery, { method: 'GET' });
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    return data;
+  }
+
+  async function apiPost(pathAndQuery, payload) {
+    const headers = { 'Content-Type': 'application/json' };
+    if (isBrowserPortal && portalCfg?.portalToken) {
+      headers['X-Briskli-Portal-Token'] = portalCfg.portalToken;
+    }
+    const f = !isBrowserPortal && window.sidecar?.fetch ? window.sidecar.fetch.bind(window.sidecar) : fetch;
+    const res = await f(pathAndQuery, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload || {})
+    });
+    const data = await res.json();
+    if (!res.ok || data.ok === false) {
+      throw new Error(data.error || `HTTP ${res.status}`);
+    }
+    return data;
+  }
+
+  function queryParamsWithContext() {
+    const q = new URLSearchParams();
+    const ws = state.workspaceUri || state.workspaceRoot;
+    if (ws) q.set('workspaceUri', ws);
+    const conv = effectiveConvId();
+    if (conv) q.set('conversationId', conv);
+    if (state.port) q.set('port', state.port);
+    return q;
+  }
+
+  function resolveRelativeDoc(currentDoc, href) {
+    const [rawPath, rawHash = ''] = String(href || '').split('#');
+    if (!rawPath) return { doc: currentDoc, hash: rawHash };
+    const baseParts = currentDoc.split('/').slice(0, -1);
+    const relParts = rawPath.replace(/\\/g, '/').split('/');
+    for (const seg of relParts) {
+      if (!seg || seg === '.') continue;
+      if (seg === '..') {
+        if (baseParts.length > 0) baseParts.pop();
+      } else {
+        baseParts.push(seg);
+      }
+    }
+    return { doc: baseParts.join('/'), hash: rawHash };
+  }
+
+  function postToFrame(msg) {
+    try {
+      els.frame.contentWindow?.postMessage(msg, '*');
+    } catch {
+      // ignore if frame not ready
+    }
+  }
+
+  function latchCurrentSelection() {
+    if (!state.selection) return;
+    state.latchedSelection = {
+      selection: state.selection,
+      selectionSource: state.selectionSource || 'text',
+      selectionSection: state.selectionSection || '',
+      selectionSelector: state.selectionSelector || '',
+      selectionOffset: typeof state.selectionOffset === 'number' ? state.selectionOffset : -1,
+      selectionBodyOffset: typeof state.selectionBodyOffset === 'number' ? state.selectionBodyOffset : -1,
+      ts: Date.now()
+    };
+  }
+
+  function syncSelectionFromSameOriginFrame() {
+    if (!isBrowserPortal) return;
+    try {
+      const fWin = els.frame.contentWindow;
+      const selObj = fWin && fWin.getSelection ? fWin.getSelection() : null;
+      const text = selObj ? String(selObj).replace(/\s+/g, ' ').trim() : '';
+      if (text && selObj.rangeCount > 0 && !state.selection) {
+        const range = selObj.getRangeAt(0);
+        const rawAnchor = range.commonAncestorContainer;
+        const el = rawAnchor && rawAnchor.nodeType === 1 ? rawAnchor : rawAnchor?.parentElement;
+        const sec = el && typeof el.closest === 'function' ? el.closest('section[id], fieldset, article, header') : null;
+        const hd = sec ? sec.querySelector('legend, h1, h2, h3, .filing-card-title h1') : null;
+        const secLabel = hd ? (hd.innerText || hd.textContent || '') : (sec?.id || '');
+        state.selection = text.slice(0, 1200);
+        state.selectionSource = 'text';
+        state.selectionSection = secLabel.replace(/\s+/g, ' ').trim().slice(0, 80);
+        latchCurrentSelection();
+      }
+    } catch {
+      // cross-origin srcdoc or unavailable frame
+    }
+  }
+
+  function resolveEffectiveSelection() {
+    syncSelectionFromSameOriginFrame();
+    if (state.selection) {
+      return {
+        selection: state.selection,
+        selectionSource: state.selectionSource || 'text',
+        selectionSection: state.selectionSection || '',
+        selectionSelector: state.selectionSelector || '',
+        selectionOffset: typeof state.selectionOffset === 'number' ? state.selectionOffset : -1,
+        selectionBodyOffset: typeof state.selectionBodyOffset === 'number' ? state.selectionBodyOffset : -1
+      };
+    }
+    const latched = state.latchedSelection;
+    if (latched && latched.selection && (Date.now() < state.selectionGuardUntil || Date.now() - latched.ts < 800)) {
+      state.selection = latched.selection;
+      state.selectionSource = latched.selectionSource || 'text';
+      state.selectionSection = latched.selectionSection || '';
+      state.selectionSelector = latched.selectionSelector || '';
+      state.selectionOffset = typeof latched.selectionOffset === 'number' ? latched.selectionOffset : -1;
+      state.selectionBodyOffset = typeof latched.selectionBodyOffset === 'number' ? latched.selectionBodyOffset : -1;
+      return { ...latched };
+    }
+    return null;
+  }
+
+  function armSelectionGuard() {
+    state.selectionGuardUntil = Date.now() + 900;
+    syncSelectionFromSameOriginFrame();
+    if (state.selection) {
+      latchCurrentSelection();
+    }
+  }
+
+  function setPickMode(enabled) {
+    state.pickMode = Boolean(enabled);
+    [els.btnPickTop, els.btnPickAnchor].forEach((btn) => {
+      if (!btn) return;
+      btn.classList.toggle('pick-active', state.pickMode);
+      btn.setAttribute('aria-pressed', state.pickMode ? 'true' : 'false');
+      btn.textContent = state.pickMode ? 'Picking block...' : 'Pick block';
+    });
+    postToFrame({ type: 'BRISKLI_SET_PICK_MODE', enabled: state.pickMode });
+  }
+
+  function saveDraftForCurrentDoc() {
+    if (!state.doc) return;
+    const isTransientBlock = state.selectionSource === 'block';
+    state.draftsByDoc[state.doc] = {
+      text: els.commentInput.value || '',
+      selection: isTransientBlock ? '' : (state.selection || ''),
+      selectionSection: isTransientBlock ? '' : (state.selectionSection || ''),
+      selectionSelector: isTransientBlock ? '' : (state.selectionSelector || ''),
+      selectionOffset: !isTransientBlock && typeof state.selectionOffset === 'number' ? state.selectionOffset : -1,
+      selectionBodyOffset: !isTransientBlock && typeof state.selectionBodyOffset === 'number' ? state.selectionBodyOffset : -1,
+      selectionSource: isTransientBlock ? '' : (state.selectionSource || '')
+    };
+  }
+
+  function restoreDraftForDoc(docPath) {
+    const draft = state.draftsByDoc[docPath] || null;
+    els.commentInput.value = draft ? draft.text : '';
+    state.selection = draft ? draft.selection : '';
+    state.selectionSection = draft ? draft.selectionSection : '';
+    state.selectionSelector = draft ? draft.selectionSelector : '';
+    state.selectionOffset = draft ? draft.selectionOffset : -1;
+    state.selectionBodyOffset = draft && typeof draft.selectionBodyOffset === 'number' ? draft.selectionBodyOffset : -1;
+    state.selectionSource = draft && draft.selectionSource ? draft.selectionSource : (state.selection ? 'text' : '');
+    autoResizeTextarea(els.commentInput);
+    updateSelectionPreview();
+  }
+
+  function renderTabs() {
+    els.docTabs.innerHTML = '';
+    state.docs.forEach((docPath, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.role = 'tab';
+      const isActive = docPath === state.doc;
+      btn.className = `doc-tab tab-accent-${idx % 7}${isActive ? ' active' : ''}`;
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      btn.textContent = docPath.split('/').pop() || docPath;
+      btn.title = docPath;
+      btn.addEventListener('click', () => loadDocument(docPath, ''));
+      els.docTabs.appendChild(btn);
+    });
+  }
+
+  function updateSelectionPreview() {
+    if (state.selection) {
+      const prefix = state.selectionSource === 'block' ? 'Block' : 'Selected';
+      const sec = state.selectionSection ? `[${state.selectionSection}] ` : '';
+      const snippet = state.selection.length > 130 ? state.selection.slice(0, 130) + '...' : state.selection;
+      els.selPreview.textContent = `${prefix} ${sec}"${snippet}"`;
+      els.btnClearQuote.classList.remove('hidden');
+    } else {
+      els.selPreview.textContent = `General comment on ${state.doc || 'Active Document'} · Highlight text or click Pick block`;
+      els.btnClearQuote.classList.add('hidden');
+    }
+  }
+
+  function hideSelectionBar() {
+    els.selectionBar.classList.add('hidden');
+  }
+
+  function positionSelectionBar(rect) {
+    if (!rect || !state.selection || !els.drawer.classList.contains('hidden')) {
+      hideSelectionBar();
+      return;
+    }
+    const wrapW = els.docWrap.clientWidth || 800;
+    const wrapH = els.docWrap.clientHeight || 600;
+    els.selectionBar.classList.remove('hidden');
+    const barW = els.selectionBar.offsetWidth || 168;
+    const left = Math.max(8, Math.min(wrapW - barW - 8, Math.round(rect.x)));
+    const top = rect.y > 46 ? Math.round(rect.y - 38) : Math.min(wrapH - 40, Math.round(rect.y + rect.h + 8));
+    els.selectionBar.style.left = `${left}px`;
+    els.selectionBar.style.top = `${top}px`;
+  }
+
+  function openQuoteDrawer() {
+    hideSelectionBar();
+    closeCommentPopover();
+    setPickMode(false);
+    els.drawer.classList.remove('hidden');
+    els.btnComment.setAttribute('aria-expanded', 'true');
+    updateSelectionPreview();
+    autoResizeTextarea(els.commentInput);
+    els.commentInput.focus();
+  }
+
+  function closeQuoteDrawer({ restoreFocus = false, clearPicked = true } = {}) {
+    els.drawer.classList.add('hidden');
+    els.btnComment.setAttribute('aria-expanded', 'false');
+    setPickMode(false);
+    if (clearPicked && state.selectionSource === 'block') {
+      clearCurrentAnchorState();
+    }
+    if (restoreFocus) els.btnComment.focus();
+  }
+
+  function syncCommentsToIframe() {
+    const docComments = [];
+    state.notes.forEach((n, idx) => {
+      if (n.doc === state.doc) {
+        docComments.push({
+          id: n.id,
+          index: idx + 1,
+          selector: n.selector || '',
+          quote: n.quote || '',
+          textOffset: typeof n.textOffset === 'number' ? n.textOffset : -1,
+          bodyTextOffset: typeof n.bodyTextOffset === 'number' ? n.bodyTextOffset : -1
+        });
+      }
+    });
+    postToFrame({
+      type: 'BRISKLI_SYNC_COMMENTS',
+      activeId: state.activeCommentId || '',
+      comments: docComments
+    });
+  }
+
+  function setActiveComment(commentId) {
+    state.activeCommentId = commentId || '';
+    postToFrame({ type: 'BRISKLI_SET_ACTIVE_COMMENT', id: state.activeCommentId });
+    renderMarkerBadges(state.markerPositions);
+    els.notesList.querySelectorAll('.note-card[data-note-id]').forEach((card) => {
+      card.classList.toggle('active', card.dataset.noteId === state.activeCommentId);
+    });
+  }
+
+  function renderMarkerBadges(positions) {
+    state.markerPositions = Array.isArray(positions) ? positions : [];
+    const wrapW = els.docWrap.clientWidth || 800;
+    const wrapH = els.docWrap.clientHeight || 600;
+    const visible = state.markerPositions
+      .filter((p) => p && p.visible)
+      .slice()
+      .sort((a, b) => (a.top - b.top) || (a.index - b.index));
+
+    const placed = [];
+    let lastTop = -Infinity;
+    for (const p of visible) {
+      let y = Math.max(4, Math.min(wrapH - 28, Math.round(p.top)));
+      if (y - lastTop < 26) {
+        y = lastTop + 26;
+      }
+      if (y > wrapH - 26) continue;
+      lastTop = y;
+      const rightAnchor = Number.isFinite(p.right) ? p.right + 8 : wrapW - 48;
+      const x = Math.max(8, Math.min(wrapW - 46, Math.round(rightAnchor)));
+      placed.push({ id: p.id, index: p.index, left: x, top: y });
+    }
+
+    state.renderedMarkers = placed;
+    els.markersLayer.innerHTML = '';
+    for (const m of placed) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `marker-badge${m.id === state.activeCommentId ? ' active' : ''}`;
+      btn.dataset.markerId = m.id;
+      btn.setAttribute('aria-label', `Open comment #${m.index}`);
+      btn.textContent = `#${m.index}`;
+      btn.style.left = `${m.left}px`;
+      btn.style.top = `${m.top}px`;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (state.popoverCommentId === m.id && !els.commentPopover.classList.contains('hidden')) {
+          closeCommentPopover();
+        } else {
+          openCommentPopover(m.id);
+        }
+      });
+      els.markersLayer.appendChild(btn);
+    }
+
+    if (state.pendingOpenPopoverId) {
+      const targetMarker = placed.find((m) => m.id === state.pendingOpenPopoverId);
+      if (targetMarker) {
+        const openId = state.pendingOpenPopoverId;
+        state.pendingOpenPopoverId = '';
+        openCommentPopover(openId);
+      }
+    }
+
+    if (state.popoverCommentId && !els.commentPopover.classList.contains('hidden')) {
+      const activeMarker = placed.find((m) => m.id === state.popoverCommentId);
+      if (activeMarker) {
+        positionCommentPopover(activeMarker);
+      } else if (!state.popoverEditing) {
+        const note = state.notes.find((x) => x.id === state.popoverCommentId);
+        if (note && (note.selector || note.quote)) {
+          closeCommentPopover();
+        }
+      }
+    }
+  }
+
+  function positionCommentPopover(markerPos) {
+    const wrapW = els.docWrap.clientWidth || 800;
+    const wrapH = els.docWrap.clientHeight || 600;
+    const popW = Math.min(350, Math.max(240, wrapW - 20));
+    els.commentPopover.style.width = `${popW}px`;
+    const popH = els.commentPopover.offsetHeight || 190;
+
+    let left;
+    let top;
+    if (markerPos) {
+      if (markerPos.left - popW - 12 >= 8) {
+        left = markerPos.left - popW - 10;
+      } else if (markerPos.left + 48 + popW <= wrapW - 8) {
+        left = markerPos.left + 44;
+      } else {
+        left = Math.max(8, wrapW - popW - 10);
+      }
+      top = Math.max(8, Math.min(Math.max(8, wrapH - popH - 8), markerPos.top - 6));
+    } else {
+      left = Math.max(8, wrapW - popW - 14);
+      top = 12;
+    }
+    els.commentPopover.style.left = `${Math.round(left)}px`;
+    els.commentPopover.style.top = `${Math.round(top)}px`;
+  }
+
+  function closeCommentPopover({ restoreMarkerFocus = false } = {}) {
+    const prevId = state.popoverCommentId;
+    state.popoverCommentId = '';
+    state.popoverEditing = false;
+    els.commentPopover.classList.add('hidden');
+    els.commentPopover.innerHTML = '';
+    if (state.activeCommentId) {
+      setActiveComment('');
+    }
+    if (restoreMarkerFocus && prevId) {
+      const badge = els.markersLayer.querySelector(`[data-marker-id="${CSS.escape(prevId)}"]`);
+      badge?.focus();
+    }
+  }
+
+  function openCommentPopover(commentId, { startEditing = false } = {}) {
+    const idx = state.notes.findIndex((x) => x.id === commentId);
+    if (idx === -1) {
+      closeCommentPopover();
+      return;
+    }
+    const n = state.notes[idx];
+    state.popoverCommentId = n.id;
+    state.popoverEditing = startEditing;
+    setActiveComment(n.id);
+
+    const sec = n.section ? ` · ${esc(n.section)}` : '';
+    const quoteHtml = n.quote ? `<div class="note-quote">"${esc(n.quote)}"</div>` : '';
+
+    if (startEditing) {
+      els.commentPopover.innerHTML =
+        `<div class="popover-head">` +
+        `<span class="note-loc">#${idx + 1} · ${esc(n.doc)}${sec}</span>` +
+        `<button type="button" class="btn btn-sm" id="pop-close" aria-label="Close comment">Close</button>` +
+        `</div>` +
+        quoteHtml +
+        `<div class="edit-box">` +
+        `<textarea id="pop-edit-input" rows="3" class="comment-input" aria-label="Edit comment #${idx + 1}"></textarea>` +
+        `<div class="composer-hint">Enter to save · Shift+Enter for new line &amp; auto-list (1. / - )</div>` +
+        `<div class="edit-actions">` +
+        `<div class="action-cluster">` +
+        `<button type="button" class="btn btn-primary btn-sm" id="pop-save">Save</button>` +
+        `<button type="button" class="btn btn-sm" id="pop-cancel-edit">Cancel</button>` +
+        `</div>` +
+        `</div>` +
+        `</div>`;
+    } else {
+      const bodyHtml = renderFormattedCommentHtml(n.note || n.proposedText || '');
+      els.commentPopover.innerHTML =
+        `<div class="popover-head">` +
+        `<span class="note-loc">#${idx + 1} · ${esc(n.doc)}${sec}</span>` +
+        `<button type="button" class="btn btn-sm" id="pop-close" aria-label="Close comment">Close</button>` +
+        `</div>` +
+        quoteHtml +
+        `<div class="note-body" id="pop-body" title="Double-click to edit">${bodyHtml || '<em class="ph-detail">(No text)</em>'}</div>` +
+        `<div class="popover-foot">` +
+        `<button type="button" class="btn btn-sm" id="pop-edit">Edit</button>` +
+        `<button type="button" class="btn btn-primary btn-sm" id="pop-send" title="Review and send this comment to Agent">Send...</button>` +
+        `<button type="button" class="btn btn-sm btn-danger" id="pop-del">Delete</button>` +
+        `</div>`;
+    }
+
+    els.commentPopover.classList.remove('hidden');
+    const markerPos = state.renderedMarkers.find((m) => m.id === n.id) || null;
+    positionCommentPopover(markerPos);
+
+    $('pop-close')?.addEventListener('click', () => closeCommentPopover({ restoreMarkerFocus: true }));
+
+    if (startEditing) {
+      const ta = $('pop-edit-input');
+      ta.value = n.note || n.proposedText || '';
+      const commitEdit = async () => {
+        if (await saveEditedNote(n.id, ta.value)) {
+          openCommentPopover(n.id, { startEditing: false });
+          showToast(`Updated comment #${idx + 1}`);
+        }
+      };
+      const cancelEdit = () => openCommentPopover(n.id, { startEditing: false });
+      attachSmartTextarea(ta, { onSubmit: commitEdit, onCancel: cancelEdit });
+      $('pop-save')?.addEventListener('click', commitEdit);
+      $('pop-cancel-edit')?.addEventListener('click', cancelEdit);
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = ta.value.length;
+    } else {
+      $('pop-edit')?.addEventListener('click', () => openCommentPopover(n.id, { startEditing: true }));
+      $('pop-body')?.addEventListener('dblclick', () => openCommentPopover(n.id, { startEditing: true }));
+      $('pop-send')?.addEventListener('click', () => {
+        openSendDrawer({
+          text: compileSingleCommentPrompt(n, idx),
+          label: `Comment #${idx + 1} (${n.doc}) — read or edit before sending`
+        });
+      });
+      $('pop-del')?.addEventListener('click', async () => {
+        state.notes = state.notes.filter((x) => x.id !== n.id);
+        closeCommentPopover();
+        await saveNotesToBackend();
+        showToast('Deleted comment');
+      });
+      $('pop-edit')?.focus();
+    }
+  }
+
+  async function saveEditedNote(noteId, nextText) {
+    const clean = String(nextText || '').trim();
+    if (!clean) {
+      showToast('Comment cannot be empty.', true);
+      return false;
+    }
+    const target = state.notes.find((x) => x.id === noteId);
+    if (!target) return false;
+    target.note = clean;
+    target.updatedAt = new Date().toISOString();
+    state.editingNoteId = '';
+    await saveNotesToBackend();
+    return true;
+  }
+
+  function updateCounts() {
+    const filledPh = Object.values(state.placeholderValues || {}).filter((v) => String(v || '').trim()).length;
+    const notesTotal = state.notes.length + filledPh;
+    const quotesCount = state.quotes.length;
+    const grandTotal = notesTotal + quotesCount;
+    els.btnNotes.textContent = `Comments (${notesTotal})`;
+    els.ptabNotes.textContent = `Quotes & Comments (${state.notes.length})`;
+    els.ptabPlaceholders.textContent = `Brief Placeholders (${state.placeholders.length})`;
+    els.btnQuotes.textContent = `Quotes (${quotesCount}) \u25BE`;
+    els.quotesPanelTitle.textContent = `Saved Quotes (${quotesCount})`;
+    els.btnSendQuotesTop.classList.toggle('hidden', quotesCount === 0);
+    els.btnQuotes.classList.toggle('has-send', quotesCount > 0);
+    els.btnSendTop.textContent = grandTotal > 0 ? `Send to Agent (${grandTotal})` : 'Send to Agent';
+  }
+
+  async function jumpToAnchoredItem(item, { openPopover = false } = {}) {
+    if (!item) return;
+    const sendJump = () => {
+      postToFrame({
+        type: 'BRISKLI_JUMP_TO',
+        id: item.id,
+        selector: item.selector || '',
+        quote: item.quote || '',
+        textOffset: typeof item.textOffset === 'number' ? item.textOffset : -1,
+        bodyTextOffset: typeof item.bodyTextOffset === 'number' ? item.bodyTextOffset : -1
+      });
+      if (openPopover) {
+        setTimeout(() => {
+          if (state.pendingOpenPopoverId === item.id) {
+            state.pendingOpenPopoverId = '';
+            openCommentPopover(item.id);
+          }
+        }, 360);
+      }
+    };
+    if (item.doc && item.doc !== state.doc) {
+      if (openPopover) state.pendingOpenPopoverId = item.id;
+      await loadDocument(item.doc, '');
+      setTimeout(sendJump, 220);
+    } else if (item.selector || item.quote) {
+      if (openPopover) state.pendingOpenPopoverId = item.id;
+      sendJump();
+    } else if (openPopover) {
+      openCommentPopover(item.id);
+    }
+  }
+
+  function jumpToComment(n) {
+    return jumpToAnchoredItem(n, { openPopover: true });
+  }
+
+  function jumpToQuote(q) {
+    return jumpToAnchoredItem(q, { openPopover: false });
+  }
+
+  function renderQuotesPanel() {
+    updateCounts();
+    if (!state.quotes.length) {
+      els.quotesList.innerHTML =
+        '<div class="notes-empty">No quotes saved yet. Highlight any passage on the page and click <b>Quote</b>.</div>';
+      return;
+    }
+    els.quotesList.innerHTML = state.quotes
+      .map((q, i) => {
+        const sec = q.section ? ` · ${esc(q.section)}` : '';
+        return (
+          `<div class="note-card note-card-clickable" data-qcard-id="${esc(q.id)}">` +
+          `<div class="note-head">` +
+          `<span class="note-loc">#${i + 1} · ${esc(q.doc)}${sec}</span>` +
+          `<div class="note-actions">` +
+          `<button type="button" class="btn btn-sm" data-qjump-id="${esc(q.id)}">Locate</button>` +
+          `<button type="button" class="btn btn-sm btn-primary" data-qsend-id="${esc(q.id)}">Send</button>` +
+          `<button type="button" class="btn btn-sm btn-danger" data-qdel-id="${esc(q.id)}">Delete</button>` +
+          `</div>` +
+          `</div>` +
+          `<div class="note-quote">"${esc(q.quote || '')}"</div>` +
+          `</div>`
+        );
+      })
+      .join('');
+
+    els.quotesList.querySelectorAll('[data-qcard-id]').forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (e.target.closest('button')) return;
+        const q = state.quotes.find((x) => x.id === card.dataset.qcardId);
+        if (q) jumpToQuote(q);
+      });
+    });
+
+    els.quotesList.querySelectorAll('[data-qjump-id]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const q = state.quotes.find((x) => x.id === btn.dataset.qjumpId);
+        if (q) jumpToQuote(q);
+      });
+    });
+
+    els.quotesList.querySelectorAll('[data-qsend-id]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = state.quotes.findIndex((x) => x.id === btn.dataset.qsendId);
+        if (idx !== -1) {
+          const q = state.quotes[idx];
+          openSendDrawer({
+            text: compileSingleQuotePrompt(q, idx),
+            label: `Quote #${idx + 1} (${q.doc}) — read or edit before sending`
+          });
+        }
+      });
+    });
+
+    els.quotesList.querySelectorAll('[data-qdel-id]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const delId = btn.dataset.qdelId;
+        state.quotes = state.quotes.filter((x) => x.id !== delId);
+        await saveNotesToBackend();
+        showToast('Deleted quote');
+      });
+    });
+  }
+
+  function renderNotesPanel() {
+    updateCounts();
+    if (!state.notes.length) {
+      els.notesList.innerHTML =
+        '<div class="notes-empty">No comments queued yet. Highlight any passage on the page or click <b>+ Comment</b>.</div>';
+    } else {
+      els.notesList.innerHTML = state.notes
+        .map((n, i) => {
+          const sec = n.section ? ` · ${esc(n.section)}` : '';
+          const isEditing = state.editingNoteId === n.id;
+          const isActive = state.activeCommentId === n.id;
+          const hasAnchor = Boolean(n.selector || n.quote);
+          const bodyHtml = isEditing
+            ? `<div class="edit-box">` +
+              `<textarea class="comment-input note-edit-input" rows="2" data-edit-ta="${esc(n.id)}" aria-label="Edit comment #${i + 1}"></textarea>` +
+              `<div class="composer-hint">Enter to save · Shift+Enter for new line &amp; auto-list (1. / - )</div>` +
+              `<div class="edit-actions">` +
+              `<div class="action-cluster">` +
+              `<button type="button" class="btn btn-primary btn-sm" data-save-edit="${esc(n.id)}">Save</button>` +
+              `<button type="button" class="btn btn-sm" data-cancel-edit="${esc(n.id)}">Cancel</button>` +
+              `</div>` +
+              `</div>` +
+              `</div>`
+            : `<div class="note-body" data-body-id="${esc(n.id)}" title="Double-click to edit">${renderFormattedCommentHtml(n.note || n.proposedText || '')}</div>`;
+
+          return (
+            `<div class="note-card${hasAnchor ? ' note-card-clickable' : ''}${isActive ? ' active' : ''}" data-note-id="${esc(n.id)}" data-jump-id="${esc(n.id)}">` +
+            `<div class="note-head">` +
+            `<span class="note-loc">#${i + 1} · ${esc(n.doc)}${sec}</span>` +
+            `<div class="note-actions">` +
+            (hasAnchor ? `<button type="button" class="btn btn-sm" data-jump-btn="${esc(n.id)}">Locate</button>` : '') +
+            `<button type="button" class="btn btn-sm" data-edit-id="${esc(n.id)}">Edit</button>` +
+            `<button type="button" class="btn btn-sm btn-primary" data-send-id="${esc(n.id)}">Send</button>` +
+            `<button type="button" class="btn btn-sm btn-danger" data-del-id="${esc(n.id)}">Delete</button>` +
+            `</div>` +
+            `</div>` +
+            (n.quote ? `<div class="note-quote">"${esc(n.quote)}"</div>` : '') +
+            bodyHtml +
+            `</div>`
+          );
+        })
+        .join('');
+
+      els.notesList.querySelectorAll('[data-jump-id]').forEach((card) => {
+        card.addEventListener('click', (e) => {
+          if (
+            e.target.closest('button') ||
+            e.target.closest('textarea') ||
+            e.target.closest('.edit-box')
+          ) {
+            return;
+          }
+          const n = state.notes.find((x) => x.id === card.dataset.jumpId);
+          if (n) jumpToComment(n);
+        });
+      });
+
+      els.notesList.querySelectorAll('[data-jump-btn]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const n = state.notes.find((x) => x.id === btn.dataset.jumpBtn);
+          if (n) jumpToComment(n);
+        });
+      });
+
+      els.notesList.querySelectorAll('[data-edit-id]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.editingNoteId = btn.dataset.editId;
+          renderNotesPanel();
+        });
+      });
+
+      els.notesList.querySelectorAll('[data-body-id]').forEach((bodyEl) => {
+        bodyEl.addEventListener('dblclick', (e) => {
+          e.stopPropagation();
+          state.editingNoteId = bodyEl.dataset.bodyId;
+          renderNotesPanel();
+        });
+      });
+
+      els.notesList.querySelectorAll('[data-edit-ta]').forEach((ta) => {
+        const noteId = ta.dataset.editTa;
+        const n = state.notes.find((x) => x.id === noteId);
+        const idx = state.notes.findIndex((x) => x.id === noteId);
+        ta.value = n ? (n.note || n.proposedText || '') : '';
+        const commit = async () => {
+          if (await saveEditedNote(noteId, ta.value)) {
+            if (state.popoverCommentId === noteId && !els.commentPopover.classList.contains('hidden')) {
+              openCommentPopover(noteId, { startEditing: false });
+            }
+            showToast(`Updated comment #${idx + 1}`);
+          }
+        };
+        const cancel = () => {
+          state.editingNoteId = '';
+          renderNotesPanel();
+        };
+        attachSmartTextarea(ta, { onSubmit: commit, onCancel: cancel });
+        ta.focus();
+        ta.selectionStart = ta.selectionEnd = ta.value.length;
+      });
+
+      els.notesList.querySelectorAll('[data-save-edit]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const noteId = btn.dataset.saveEdit;
+          const idx = state.notes.findIndex((x) => x.id === noteId);
+          const ta = els.notesList.querySelector(`[data-edit-ta="${CSS.escape(noteId)}"]`);
+          if (ta && (await saveEditedNote(noteId, ta.value))) {
+            if (state.popoverCommentId === noteId && !els.commentPopover.classList.contains('hidden')) {
+              openCommentPopover(noteId, { startEditing: false });
+            }
+            showToast(`Updated comment #${idx + 1}`);
+          }
+        });
+      });
+
+      els.notesList.querySelectorAll('[data-cancel-edit]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.editingNoteId = '';
+          renderNotesPanel();
+        });
+      });
+
+      els.notesList.querySelectorAll('[data-send-id]').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const idx = state.notes.findIndex((x) => x.id === btn.dataset.sendId);
+          if (idx !== -1) {
+            const n = state.notes[idx];
+            openSendDrawer({
+              text: compileSingleCommentPrompt(n, idx),
+              label: `Comment #${idx + 1} (${n.doc}) — read or edit before sending`
+            });
+          }
+        });
+      });
+
+      els.notesList.querySelectorAll('[data-del-id]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const delId = btn.dataset.delId;
+          state.notes = state.notes.filter((x) => x.id !== delId);
+          if (state.editingNoteId === delId) state.editingNoteId = '';
+          if (state.popoverCommentId === delId) closeCommentPopover();
+          await saveNotesToBackend();
+          showToast('Deleted comment');
+        });
+      });
+    }
+
+    if (!state.placeholders.length) {
+      els.placeholdersList.innerHTML =
+        '<div class="notes-empty">No <code>AWAITING SIGN-OFF</code> or <code>isPlaceholder: true</code> fields detected on this page.</div>';
+    } else {
+      els.placeholdersList.innerHTML = state.placeholders
+        .map((ph) => {
+          const val = state.placeholderValues[ph.key] || '';
+          return (
+            `<div class="note-card">` +
+            `<div class="note-head"><strong>${esc(ph.field)}</strong><span class="meta-pill warn">${esc(ph.status)}</span></div>` +
+            `<div class="ph-detail">${esc(ph.detail)}</div>` +
+            `<input type="text" class="ph-input" data-ph-key="${esc(ph.key)}" value="${esc(val)}" placeholder="Enter confirmed client value...">` +
+            `</div>`
+          );
+        })
+        .join('');
+
+      let phTimer = null;
+      els.placeholdersList.querySelectorAll('[data-ph-key]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          state.placeholderValues[inp.dataset.phKey] = inp.value;
+          updateCounts();
+          clearTimeout(phTimer);
+          phTimer = setTimeout(() => saveNotesToBackend(), 450);
+        });
+      });
+    }
+  }
+
+  async function loadNotesFromBackend() {
+    try {
+      const q = queryParamsWithContext();
+      const data = await apiGet(`/api/notes?${q.toString()}`);
+      state.notes = Array.isArray(data.notes) ? data.notes : [];
+      state.quotes = Array.isArray(data.quotes) ? data.quotes : [];
+      state.placeholderValues = data.placeholderValues || {};
+      state.signOff = data.signOff || null;
+      state.notesLoaded = true;
+    } catch {
+      state.notes = [];
+      state.quotes = [];
+      state.placeholderValues = {};
+      state.signOff = null;
+    }
+    renderNotesPanel();
+    renderQuotesPanel();
+    syncCommentsToIframe();
+  }
+
+  async function saveNotesToBackend() {
+    try {
+      const q = queryParamsWithContext();
+      await apiPost(`/api/notes?${q.toString()}`, {
+        notes: state.notes,
+        quotes: state.quotes,
+        placeholderValues: state.placeholderValues,
+        signOff: state.signOff
+      });
+    } catch (err) {
+      showToast(`Save error: ${err.message}`, true);
+    }
+    renderNotesPanel();
+    renderQuotesPanel();
+    syncCommentsToIframe();
+  }
+
+  async function runBackendAudit() {
+    try {
+      const q = queryParamsWithContext();
+      const data = await apiGet(`/api/audit?${q.toString()}`);
+      state.audit = data;
+      els.auditPill.textContent = `v${data.semver} · ${data.overallScore} ${data.grade}`;
+      els.auditPill.className = 'meta-pill ' + (data.overallScore >= 90 ? 'ok' : data.overallScore >= 75 ? 'warn' : 'bad');
+    } catch {
+      els.auditPill.textContent = 'Audit N/A';
+      els.auditPill.className = 'meta-pill';
+    }
+  }
+
+  function compileSingleQuotePrompt(q, idx) {
+    const docName = q.doc || state.doc;
+    const sec = q.section ? ` (${q.section})` : '';
+    return [
+      `# Briskli 2.0 Quoted Passage #${idx + 1} (${state.workspaceRoot || docName})`,
+      '',
+      `${idx + 1}. \`${docName}\`${sec}`,
+      `   > "${q.quote || ''}"`
+    ].join('\n');
+  }
+
+  function compileAllQuotesPrompt() {
+    if (!state.quotes.length) {
+      return `Reviewing \`${state.doc}\` via Briskli 2.0.`;
+    }
+    const lines = [
+      `# Briskli 2.0 Saved Quotes (${state.quotes.length}) — ${state.workspaceRoot || state.doc}`,
+      ''
+    ];
+    state.quotes.forEach((q, i) => {
+      const sec = q.section ? ` (${q.section})` : '';
+      lines.push(`${i + 1}. \`${q.doc || state.doc}\`${sec}`);
+      lines.push(`   > "${q.quote || ''}"`);
+    });
+    return lines.join('\n');
+  }
+
+  function compileSingleCommentPrompt(n, idx) {
+    const sec = n.section ? ` (${n.section})` : '';
+    const lines = [
+      `# Briskli 2.0 Documentation Comment #${idx + 1} (${state.workspaceRoot || n.doc})`,
+      '',
+      `${idx + 1}. \`${n.doc}\`${sec}`
+    ];
+    if (n.quote || n.originalText) lines.push(`   > "${n.quote || n.originalText}"`);
+    if (n.note || n.proposedText) lines.push(`   - Comment:\n${String(n.note || n.proposedText).split('\n').map((l) => `     ${l}`).join('\n')}`);
+    return lines.join('\n');
+  }
+
+  function compileCommentsAndMetaPrompt() {
+    const lines = [`# Briskli 2.0 Documentation Feedback (${state.workspaceRoot || state.doc})`, ''];
+    if (state.signOff) {
+      lines.push(`## Stage-Gate Sign-Off Decision`);
+      lines.push(`- **Status:** \`${state.signOff.status}\``);
+      lines.push(`- **Reviewer:** ${state.signOff.reviewer}`);
+      if (state.signOff.notes) lines.push(`- **Notes:** ${state.signOff.notes}`);
+      lines.push('');
+    }
+    const phFilled = Object.entries(state.placeholderValues || {}).filter(([, v]) => String(v || '').trim());
+    if (phFilled.length) {
+      lines.push(`## Confirmed Placeholder Answers (${phFilled.length})`);
+      phFilled.forEach(([k, v], i) => {
+        const meta = state.placeholders.find((p) => p.key === k);
+        lines.push(`${i + 1}. **${meta?.field || k}:** ${v}`);
+      });
+      lines.push('');
+    }
+    if (state.notes.length) {
+      lines.push(`## Quoted Passages & Comments (${state.notes.length})`);
+      state.notes.forEach((n, i) => {
+        const sec = n.section ? ` (${n.section})` : '';
+        lines.push(`${i + 1}. \`${n.doc}\`${sec}`);
+        if (n.quote || n.originalText) lines.push(`   > "${n.quote || n.originalText}"`);
+        if (n.note || n.proposedText) {
+          lines.push(`   - Comment:`);
+          String(n.note || n.proposedText)
+            .split('\n')
+            .forEach((ln) => lines.push(`     ${ln}`));
+        }
+      });
+      lines.push('');
+    }
+    if (!state.signOff && !phFilled.length && !state.notes.length) {
+      lines.push(`Reviewing \`${state.doc}\` via Briskli 2.0.`);
+    }
+    return lines.join('\n');
+  }
+
+  function compileStructuredPrompt() {
+    const lines = [`# Briskli 2.0 Documentation Feedback (${state.workspaceRoot || state.doc})`, ''];
+    if (state.signOff) {
+      lines.push(`## Stage-Gate Sign-Off Decision`);
+      lines.push(`- **Status:** \`${state.signOff.status}\``);
+      lines.push(`- **Reviewer:** ${state.signOff.reviewer}`);
+      if (state.signOff.notes) lines.push(`- **Notes:** ${state.signOff.notes}`);
+      lines.push('');
+    }
+    const phFilled = Object.entries(state.placeholderValues || {}).filter(([, v]) => String(v || '').trim());
+    if (phFilled.length) {
+      lines.push(`## Confirmed Placeholder Answers (${phFilled.length})`);
+      phFilled.forEach(([k, v], i) => {
+        const meta = state.placeholders.find((p) => p.key === k);
+        lines.push(`${i + 1}. **${meta?.field || k}:** ${v}`);
+      });
+      lines.push('');
+    }
+    if (state.quotes.length) {
+      lines.push(`## Saved Quotes (${state.quotes.length})`);
+      state.quotes.forEach((q, i) => {
+        const sec = q.section ? ` (${q.section})` : '';
+        lines.push(`${i + 1}. \`${q.doc}\`${sec}`);
+        lines.push(`   > "${q.quote || ''}"`);
+      });
+      lines.push('');
+    }
+    if (state.notes.length) {
+      lines.push(`## Comments (${state.notes.length})`);
+      state.notes.forEach((n, i) => {
+        const sec = n.section ? ` (${n.section})` : '';
+        lines.push(`${i + 1}. \`${n.doc}\`${sec}`);
+        if (n.quote || n.originalText) lines.push(`   > "${n.quote || n.originalText}"`);
+        if (n.note || n.proposedText) {
+          lines.push(`   - Comment:`);
+          String(n.note || n.proposedText)
+            .split('\n')
+            .forEach((ln) => lines.push(`     ${ln}`));
+        }
+      });
+      lines.push('');
+    }
+    if (!state.signOff && !phFilled.length && !state.quotes.length && !state.notes.length) {
+      lines.push(`Reviewing \`${state.doc}\` via Briskli 2.0.`);
+    }
+    return lines.join('\n');
+  }
+
+  async function copyTextWithFallback(text, successMsg) {
+    if (!text) {
+      showToast('Nothing to copy.', true);
+      return;
+    }
+    try {
+      await apiPost('/api/copy-clipboard', { text });
+      showToast(successMsg);
+    } catch {
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+      } catch (err) {
+        showToast(`Clipboard failed: ${err.message}`, true);
+      }
+    }
+  }
+
+  async function refreshConversationsList() {
+    try {
+      const q = queryParamsWithContext();
+      const data = await apiGet(`/api/conversations?${q.toString()}`);
+      const list = Array.isArray(data.conversations) ? data.conversations : [];
+      state.conversations = list;
+
+      const desired = state.conversationId || effectiveConvId() || data.defaultConversationId || list[0]?.id || '';
+      els.sendConvSelect.innerHTML = '';
+
+      if (!list.length && desired) {
+        const opt = document.createElement('option');
+        opt.value = desired;
+        opt.textContent = `Active Conversation (${desired.slice(0, 8)})`;
+        els.sendConvSelect.appendChild(opt);
+      } else if (!list.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'No target conversation detected';
+        els.sendConvSelect.appendChild(opt);
+      } else {
+        for (const c of list) {
+          const opt = document.createElement('option');
+          opt.value = c.id;
+          const shortId = String(c.id || '').slice(0, 8);
+          const labelTitle = (c.title || 'Conversation').trim();
+          const clipped = labelTitle.length > 44 ? labelTitle.slice(0, 44) + '...' : labelTitle;
+          opt.textContent = `${clipped} (${shortId})`;
+          els.sendConvSelect.appendChild(opt);
+        }
+      }
+
+      if (desired) {
+        const existsOpt = Array.from(els.sendConvSelect.options).some((o) => o.value === desired);
+        if (!existsOpt) {
+          const extra = document.createElement('option');
+          extra.value = desired;
+          extra.textContent = `Active Conversation (${desired.slice(0, 8)})`;
+          els.sendConvSelect.insertBefore(extra, els.sendConvSelect.firstChild);
+        }
+        els.sendConvSelect.value = desired;
+      }
+    } catch {
+      const fallback = state.conversationId || effectiveConvId();
+      if (fallback && els.sendConvSelect.options.length === 0) {
+        const opt = document.createElement('option');
+        opt.value = fallback;
+        opt.textContent = `Active Conversation (${fallback.slice(0, 8)})`;
+        els.sendConvSelect.appendChild(opt);
+        els.sendConvSelect.value = fallback;
+      }
+    }
+  }
+
+  function closeSendDrawer({ restoreFocus = false } = {}) {
+    els.sendDrawer.classList.add('hidden');
+    els.btnSendTop.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) els.btnSendTop.focus();
+  }
+
+  function openSendDrawer({ text = '', label = '', append = false } = {}) {
+    hideSelectionBar();
+    closeCommentPopover();
+    setPickMode(false);
+    if (!els.drawer.classList.contains('hidden')) {
+      closeQuoteDrawer({ clearPicked: false });
+    }
+    const wasHidden = els.sendDrawer.classList.contains('hidden');
+    els.sendDrawer.classList.remove('hidden');
+    els.btnSendTop.setAttribute('aria-expanded', 'true');
+    els.sendPreviewLabel.textContent = label || 'Review & edit message before sending to Agent';
+
+    if (append && !wasHidden && els.sendInput.value.trim()) {
+      els.sendInput.value = `${els.sendInput.value.replace(/\s+$/, '')}\n\n${text || ''}`;
+    } else {
+      els.sendInput.value = text || '';
+    }
+    autoResizeTextarea(els.sendInput, 96, 280);
+    els.sendInput.focus();
+    els.sendInput.selectionStart = els.sendInput.selectionEnd = els.sendInput.value.length;
+    refreshConversationsList();
+  }
+
+  async function confirmAndDispatchToAgent({ dryRun = false } = {}) {
+    if (state.sendingToAgent) return false;
+    const trimmed = els.sendInput.value.trim();
+    if (!trimmed) {
+      showToast('Message cannot be empty.', true);
+      els.sendInput.focus();
+      return false;
+    }
+    const targetConv = els.sendConvSelect.value || effectiveConvId();
+    if (!targetConv) {
+      showToast('Select a target conversation first.', true);
+      els.sendConvSelect.focus();
+      return false;
+    }
+
+    state.sendingToAgent = true;
+    els.btnConfirmSend.disabled = true;
+    els.btnConfirmSend.textContent = 'Sending...';
+    try {
+      const res = await apiPost('/api/dispatch-review', {
+        conversationId: targetConv,
+        workspaceUri: state.workspaceUri || state.workspaceRoot,
+        port: state.port,
+        prompt: trimmed,
+        ...(dryRun ? { dryRun: true } : {})
+      });
+      if (res.conversationId) {
+        state.conversationId = res.conversationId;
+      }
+      closeSendDrawer();
+      els.sendInput.value = '';
+      showToast('Sent to Agent');
+      return true;
+    } catch (err) {
+      showToast(`Send failed: ${err.message}`, true);
+      return false;
+    } finally {
+      state.sendingToAgent = false;
+      els.btnConfirmSend.disabled = false;
+      els.btnConfirmSend.textContent = 'Confirm & Send';
+    }
+  }
+
+  async function addSavedQuote({ quote, section, selector, textOffset, bodyTextOffset, doc }) {
+    const cleanQuote = String(quote || '').trim();
+    if (!cleanQuote) return null;
+    const item = {
+      id: `q-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      doc: doc || state.doc,
+      section: section || '',
+      selector: selector || '',
+      textOffset: typeof textOffset === 'number' ? textOffset : -1,
+      bodyTextOffset: typeof bodyTextOffset === 'number' ? bodyTextOffset : -1,
+      quote: cleanQuote,
+      createdAt: new Date().toISOString()
+    };
+    state.quotes.push(item);
+    await saveNotesToBackend();
+    showToast(`Added quote #${state.quotes.length} to Quotes`);
+    return item;
+  }
+
+  function buildSidecarViewLink(docPath = state.doc) {
+    const q = new URLSearchParams();
+    if (state.port) q.set('port', state.port);
+    if (docPath) q.set('doc', docPath);
+    return `sidecar://briskli/viewer/?${q.toString()}`;
+  }
+
+  function formatSingleNoteForChat(n, idx) {
+    const sec = n.section ? ` (${n.section})` : '';
+    const loc = `#${idx + 1} · ${n.doc}${sec}`;
+    const body = String(n.note || n.proposedText || '').trim();
+    return body ? `[${loc}]\n${body}` : `[${loc}]`;
+  }
+
+  async function stageAnchorUri(summary, anchorItems = []) {
+    const conv = effectiveConvId();
+    if (conv) {
+      try {
+        const res = await apiPost('/api/stage-comment-anchor', {
+          conversationId: conv,
+          workspaceUri: state.workspaceUri || state.workspaceRoot,
+          workspaceRoot: state.workspaceRoot,
+          port: state.port,
+          doc: state.doc,
+          pageTitle: state.title || state.doc,
+          selection: anchorItems[0]?.quote || '',
+          summary,
+          items: anchorItems
+        });
+        if (res.brainFileUri) return res.brainFileUri;
+      } catch {
+        // fall back to workspace file URI
+      }
+    }
+    return state.fileUri || `file:///${(state.workspaceRoot || state.doc || 'briskli').replace(/\\/g, '/')}`;
+  }
+
+  function deliverArtifactCommentToAuxHost(item) {
+    if (isBrowserPortal || !window.sidecar?.ui?.addArtifactComment) return false;
+    const payload = {
+      ...(item.id ? { id: item.id } : {}),
+      uri: item.uri,
+      comment: item.comment || '',
+      selection: item.selection || '',
+      pageTitle: item.pageTitle || state.doc || 'Briskli 2.0',
+      ...(item.sidecarViewLink ? { sidecarViewLink: item.sidecarViewLink } : {}),
+      ...(item.fallbackConversationId ? { fallbackConversationId: item.fallbackConversationId } : {})
+    };
+    if (item.id && state.stagedCommentIds.has(item.id) && window.sidecar?.ui?.replaceArtifactComment) {
+      window.sidecar.ui.replaceArtifactComment(payload);
+    } else {
+      window.sidecar.ui.addArtifactComment(payload);
+      if (item.id) state.stagedCommentIds.add(item.id);
+    }
+    return true;
+  }
+
+  async function stageItemsToChatInput(items, fallbackText, successLabel) {
+    const conv = effectiveConvId();
+    const anchorItems = items.map((it) => ({
+      doc: it.doc || state.doc,
+      section: it.section || '',
+      quote: it.selection || '',
+      comment: it.comment || ''
+    }));
+    const uri = await stageAnchorUri(fallbackText, anchorItems);
+    const enriched = items.map((it) => ({
+      ...it,
+      uri: it.uri || uri,
+      fallbackConversationId: it.fallbackConversationId || conv
+    }));
+
+    if (!isBrowserPortal && window.sidecar?.ui?.addArtifactComment) {
+      for (const item of enriched) {
+        deliverArtifactCommentToAuxHost(item);
+      }
+      showToast(successLabel);
+      return true;
+    }
+
+    if (isBrowserPortal && fallbackText && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(fallbackText).catch(() => {});
+    }
+
+    try {
+      const res = await apiPost('/api/stage-to-chat', {
+        conversationId: conv,
+        workspaceUri: state.workspaceUri || state.workspaceRoot,
+        workspaceRoot: state.workspaceRoot,
+        port: state.port,
+        items: enriched,
+        fallbackText
+      });
+      if (res.mode === 'aux-bridge') {
+        showToast(successLabel);
+      } else {
+        showToast('Copied to clipboard — press Ctrl+V in chat input to review before sending');
+      }
+      return true;
+    } catch (err) {
+      try {
+        await navigator.clipboard.writeText(fallbackText);
+        showToast('Copied to clipboard — press Ctrl+V in chat input to review before sending');
+      } catch {
+        showToast(`Stage to chat failed: ${err.message}`, true);
+      }
+      return false;
+    }
+  }
+
+  async function stageQuoteToChatInput({ quote, section, doc, title }) {
+    const cleanQuote = String(quote || '').trim();
+    if (!cleanQuote) return false;
+    const secLabel = section ? ` (${section})` : '';
+    const item = {
+      id: `briskli-quote-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      doc,
+      section: section || '',
+      selection: cleanQuote,
+      comment: `Quoted from \`${doc}\`${secLabel}`,
+      pageTitle: title || (doc + (section ? ` · ${section}` : '')),
+      sidecarViewLink: buildSidecarViewLink(doc),
+      fallbackConversationId: effectiveConvId()
+    };
+    const fallbackText = `> "${cleanQuote}"\n— \`${doc}\`${secLabel}`;
+    return stageItemsToChatInput([item], fallbackText, 'Quote added to chat input (not submitted)');
+  }
+
+  async function stageReviewToChatInput({ singleNote = null, singleIndex = 0 } = {}) {
+    if (singleNote) {
+      const item = {
+        id: singleNote.id,
+        doc: singleNote.doc || state.doc,
+        section: singleNote.section || '',
+        selection: singleNote.quote || `[${singleNote.doc || state.doc}${singleNote.section ? ` · ${singleNote.section}` : ''}]`,
+        comment: formatSingleNoteForChat(singleNote, singleIndex),
+        pageTitle: `${singleNote.doc || state.doc}${singleNote.section ? ` · ${singleNote.section}` : ''}`,
+        sidecarViewLink: buildSidecarViewLink(singleNote.doc || state.doc),
+        fallbackConversationId: effectiveConvId()
+      };
+      const fallbackText = compileSingleCommentPrompt(singleNote, singleIndex);
+      return stageItemsToChatInput([item], fallbackText, `Staged comment #${singleIndex + 1} in chat input (not submitted)`);
+    }
+
+    const items = [];
+    state.notes.forEach((n, idx) => {
+      const docName = n.doc || state.doc;
+      items.push({
+        id: n.id,
+        doc: docName,
+        section: n.section || '',
+        selection: n.quote || `[${docName}${n.section ? ` · ${n.section}` : ''}]`,
+        comment: formatSingleNoteForChat(n, idx),
+        pageTitle: `${docName}${n.section ? ` · ${n.section}` : ''}`,
+        sidecarViewLink: buildSidecarViewLink(docName),
+        fallbackConversationId: effectiveConvId()
+      });
+    });
+
+    const phFilled = Object.entries(state.placeholderValues || {}).filter(([, v]) => String(v || '').trim());
+    if (state.signOff || phFilled.length) {
+      const metaLines = [];
+      if (state.signOff) {
+        metaLines.push(`Stage-Gate Sign-Off: ${state.signOff.status} (${state.signOff.reviewer})`);
+        if (state.signOff.notes) metaLines.push(`Notes: ${state.signOff.notes}`);
+      }
+      if (phFilled.length) {
+        metaLines.push(`Placeholder Answers (${phFilled.length}):`);
+        phFilled.forEach(([k, v], i) => {
+          const meta = state.placeholders.find((p) => p.key === k);
+          metaLines.push(`${i + 1}. ${meta?.field || k}: ${v}`);
+        });
+      }
+      items.push({
+        id: 'briskli-review-meta',
+        doc: state.doc,
+        section: 'Sign-Off & Placeholders',
+        selection: `Stage-Gate Sign-Off & Brief Placeholders (${state.doc})`,
+        comment: metaLines.join('\n'),
+        pageTitle: `${state.doc} · Sign-Off & Placeholders`,
+        sidecarViewLink: buildSidecarViewLink(state.doc),
+        fallbackConversationId: effectiveConvId()
+      });
+    }
+
+    if (!items.length) {
+      items.push({
+        id: `briskli-review-page-${Date.now().toString(36)}`,
+        doc: state.doc,
+        section: '',
+        selection: state.doc || 'Active Document',
+        comment: `Reviewing \`${state.doc}\` via Briskli 2.0.`,
+        pageTitle: state.title || state.doc || 'Briskli 2.0',
+        sidecarViewLink: buildSidecarViewLink(state.doc),
+        fallbackConversationId: effectiveConvId()
+      });
+    }
+
+    const fallbackText = compileStructuredPrompt();
+    const label =
+      items.length === 1
+        ? 'Staged feedback in chat input — review before sending'
+        : `Staged ${items.length} items in chat input — review before sending`;
+    return stageItemsToChatInput(items, fallbackText, label);
+  }
+
+  function addDraftComment(noteText) {
+    const clean = String(noteText || '').trim();
+    if (!clean) return null;
+    const hasSelection = Boolean(state.selection);
+    const item = {
+      id: `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
+      type: hasSelection ? 'quote' : 'page',
+      doc: state.doc,
+      section: hasSelection ? (state.selectionSection || '') : '',
+      selector: hasSelection ? (state.selectionSelector || '') : '',
+      textOffset: hasSelection && typeof state.selectionOffset === 'number' ? state.selectionOffset : -1,
+      bodyTextOffset: hasSelection && typeof state.selectionBodyOffset === 'number' ? state.selectionBodyOffset : -1,
+      quote: state.selection || '',
+      note: clean,
+      createdAt: new Date().toISOString()
+    };
+    state.notes.push(item);
+    return item;
+  }
+
+  function clearCurrentAnchorState() {
+    state.selection = '';
+    state.selectionSection = '';
+    state.selectionSelector = '';
+    state.selectionOffset = -1;
+    state.selectionBodyOffset = -1;
+    state.selectionSource = '';
+    state.latchedSelection = null;
+    state.selectionGuardUntil = 0;
+    postToFrame({ type: 'BRISKLI_CLEAR_PICKED_BLOCK' });
+  }
+
+  async function loadDocument(docOverride = state.doc, hashOverride = state.hash, forceReload = false) {
+    if (state.loading) return;
+    state.loading = true;
+    const prevDoc = state.doc;
+    if (prevDoc) saveDraftForCurrentDoc();
+
+    setLamp('idle');
+    setPickMode(false);
+    hideSelectionBar();
+    clearCurrentAnchorState();
+    closeCommentPopover();
+    if (!els.frame.srcdoc && !els.frame.getAttribute('src')) {
+      setBanner('Fetching pinned HTML-TKG document from Briskli 2.0...');
+    }
+
+    try {
+      const q = queryParamsWithContext();
+      if (state.pin) q.set('pin', state.pin);
+      if (docOverride) q.set('doc', docOverride);
+      if (hashOverride) q.set('hash', hashOverride);
+      if (isBrowserPortal) q.set('metaOnly', '1');
+
+      const data = await apiGet(`/api/doc?${q.toString()}`);
+      const rootChanged = data.workspaceRoot && data.workspaceRoot !== state.workspaceRoot;
+      state.port = String(data.port || state.port);
+      state.doc = data.doc;
+      state.hash = data.hash || '';
+      state.title = data.title || data.doc;
+      state.docs = Array.isArray(data.docs) ? data.docs : [data.doc];
+      state.workspaceRoot = data.workspaceRoot || state.workspaceRoot;
+      state.fileUri = data.fileUri || '';
+      state.sessionConversationId = data.sessionConversationId || state.sessionConversationId;
+      state.portalPort = data.portalPort || state.portalPort;
+
+      if (rootChanged) {
+        state.draftsByDoc = Object.create(null);
+      }
+      restoreDraftForDoc(state.doc);
+
+      els.addrPill.textContent = `127.0.0.1:${state.port}`;
+      const trustTag = data.pinVerified ? 'PINNED' : data.scannerVerified ? 'CA-VERIFIED' : 'TLS';
+      els.cryptoPill.textContent = `${data.kem || 'X25519MLKEM768'} · ${trustTag}`;
+      els.nodePill.textContent = `[${data.nodeIndex || '1'}/${data.nodeTotal || state.docs.length}]`;
+      els.btnSource.disabled = isBrowserPortal || !state.fileUri || !window.sidecar?.ui?.toggleAuxPane;
+      els.btnSource.classList.toggle('hidden', isBrowserPortal);
+
+      if (!isBrowserPortal && els.btnOpenBrowser) {
+        const bq = new URLSearchParams();
+        if (state.port) bq.set('port', state.port);
+        if (state.doc) bq.set('doc', state.doc);
+        const conv = effectiveConvId();
+        if (conv) bq.set('conv', conv);
+        els.btnOpenBrowser.href = `http://127.0.0.1:${state.portalPort}/?${bq.toString()}`;
+        els.btnOpenBrowser.classList.remove('hidden');
+      } else if (els.btnOpenBrowser) {
+        els.btnOpenBrowser.classList.add('hidden');
+      }
+
+      renderTabs();
+      if (isBrowserPortal) {
+        const docQ = new URLSearchParams();
+        if (state.port) docQ.set('port', state.port);
+        if (state.pin) docQ.set('pin', state.pin);
+        if (state.doc) docQ.set('doc', state.doc);
+        if (state.hash) docQ.set('hash', state.hash);
+        if (state.workspaceUri || state.workspaceRoot) docQ.set('workspaceUri', state.workspaceUri || state.workspaceRoot);
+        if (effectiveConvId()) docQ.set('conversationId', effectiveConvId());
+        if (forceReload) docQ.set('_t', String(Date.now()));
+
+        els.frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+        els.frame.removeAttribute('srcdoc');
+        els.frame.src = `/__doc?${docQ.toString()}`;
+
+        const navQ = new URLSearchParams();
+        if (state.port) navQ.set('port', state.port);
+        if (state.doc) navQ.set('doc', state.doc);
+        if (state.hash) navQ.set('hash', state.hash);
+        if (effectiveConvId()) navQ.set('conv', effectiveConvId());
+        window.history.replaceState(null, '', `/?${navQ.toString()}`);
+
+        const shortName = state.doc.split('/').pop() || 'Briskli 2.0';
+        document.title = `${shortName} — Briskli 2.0`;
+      } else {
+        els.frame.setAttribute('sandbox', 'allow-scripts');
+        els.frame.removeAttribute('src');
+        els.frame.srcdoc = data.srcdoc;
+        const shortName = state.doc.split('/').pop() || 'Briskli 2.0';
+        window.sidecar?.ui?.setTabTitle(`Briskli · ${shortName}`);
+      }
+
+      els.frame.classList.remove('hidden');
+      setBanner('');
+      setLamp('ok');
+
+      if (rootChanged || !state.notesLoaded || forceReload) {
+        await loadNotesFromBackend();
+      }
+      if (rootChanged || !state.audit) {
+        runBackendAudit();
+      }
+    } catch (err) {
+      setLamp('err');
+      els.frame.classList.add('hidden');
+      setBanner(`Briskli 2.0 error: ${err.message}`, true);
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  async function handleSubmitNewComment({ stageAfter = false } = {}) {
+    const rawVal = els.commentInput.value;
+    const trimmed = rawVal.trim();
+    if (stageAfter && !trimmed && !state.selection && state.notes.length > 0) {
+      closeQuoteDrawer();
+      openSendDrawer({
+        text: compileStructuredPrompt(),
+        label: `Review & edit feedback (${state.notes.length} comment${state.notes.length === 1 ? '' : 's'}) before sending`
+      });
+      return;
+    }
+    const created = addDraftComment(rawVal);
+    if (!created) {
+      showToast('Enter a comment first.', true);
+      els.commentInput.focus();
+      return;
+    }
+    els.commentInput.value = '';
+    clearCurrentAnchorState();
+    saveDraftForCurrentDoc();
+    autoResizeTextarea(els.commentInput);
+    closeQuoteDrawer();
+    await saveNotesToBackend();
+    if (stageAfter) {
+      openSendDrawer({
+        text: compileStructuredPrompt(),
+        label: 'Saved comment — review & confirm send to Agent'
+      });
+    } else {
+      showToast(`Added comment #${state.notes.length} to queue`);
+    }
+  }
+
+  function handleGlobalEscape() {
+    if (els.donateBg && !els.donateBg.classList.contains('hidden')) {
+      closeDonateModal({ restoreFocus: true });
+      return;
+    }
+    if (!els.signoffBg.classList.contains('hidden')) {
+      els.signoffBg.classList.add('hidden');
+      els.btnSignoff.focus();
+      return;
+    }
+    if (state.popoverEditing && state.popoverCommentId) {
+      openCommentPopover(state.popoverCommentId, { startEditing: false });
+      return;
+    }
+    if (state.editingNoteId) {
+      state.editingNoteId = '';
+      renderNotesPanel();
+      return;
+    }
+    if (!els.commentPopover.classList.contains('hidden')) {
+      closeCommentPopover({ restoreMarkerFocus: true });
+      return;
+    }
+    if (!els.sendDrawer.classList.contains('hidden')) {
+      closeSendDrawer({ restoreFocus: true });
+      return;
+    }
+    if (!els.drawer.classList.contains('hidden')) {
+      closeQuoteDrawer({ restoreFocus: true });
+      return;
+    }
+    if (state.pickMode || !els.selectionBar.classList.contains('hidden')) {
+      setPickMode(false);
+      hideSelectionBar();
+      if (state.selectionSource === 'block') {
+        clearCurrentAnchorState();
+      }
+      return;
+    }
+    if (state.quotesOpen) {
+      state.quotesOpen = false;
+      els.quotesPanel.classList.add('hidden');
+      els.btnQuotes.setAttribute('aria-expanded', 'false');
+      els.btnQuotes.focus();
+      return;
+    }
+    if (state.panelOpen) {
+      state.panelOpen = false;
+      els.notesPanel.classList.add('hidden');
+      els.btnNotes.setAttribute('aria-expanded', 'false');
+      els.btnNotes.focus();
+    }
+  }
+
+  // Event Bindings
+  attachSmartTextarea(els.commentInput, {
+    onSubmit: () => handleSubmitNewComment({ stageAfter: false }),
+    onCancel: () => closeQuoteDrawer({ restoreFocus: true })
+  });
+
+  els.sendInput.addEventListener('input', () => autoResizeTextarea(els.sendInput, 96, 280));
+  els.sendInput.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeSendDrawer({ restoreFocus: true });
+      return;
+    }
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      confirmAndDispatchToAgent();
+    }
+  });
+  els.sendForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    confirmAndDispatchToAgent();
+  });
+  els.btnCopySend.addEventListener('click', () => copyTextWithFallback(els.sendInput.value, 'Copied message to clipboard'));
+  els.btnCancelSend.addEventListener('click', () => closeSendDrawer({ restoreFocus: true }));
+  els.sendConvSelect.addEventListener('change', () => {
+    if (els.sendConvSelect.value) {
+      state.conversationId = els.sendConvSelect.value;
+    }
+  });
+
+  els.selectionBar.addEventListener('pointerenter', armSelectionGuard);
+  els.selectionBar.addEventListener('pointerdown', armSelectionGuard);
+  els.selectionBar.addEventListener('mousedown', (e) => {
+    armSelectionGuard();
+    e.preventDefault();
+  });
+
+  els.btnSelComment.addEventListener('click', () => {
+    resolveEffectiveSelection();
+    openQuoteDrawer();
+  });
+
+  els.btnSelQuote.addEventListener('click', async () => {
+    const eff = resolveEffectiveSelection();
+    const quoteSnap = {
+      quote: eff?.selection || state.selection,
+      section: eff?.selectionSection || state.selectionSection,
+      selector: eff?.selectionSelector || state.selectionSelector,
+      textOffset: typeof eff?.selectionOffset === 'number' ? eff.selectionOffset : state.selectionOffset,
+      bodyTextOffset: typeof eff?.selectionBodyOffset === 'number' ? eff.selectionBodyOffset : state.selectionBodyOffset,
+      doc: state.doc
+    };
+    state.selectionGuardUntil = 0;
+    state.latchedSelection = null;
+    hideSelectionBar();
+    setPickMode(false);
+    clearCurrentAnchorState();
+    postToFrame({ type: 'BRISKLI_CLEAR_SELECTION' });
+    await addSavedQuote(quoteSnap);
+  });
+
+  function handleTogglePickMode() {
+    const next = !state.pickMode;
+    setPickMode(next);
+    if (!next && els.drawer.classList.contains('hidden') && state.selectionSource === 'block') {
+      hideSelectionBar();
+      clearCurrentAnchorState();
+    } else if (next) {
+      showToast('Click any block to comment or quote (Esc to cancel)');
+    }
+  }
+
+  els.btnPickTop.addEventListener('click', handleTogglePickMode);
+  els.btnPickAnchor.addEventListener('click', handleTogglePickMode);
+
+  els.btnComment.addEventListener('pointerenter', armSelectionGuard);
+  els.btnComment.addEventListener('pointerdown', armSelectionGuard);
+  els.btnComment.addEventListener('mousedown', (e) => {
+    armSelectionGuard();
+    e.preventDefault();
+  });
+
+  els.btnComment.addEventListener('click', () => {
+    const isCurrentlyHidden = els.drawer.classList.contains('hidden');
+    if (isCurrentlyHidden) {
+      resolveEffectiveSelection();
+      openQuoteDrawer();
+    } else {
+      closeQuoteDrawer({ restoreFocus: true });
+    }
+  });
+
+  els.btnClearQuote.addEventListener('click', () => {
+    clearCurrentAnchorState();
+    saveDraftForCurrentDoc();
+    updateSelectionPreview();
+  });
+
+  els.btnCancelComment.addEventListener('click', () => closeQuoteDrawer({ restoreFocus: true }));
+
+  els.commentForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    handleSubmitNewComment({ stageAfter: false });
+  });
+
+  els.btnSendNow.addEventListener('click', () => {
+    handleSubmitNewComment({ stageAfter: true });
+  });
+
+  els.btnNotes.addEventListener('click', () => {
+    state.panelOpen = !state.panelOpen;
+    if (state.panelOpen && state.quotesOpen) {
+      state.quotesOpen = false;
+      els.quotesPanel.classList.add('hidden');
+      els.btnQuotes.setAttribute('aria-expanded', 'false');
+    }
+    els.notesPanel.classList.toggle('hidden', !state.panelOpen);
+    els.btnNotes.setAttribute('aria-expanded', state.panelOpen ? 'true' : 'false');
+    if (state.panelOpen) renderNotesPanel();
+  });
+
+  els.btnCloseNotes.addEventListener('click', () => {
+    state.panelOpen = false;
+    els.notesPanel.classList.add('hidden');
+    els.btnNotes.setAttribute('aria-expanded', 'false');
+    els.btnNotes.focus();
+  });
+
+  els.btnQuotes.addEventListener('click', () => {
+    state.quotesOpen = !state.quotesOpen;
+    if (state.quotesOpen && state.panelOpen) {
+      state.panelOpen = false;
+      els.notesPanel.classList.add('hidden');
+      els.btnNotes.setAttribute('aria-expanded', 'false');
+    }
+    els.quotesPanel.classList.toggle('hidden', !state.quotesOpen);
+    els.btnQuotes.setAttribute('aria-expanded', state.quotesOpen ? 'true' : 'false');
+    if (state.quotesOpen) renderQuotesPanel();
+  });
+
+  els.btnCloseQuotes.addEventListener('click', () => {
+    state.quotesOpen = false;
+    els.quotesPanel.classList.add('hidden');
+    els.btnQuotes.setAttribute('aria-expanded', 'false');
+    els.btnQuotes.focus();
+  });
+
+  function openAllQuotesInSendDrawer() {
+    if (!state.quotes.length) {
+      showToast('No quotes saved yet.', true);
+      return;
+    }
+    openSendDrawer({
+      text: compileAllQuotesPrompt(),
+      label: `All saved quotes (${state.quotes.length}) — read or edit before sending`
+    });
+  }
+
+  els.btnSendQuotesTop.addEventListener('click', openAllQuotesInSendDrawer);
+  els.btnSendAllQuotes.addEventListener('click', openAllQuotesInSendDrawer);
+  els.btnCopyQuotes.addEventListener('click', () => copyTextWithFallback(compileAllQuotesPrompt(), 'Copied quotes to clipboard'));
+  els.btnClearQuotes.addEventListener('click', async () => {
+    state.quotes = [];
+    await saveNotesToBackend();
+    showToast('Cleared saved quotes');
+  });
+
+  [els.ptabNotes, els.ptabPlaceholders].forEach((tabBtn) => {
+    tabBtn.addEventListener('click', () => {
+      state.panelTab = tabBtn.dataset.ptab;
+      els.ptabNotes.classList.toggle('active', state.panelTab === 'notes');
+      els.ptabNotes.setAttribute('aria-selected', state.panelTab === 'notes' ? 'true' : 'false');
+      els.ptabPlaceholders.classList.toggle('active', state.panelTab === 'placeholders');
+      els.ptabPlaceholders.setAttribute('aria-selected', state.panelTab === 'placeholders' ? 'true' : 'false');
+      els.notesList.classList.toggle('hidden', state.panelTab !== 'notes');
+      els.placeholdersList.classList.toggle('hidden', state.panelTab !== 'placeholders');
+    });
+  });
+
+  els.btnSendTop.addEventListener('click', async () => {
+    if (!els.sendDrawer.classList.contains('hidden')) {
+      closeSendDrawer({ restoreFocus: true });
+      return;
+    }
+    if (!els.drawer.classList.contains('hidden') && els.commentInput.value.trim()) {
+      const created = addDraftComment(els.commentInput.value);
+      if (created) {
+        els.commentInput.value = '';
+        clearCurrentAnchorState();
+        saveDraftForCurrentDoc();
+        autoResizeTextarea(els.commentInput);
+        await saveNotesToBackend();
+      }
+    }
+    const itemCount = state.notes.length + state.quotes.length;
+    openSendDrawer({
+      text: compileStructuredPrompt(),
+      label: `Review & edit feedback (${itemCount} item${itemCount === 1 ? '' : 's'}) before sending`
+    });
+  });
+
+  els.btnSendAgent.addEventListener('click', () => {
+    openSendDrawer({
+      text: compileCommentsAndMetaPrompt(),
+      label: `Review all ${state.notes.length} comment(s) before sending to Agent`
+    });
+  });
+
+  els.btnCopyPrompt.addEventListener('click', () => copyTextWithFallback(compileStructuredPrompt(), 'Copied feedback to clipboard'));
+
+  els.btnClearNotes.addEventListener('click', async () => {
+    state.notes = [];
+    state.placeholderValues = {};
+    state.signOff = null;
+    state.editingNoteId = '';
+    closeCommentPopover();
+    await saveNotesToBackend();
+    showToast('Cleared saved comments');
+  });
+
+  els.btnSignoff.addEventListener('click', () => {
+    els.signoffMeta.textContent = `${state.workspaceRoot || state.doc} · ${state.audit ? `v${state.audit.semver}` : 'Stage 0'}`;
+    els.soNotes.value = state.signOff?.notes || '';
+    if (state.signOff?.reviewer) els.soReviewer.value = state.signOff.reviewer;
+    els.signoffBg.classList.remove('hidden');
+    els.soNotes.focus();
+  });
+
+  els.soCancel.addEventListener('click', () => {
+    els.signoffBg.classList.add('hidden');
+    els.btnSignoff.focus();
+  });
+
+  els.signoffBg.addEventListener('click', (e) => {
+    if (e.target === els.signoffBg) {
+      els.signoffBg.classList.add('hidden');
+      els.btnSignoff.focus();
+    }
+  });
+
+  els.soSubmit.addEventListener('click', async () => {
+    const statusEl = document.querySelector('input[name="so_status"]:checked');
+    state.signOff = {
+      status: statusEl ? statusEl.value : 'APPROVED_WITH_NOTES',
+      reviewer: els.soReviewer.value.trim() || 'Owner',
+      notes: els.soNotes.value.trim(),
+      updatedAt: new Date().toISOString()
+    };
+    els.signoffBg.classList.add('hidden');
+    await saveNotesToBackend();
+    openSendDrawer({
+      text: compileStructuredPrompt(),
+      label: `Stage-Gate Sign-Off (${state.signOff.status}) — review & confirm send`
+    });
+  });
+
+  function openDonateModal() {
+    if (!els.donateBg) return;
+    hideSelectionBar();
+    closeCommentPopover();
+    setPickMode(false);
+    els.donateBg.classList.remove('hidden');
+    els.linkDonatePrimary?.focus();
+  }
+
+  function closeDonateModal({ restoreFocus = false } = {}) {
+    if (!els.donateBg) return;
+    els.donateBg.classList.add('hidden');
+    if (restoreFocus) els.btnDonate?.focus();
+  }
+
+  els.btnDonate?.addEventListener('click', openDonateModal);
+  els.btnCloseDonate?.addEventListener('click', () => closeDonateModal({ restoreFocus: true }));
+  els.btnCopyDonate?.addEventListener('click', () => {
+    copyTextWithFallback('https://pastarafian.org/#donate', 'Copied https://pastarafian.org/#donate to clipboard');
+  });
+  els.donateBg?.addEventListener('click', (e) => {
+    if (e.target === els.donateBg) {
+      closeDonateModal({ restoreFocus: true });
+    }
+  });
+
+  els.btnReload.addEventListener('click', () => {
+    loadDocument(state.doc, state.hash, true);
+    runBackendAudit();
+  });
+
+  els.btnSource.addEventListener('click', () => {
+    if (state.fileUri && window.sidecar?.ui?.toggleAuxPane) {
+      window.sidecar.ui.toggleAuxPane({ tabType: 'fileView', uri: state.fileUri });
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      handleGlobalEscape();
+    }
+  });
+
+  document.addEventListener('pointerdown', (e) => {
+    if (els.commentPopover.classList.contains('hidden')) return;
+    if (state.popoverEditing) return;
+    if (
+      e.target.closest('#comment-popover') ||
+      e.target.closest('.marker-badge') ||
+      e.target.closest('.note-card')
+    ) {
+      return;
+    }
+    closeCommentPopover();
+  });
+
+  window.addEventListener('resize', () => {
+    renderMarkerBadges(state.markerPositions);
+  });
+
+  window.addEventListener('mouseup', () => {
+    postToFrame({ type: 'BRISKLI_QUERY_SELECTION' });
+  });
+
+  // Two-way iframe bridge messages
+  window.addEventListener('message', (event) => {
+    if (event.source !== els.frame.contentWindow || !event.data || typeof event.data !== 'object') {
+      return;
+    }
+    const msg = event.data;
+    if (msg.type === 'BRISKLI_NAV') {
+      const { doc, hash } = resolveRelativeDoc(state.doc, msg.href);
+      if (doc === state.doc && hash) {
+        state.hash = hash;
+        postToFrame({ type: 'BRISKLI_SCROLL_HASH', hash });
+      } else if (doc) {
+        loadDocument(doc, hash);
+      }
+    } else if (msg.type === 'BRISKLI_DOC_READY') {
+      if (Array.isArray(msg.placeholders)) {
+        state.placeholders = msg.placeholders;
+        renderNotesPanel();
+      }
+      syncCommentsToIframe();
+      if (state.pickMode) {
+        postToFrame({ type: 'BRISKLI_SET_PICK_MODE', enabled: true });
+      }
+    } else if (msg.type === 'BRISKLI_SCROLL') {
+      hideSelectionBar();
+    } else if (msg.type === 'BRISKLI_SELECTION_RECT') {
+      if (state.selection && els.drawer.classList.contains('hidden')) {
+        if (msg.rect) {
+          positionSelectionBar(msg.rect);
+        } else {
+          hideSelectionBar();
+        }
+      }
+    } else if (msg.type === 'BRISKLI_ESCAPE') {
+      handleGlobalEscape();
+    } else if (msg.type === 'BRISKLI_IFRAME_POINTERDOWN') {
+      if (!els.commentPopover.classList.contains('hidden') && !state.popoverEditing) {
+        closeCommentPopover();
+      }
+      if (!state.pickMode && els.drawer.classList.contains('hidden') && state.selectionSource === 'block') {
+        hideSelectionBar();
+        clearCurrentAnchorState();
+      }
+    } else if (msg.type === 'BRISKLI_MARKER_POSITIONS') {
+      renderMarkerBadges(msg.positions);
+    } else if (msg.type === 'BRISKLI_BLOCK_PICKED') {
+      state.selection = typeof msg.text === 'string' && msg.text ? msg.text : (typeof msg.preview === 'string' ? msg.preview : '');
+      state.selectionSource = 'block';
+      state.selectionSection = typeof msg.section === 'string' ? msg.section : '';
+      state.selectionSelector = typeof msg.selector === 'string' ? msg.selector : '';
+      state.selectionOffset = -1;
+      state.selectionBodyOffset = -1;
+      latchCurrentSelection();
+      if (!els.drawer.classList.contains('hidden')) {
+        setPickMode(false);
+        updateSelectionPreview();
+        els.commentInput.focus();
+      } else if (state.selection && msg.rect) {
+        positionSelectionBar(msg.rect);
+      }
+    } else if (msg.type === 'BRISKLI_SELECTION') {
+      const nextText = typeof msg.text === 'string' ? msg.text : '';
+      if (!nextText && Date.now() < state.selectionGuardUntil) {
+        return;
+      }
+      if (!nextText && !els.drawer.classList.contains('hidden') && state.selection) {
+        // Keep existing draft selection while user is typing in the drawer
+        return;
+      }
+      if (!nextText && state.selectionSource === 'block') {
+        return;
+      }
+      state.selection = nextText;
+      state.selectionSource = nextText ? 'text' : '';
+      state.selectionSection = typeof msg.section === 'string' ? msg.section : '';
+      state.selectionSelector = typeof msg.selector === 'string' ? msg.selector : '';
+      state.selectionOffset = typeof msg.textOffset === 'number' ? msg.textOffset : -1;
+      state.selectionBodyOffset = typeof msg.bodyTextOffset === 'number' ? msg.bodyTextOffset : -1;
+      if (nextText) {
+        latchCurrentSelection();
+        postToFrame({ type: 'BRISKLI_CLEAR_PICKED_BLOCK' });
+      }
+      if (!els.drawer.classList.contains('hidden')) {
+        updateSelectionPreview();
+      } else if (state.selection && msg.rect) {
+        positionSelectionBar(msg.rect);
+      } else {
+        hideSelectionBar();
+      }
+    }
+  });
+
+  async function pollAuxBridgeOnce() {
+    if (isBrowserPortal || !window.sidecar?.ui?.addArtifactComment) return;
+    try {
+      const res = await apiPost('/api/aux-bridge/poll', {
+        clientId: state.auxClientId,
+        conversationId: effectiveConvId(),
+        workspaceRoot: state.workspaceRoot || state.workspaceUri
+      });
+      if (Array.isArray(res.items) && res.items.length > 0) {
+        for (const item of res.items) {
+          deliverArtifactCommentToAuxHost(item);
+        }
+        showToast(`Staged ${res.items.length} item(s) into chat input — review before sending`);
+      }
+    } catch {
+      // ignore transient poll errors during hot reload
+    }
+  }
+
+  async function boot() {
+    if (!isBrowserPortal && window.sidecar?.ui?.onArtifactCommentRemoved) {
+      window.sidecar.ui.onArtifactCommentRemoved((id) => {
+        state.stagedCommentIds.delete(id);
+      });
+    }
+    if (!isBrowserPortal && window.sidecar?.ui?.addArtifactComment) {
+      setTimeout(pollAuxBridgeOnce, 250);
+      setInterval(pollAuxBridgeOnce, 1000);
+    }
+    if (!isBrowserPortal && window.sidecar?.onWorkspaceChange) {
+      window.sidecar.onWorkspaceChange((uris) => {
+        const nextUri = Array.isArray(uris) && uris.length > 0 ? uris[0] : '';
+        if (nextUri && nextUri !== state.workspaceUri && !initParams.get('port')) {
+          state.workspaceUri = nextUri;
+          state.doc = initParams.get('doc') || '';
+          loadDocument(state.doc, '');
+        }
+      });
+    }
+    if (!isBrowserPortal && !state.workspaceUri && window.sidecar?.getWorkspaceUris) {
+      try {
+        const uris = await Promise.race([
+          window.sidecar.getWorkspaceUris(),
+          new Promise((resolve) => setTimeout(() => resolve([]), 350))
+        ]);
+        if (Array.isArray(uris) && uris.length > 0) {
+          state.workspaceUri = uris[0];
+        }
+      } catch {
+        // ignore
+      }
+    }
+    loadDocument(state.doc, state.hash);
+  }
+
+  boot();
+})();

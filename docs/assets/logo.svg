@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="briskli-logo-title briskli-logo-desc">
+  <title id="briskli-logo-title">Briskli 2.0 Logo</title>
+  <desc id="briskli-logo-desc">Obsidian shield with crisp white border, seven-segment rainbow pillbar header stripe, and high-contrast B2 monogram.</desc>
+  <rect x="14" y="14" width="100" height="100" rx="18" fill="rgb(10, 14, 23)" stroke="rgb(248, 250, 252)" stroke-width="4" />
+  <rect x="24" y="24" width="11.4" height="8" rx="1.5" fill="rgb(220, 56, 56)" />
+  <rect x="35.4" y="24" width="11.4" height="8" rx="1.5" fill="rgb(234, 179, 8)" />
+  <rect x="46.8" y="24" width="11.4" height="8" rx="1.5" fill="rgb(34, 197, 94)" />
+  <rect x="58.2" y="24" width="11.4" height="8" rx="1.5" fill="rgb(59, 130, 246)" />
+  <rect x="69.6" y="24" width="11.4" height="8" rx="1.5" fill="rgb(99, 102, 241)" />
+  <rect x="81" y="24" width="11.4" height="8" rx="1.5" fill="rgb(249, 115, 22)" />
+  <rect x="92.4" y="24" width="11.6" height="8" rx="1.5" fill="rgb(168, 85, 247)" />
+  <text x="64" y="88" fill="rgb(248, 250, 252)" font-family="'Fragment Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="44" font-weight="700" text-anchor="middle" letter-spacing="-2">B2</text>
+  <rect x="28" y="98" width="72" height="4" rx="2" fill="rgb(74, 222, 128)" />
+</svg>

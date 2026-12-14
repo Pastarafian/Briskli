@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="description" content="Stage 1 build:hero consultation showcase for Briskli 2.0: pure Rust, HTML, and CSS cryptographic workflow harness, 3-state server fleet manager, native cross-platform Pillbar, and Stage 2 interface contract.">
+  <meta name="doc:id" content="BRK-HERO-001">
+  <meta name="doc:classification" content="PUBLIC // MIT OPEN SOURCE -- ZERO ATTRIBUTION">
+  <meta name="doc:policy-name" content="AI Risk Policy">
+  <meta name="doc:risk-tier" content="TIER 1 -- DESIGN &amp; DOCS">
+  <meta name="doc:version" content="v0.0.1">
+  <meta name="doc:status" content="STAGE 1: build:hero">
+  <meta name="doc:created" content="2026-12-04">
+  <meta name="doc:updated" content="2026-12-07">
+  <title>Briskli 2.0 -- Stage 1 build:hero Consultation Showcase</title>
+  <link rel="stylesheet" href="_assets/tkg.css">
+</head>
+<body data-doc-id="BRK-HERO-001" data-doc-type="specimen" data-doc-status="stage-1-build-hero" data-tlp="amber">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <p class="loopback-only-gate" role="alert">[SECURITY GATE] Serve strictly via 127.0.0.1 HTML+CSS Loopback Server (file:// disabled).</p>
+
+  <header>
+    <div class="tlp-banner" data-tlp="amber" role="note" aria-label="Handling Classification">
+      PUBLIC // MIT OPEN SOURCE -- ZERO ATTRIBUTION -- STAGE 1: build:hero (v0.0.1) -- NOINDEX CONSULTATION SHOWCASE
+    </div>
+
+    <div class="filing-card" role="region" aria-label="Document Filing Header">
+      <div class="filing-card-title">
+        <h1>Briskli 2.0 -- Stage 1 (<code>build:hero</code>) Consultation Showcase</h1>
+        <p class="filing-card-subtitle">Pure HTML+CSS airgapped Stage 1 consultation artifact locking a single compact Floating Pillbar with rainbow-framed Tabbed Drawers (7 solid tab-frame colors: Red, Yellow, Green, Blue, Indigo, Orange, Violet; internal status follows Green -&gt; Yellow -&gt; Red phasing plus high-contrast Green-to-Blue active and Red-to-Yellow error flashes), isolated <code>127.0.0.1</code> servers &amp; refcounted <code>+R</code> locks per tab, live sub-page <code>&lt;title&gt;</code> &amp; <code>[k/N]</code> tracking in both Pillbar hotbar and Drawer sub-row, zero-<code>-k</code> pinned TLS prompts, inline <code>200</code> / <code>ERROR #&lt;http&gt;</code> telemetry with state-aware chip clicks, <code>ETag</code>/<code>304</code> support, idle TTL auto-close, <code>500ms</code> Green-to-Blue active-within-60s flash, and <code>500ms</code> Red-to-Yellow flash across all <code>ERROR #&lt;http&gt;</code> states.</p>
+      </div>
+      <dl class="filing-grid">
+        <div class="filing-row"><dt>Doc-ID</dt><dd><code>BRK-HERO-001</code></dd></div>
+        <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-ok">PUBLIC // MIT OPEN SOURCE</span></dd></div>
+        <div class="filing-row"><dt>Delivery Stage</dt><dd><span class="tag tag-warn">STAGE 1: build:hero (v0.0.1)</span></dd></div>
+        <div class="filing-row"><dt>Next Stage Gate</dt><dd><span class="tag tag-ok">UNLOCKED: STAGE 2 build:dev (v0.1.0) ACTIVE</span></dd></div>
+        <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="_assets/ai_risk_policy.html#tier-1">AI Risk Policy (TIER 1 -- DESIGN &amp; DOCS)</a></dd></div>
+        <div class="filing-row"><dt>Audit Cadence</dt><dd><span class="tag tag-warn">6 MONTHS (2026-12-03 &rarr; 2027-06-03)</span></dd></div>
+        <div class="filing-row"><dt>Scope</dt><dd><code>GENERIC // ZERO SAAS // ZERO PII</code></dd></div>
+        <div class="filing-row"><dt>Network Posture</dt><dd><span class="tag tag-ok">AIRGAPPED // 127.0.0.1 LOOPBACK-ONLY</span></dd></div>
+        <div class="filing-row"><dt>Updated</dt><dd class="date">2026-12-07</dd></div>
+      </dl>
+    </div>
+
+    <nav class="tkg-nav" aria-label="Stage 1 Consultation Navigation">
+      <span class="nav-label">6-Slot Consultation Dashboard</span>
+      <ul>
+        <li><a href="#workbench-showcase">00. UI Showcase</a></li>
+        <li><a href="#slot-1-placeholders">01. Placeholders</a></li>
+        <li><a href="#slot-2-security">02. Privacy &amp; Security</a></li>
+        <li><a href="#slot-3-regulations">03. Regulations</a></li>
+        <li><a href="#slot-4-design">04. Design Choices</a></li>
+        <li><a href="#slot-5-features">05. Features &amp; Contract</a></li>
+        <li><a href="#slot-6-known-issues">06. Known Issues &amp; Gate</a></li>
+        <li><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content">
+    <section id="workbench-showcase">
+      <fieldset>
+        <legend><strong>00 // Stage 1 Visual Wireframe: Single Compact Pillbar with Rainbow-Framed Tabbed Drawers</strong></legend>
+
+        <div class="callout callout-policy">
+          <p><strong>Hard Rule 12 Stage-1 Boundary:</strong> This consultation showcase resides strictly inside <code>dist-hero/hero.html</code> (<code>v0.0.1</code>). Zero downstream application source directories (no <code>src/</code>, no <code>Cargo.toml</code>) exist until explicit operator sign-off authorizes Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>).</p>
+        </div>
+
+        <div class="metric-grid" role="region" aria-label="Stage 1 Posture Scorecard">
+          <div class="metric-card metric-ok">
+            <span class="metric-label">UI Form Factor</span>
+            <span class="metric-value">TABBED PILLBAR</span>
+            <span class="metric-note">1 Bar // 7 Rainbow Tab Groups</span>
+          </div>
+          <div class="metric-card metric-ok">
+            <span class="metric-label">Runtime Stack</span>
+            <span class="metric-value">PURE RUST</span>
+            <span class="metric-note">tao + wry + HTML/CSS // Zero JS</span>
+          </div>
+          <div class="metric-card metric-ok">
+            <span class="metric-label">1-Click Workflow</span>
+            <span class="metric-value">START + COPY</span>
+            <span class="metric-note">Auto-Loads 127.0.0.1 + Prompt</span>
+          </div>
+          <div class="metric-card metric-warn">
+            <span class="metric-label">Universal Target</span>
+            <span class="metric-value">WIN / MAC / LINUX</span>
+            <span class="metric-note">Single ~10 MB APE Installer</span>
+          </div>
+        </div>
+
+        <figure>
+          <svg role="img" aria-labelledby="wb-svg-title wb-svg-desc" viewBox="0 0 760 404" width="760" height="404">
+            <title id="wb-svg-title">Briskli 2.0 Single Compact Pillbar with Rainbow-Framed Tabbed Drawers &amp; 3 Activity Colors</title>
+            <desc id="wb-svg-desc">Single 530x36 Floating Pillbar compacted into numbered, solid-framed Tabbed Drawers using the 7 rainbow frame colors (Red, Yellow, Green, Blue, Indigo, Orange, Violet) for task groups while keeping internal status indicators in Green -&gt; Yellow -&gt; Red phasing plus 500ms Green-to-Blue active and Red-to-Yellow error flashes. Active Tab 1 has a solid Red outer frame matching the open Tabbed Drawer above it, displaying live sub-page title 1: [2/3] Failing Test Harness flashing Green-to-Blue every 500ms alongside Tab 2 (solid Yellow frame, Green 2: 200 3/3), Tab 3 (solid Green frame, flashing Red-to-Yellow 3: ERR #423), and Tab 4 (solid Blue frame, flashing Green-to-Blue 4: [1/4]), plus + Tab, Stop, and x controls. Beneath the Pillbar sits the 7-color solid rainbow tab-frame key (1 Red through 7 Violet).</desc>
+
+            <rect x="0" y="0" width="760" height="404" fill="rgb(255,255,255)" stroke="rgb(76,90,108)" stroke-width="1.5" />
+
+            <!-- Top Toast Notification Above Tabbed Drawer -->
+            <rect x="65" y="10" width="630" height="28" fill="rgb(236,250,244)" stroke="rgb(6,78,59)" stroke-width="1.5" />
+            <text x="380" y="22" fill="rgb(6,78,59)" font-family="Courier New, monospace" font-size="8" font-weight="bold" text-anchor="middle">TAB 1 [RED GROUP] STARTED ISOLATED SERVER (HTTP 200) &amp; COPIED PINNED TLS PROMPT:</text>
+            <text x="380" y="33" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="7.8" text-anchor="middle">"Use the Briskli web server: https://127.0.0.1:49153 (pin: sha256//8f9a...) to understand this workflow..."</text>
+
+            <!-- Pop-Up Tabbed Drawer for TAB 1 (Solid RED Frame matching Tab 1: x=115..645, y=46..304) -->
+            <rect x="115" y="46" width="530" height="258" fill="rgb(10,14,23)" stroke="rgb(255,118,118)" stroke-width="2" />
+
+            <!-- Drawer Header -->
+            <rect x="115" y="46" width="530" height="28" fill="rgb(17,24,39)" stroke="rgb(76,90,108)" stroke-width="1" />
+            <text x="127" y="64" fill="rgb(255,118,118)" font-family="Courier New, monospace" font-size="8.4" font-weight="bold">TAB 1 [RED] // GIT VAULT TREE (.gitmodules + *.html)</text>
+            <rect x="418" y="51" width="142" height="18" fill="rgb(10,14,23)" stroke="rgb(176,192,212)" stroke-width="1" />
+            <text x="426" y="63" fill="rgb(248,250,252)" font-family="Courier New, monospace" font-size="8">Idle TTL: 30m [v]</text>
+            <rect x="568" y="51" width="66" height="18" fill="rgb(254,240,240)" stroke="rgb(127,29,29)" stroke-width="1" />
+            <text x="601" y="63" fill="rgb(127,29,29)" font-family="Courier New, monospace" font-size="8" font-weight="bold" text-anchor="middle">Close All</text>
+
+            <!-- Folder Node + Column Guide Line at x=602 -->
+            <text x="129" y="90" fill="rgb(248,250,252)" font-family="Courier New, monospace" font-size="8.5" font-weight="bold">[-] ./boilerplates/</text>
+            <text x="454" y="90" fill="rgb(203,213,225)" font-family="Courier New, monospace" font-size="7.5">anchor: right -15px (shifts +12px on &gt;)</text>
+            <line x1="602" y1="96" x2="602" y2="236" stroke="rgb(76,90,108)" stroke-width="1" stroke-dasharray="3,3" />
+
+            <!-- Tree Row 1 (Unselected: x=131..617, indicator at x=602 -> GREEN LOADED IDLE [3/3]) -->
+            <rect x="131" y="98" width="486" height="20" fill="rgb(17,24,39)" stroke="rgb(36,46,60)" stroke-width="1" />
+            <text x="141" y="111" fill="rgb(203,213,225)" font-family="Courier New, monospace" font-size="8.5">01_planning_architecture_dag.html</text>
+            <text x="478" y="111" fill="rgb(74,222,128)" font-family="Courier New, monospace" font-size="8">200 [3/3] IDLE</text>
+            <circle cx="602" cy="108" r="4.8" fill="rgb(74,222,128)" stroke="rgb(6,78,59)" stroke-width="1" />
+
+            <!-- Tree Row 2 (Unselected: x=131..617, indicator at x=602 -> STATIC RED OFF) -->
+            <rect x="131" y="121" width="486" height="20" fill="rgb(17,24,39)" stroke="rgb(36,46,60)" stroke-width="1" />
+            <text x="141" y="134" fill="rgb(203,213,225)" font-family="Courier New, monospace" font-size="8.5">02_build_refactor_dag.html</text>
+            <text x="504" y="134" fill="rgb(255,156,156)" font-family="Courier New, monospace" font-size="8">OFF</text>
+            <polygon points="602,126 607,136 597,136" fill="rgb(255,156,156)" stroke="rgb(127,29,29)" stroke-width="1" />
+
+            <!-- Tree Row 3 (ACTIVE SELECTED '> ': extends +12px to x=131..629, indicator at x=614 -> FLASHING GREEN<->BLUE 500ms ACTIVE <=60s) -->
+            <rect x="131" y="144" width="498" height="22" fill="rgb(24,38,62)" stroke="rgb(56,226,248)" stroke-width="1.5" />
+            <text x="141" y="158" fill="rgb(248,250,252)" font-family="Courier New, monospace" font-size="8.5" font-weight="bold">&gt; 03_bugfix_testing_dag.html [PIN]</text>
+            <text x="482" y="158" fill="rgb(74,222,128)" font-family="Courier New, monospace" font-size="8" font-weight="bold">200 [2/3] 12s
+              <animate attributeName="fill" values="rgb(74,222,128);rgb(56,189,248)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </text>
+            <rect x="609" y="150" width="10" height="10" fill="rgb(74,222,128)" stroke="rgb(6,78,59)" stroke-width="1">
+              <animate attributeName="fill" values="rgb(74,222,128);rgb(56,189,248)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+              <animate attributeName="stroke" values="rgb(6,78,59);rgb(16,68,178)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </rect>
+
+            <!-- Callout arrow pointing to the stepped +12px indicator at x=614 -->
+            <line x1="632" y1="155" x2="652" y2="155" stroke="rgb(0,51,102)" stroke-width="1.5" />
+            <rect x="652" y="141" width="98" height="28" fill="rgb(254,246,234)" stroke="rgb(112,46,0)" stroke-width="1" />
+            <text x="701" y="153" fill="rgb(112,46,0)" font-family="Courier New, monospace" font-size="7.5" font-weight="bold" text-anchor="middle">Stepped +12px</text>
+            <text x="701" y="163" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="7" text-anchor="middle">(&gt; shift, -15px R)</text>
+
+            <!-- Row 3 Subsection: Live Most Recently Accessed Sub-Page Tracker -->
+            <rect x="145" y="168" width="472" height="18" fill="rgb(13,22,38)" stroke="rgb(56,226,248)" stroke-width="1" />
+            <text x="153" y="180" fill="rgb(74,222,128)" font-family="Courier New, monospace" font-size="7.8" font-weight="bold">+- Last Accessed [2/3]: "02 // Failing Test Harness" (200 OK, 12s ago)
+              <animate attributeName="fill" values="rgb(74,222,128);rgb(56,189,248)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </text>
+
+            <!-- Tree Row 4 (Unselected: x=131..617, indicator back at x=602 -> FLASHING RED<->YELLOW 500ms ERROR #423 BREACH) -->
+            <rect x="131" y="190" width="486" height="20" fill="rgb(17,24,39)" stroke="rgb(127,29,29)" stroke-width="1">
+              <animate attributeName="stroke" values="rgb(127,29,29);rgb(250,204,21)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </rect>
+            <text x="141" y="203" fill="rgb(203,213,225)" font-family="Courier New, monospace" font-size="8.5">04_security_audit_dag.html</text>
+            <text x="456" y="203" fill="rgb(255,156,156)" font-family="Courier New, monospace" font-size="8" font-weight="bold">ERROR #423 [!]<animate attributeName="fill" values="rgb(255,156,156);rgb(250,204,21)" dur="1s" calcMode="discrete" repeatCount="indefinite" /></text>
+            <polygon points="602,194 608,200 602,206 596,200" fill="rgb(255,156,156)" stroke="rgb(127,29,29)" stroke-width="1">
+              <animate attributeName="fill" values="rgb(255,156,156);rgb(250,204,21)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+              <animate attributeName="stroke" values="rgb(127,29,29);rgb(250,204,21)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </polygon>
+
+            <!-- Tree Row 5 (Unselected: x=131..617, indicator at x=602 -> ALL ERRORS FLASH RED<->YELLOW 500ms: ERROR #403) -->
+            <rect x="131" y="213" width="486" height="20" fill="rgb(17,24,39)" stroke="rgb(127,29,29)" stroke-width="1">
+              <animate attributeName="stroke" values="rgb(127,29,29);rgb(250,204,21)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </rect>
+            <text x="141" y="226" fill="rgb(203,213,225)" font-family="Courier New, monospace" font-size="8.5">05_release_docs_dag.html</text>
+            <text x="496" y="226" fill="rgb(255,156,156)" font-family="Courier New, monospace" font-size="8" font-weight="bold">ERROR #403
+              <animate attributeName="fill" values="rgb(255,156,156);rgb(250,204,21)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </text>
+            <polygon points="602,217 608,223 602,229 596,223" fill="rgb(255,156,156)" stroke="rgb(127,29,29)" stroke-width="1">
+              <animate attributeName="fill" values="rgb(255,156,156);rgb(250,204,21)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+              <animate attributeName="stroke" values="rgb(127,29,29);rgb(250,204,21)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </polygon>
+
+            <!-- Drawer Footer Action Strip (Selected File Controls) -->
+            <rect x="123" y="242" width="514" height="54" fill="rgb(17,24,39)" stroke="rgb(76,90,108)" stroke-width="1" />
+            <text x="131" y="256" fill="rgb(203,213,225)" font-family="Courier New, monospace" font-size="7.8">Tab 1 (Red): BRK-DAG-003 // ETag: "4c91e8" (304) // +R Refcount: 1 // Ring Log: Active</text>
+
+            <rect x="131" y="265" width="128" height="22" fill="rgb(236,250,244)" stroke="rgb(6,78,59)" stroke-width="1.5" />
+            <text x="195" y="279" fill="rgb(6,78,59)" font-family="Courier New, monospace" font-size="8" font-weight="bold" text-anchor="middle">Load &amp; Copy Prompt</text>
+
+            <rect x="265" y="265" width="84" height="22" fill="rgb(254,246,234)" stroke="rgb(112,46,0)" stroke-width="1.5" />
+            <text x="307" y="279" fill="rgb(112,46,0)" font-family="Courier New, monospace" font-size="8" font-weight="bold" text-anchor="middle">Copy Error</text>
+
+            <rect x="355" y="265" width="62" height="22" fill="rgb(254,240,240)" stroke="rgb(127,29,29)" stroke-width="1.5" />
+            <text x="386" y="279" fill="rgb(127,29,29)" font-family="Courier New, monospace" font-size="8" font-weight="bold" text-anchor="middle">Close</text>
+
+            <rect x="423" y="265" width="72" height="22" fill="rgb(10,14,23)" stroke="rgb(56,226,248)" stroke-width="1" />
+            <text x="459" y="279" fill="rgb(56,226,248)" font-family="Courier New, monospace" font-size="8" text-anchor="middle">Pin / Unpin</text>
+
+            <rect x="501" y="265" width="62" height="22" fill="rgb(10,14,23)" stroke="rgb(203,213,225)" stroke-width="1" />
+            <text x="532" y="279" fill="rgb(248,250,252)" font-family="Courier New, monospace" font-size="8" text-anchor="middle">Preview</text>
+
+            <rect x="569" y="265" width="60" height="22" fill="rgb(10,14,23)" stroke="rgb(203,213,225)" stroke-width="1" />
+            <text x="599" y="279" fill="rgb(248,250,252)" font-family="Courier New, monospace" font-size="8" text-anchor="middle">+ Scaffold</text>
+
+            <!-- Single Compact Floating Pillbar (530x36: x=115..645, y=312..348) with Rainbow-Framed Tabs -->
+            <rect x="115" y="312" width="530" height="36" fill="rgb(10,14,23)" stroke="rgb(76,90,108)" stroke-width="2" />
+
+            <!-- Tab 1: Solid RED Frame, Active Internal Green <-> Blue 500ms Flash -->
+            <rect x="122" y="318" width="182" height="24" fill="rgb(24,38,62)" stroke="rgb(255,118,118)" stroke-width="2" />
+            <rect x="129" y="326" width="7.5" height="7.5" fill="rgb(74,222,128)">
+              <animate attributeName="fill" values="rgb(74,222,128);rgb(56,189,248)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </rect>
+            <text x="140" y="333" fill="rgb(74,222,128)" font-family="Courier New, monospace" font-size="7.4" font-weight="bold">1: [2/3] Failing Test Harness
+              <animate attributeName="fill" values="rgb(74,222,128);rgb(56,189,248)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </text>
+
+            <!-- Tab 2: Solid YELLOW Frame, Steady Internal Green Idle Text -->
+            <rect x="309" y="318" width="72" height="24" fill="rgb(10,14,23)" stroke="rgb(250,204,21)" stroke-width="2" />
+            <circle cx="318" cy="330" r="3.6" fill="rgb(74,222,128)" />
+            <text x="325" y="333" fill="rgb(74,222,128)" font-family="Courier New, monospace" font-size="7.4" font-weight="bold">2: 200 3/3</text>
+
+            <!-- Tab 3: Solid GREEN Frame, Internal Red <-> Yellow 500ms Error Text -->
+            <rect x="386" y="318" width="78" height="24" fill="rgb(10,14,23)" stroke="rgb(34,197,94)" stroke-width="2" />
+            <polygon points="395,325 399.5,330 395,335 390.5,330" fill="rgb(255,156,156)">
+              <animate attributeName="fill" values="rgb(255,156,156);rgb(250,204,21)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </polygon>
+            <text x="403" y="333" fill="rgb(255,156,156)" font-family="Courier New, monospace" font-size="7.4" font-weight="bold">3: ERR #423
+              <animate attributeName="fill" values="rgb(255,156,156);rgb(250,204,21)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </text>
+
+            <!-- Tab 4: Solid BLUE Frame, Active Internal Green <-> Blue 500ms Flash -->
+            <rect x="469" y="318" width="68" height="24" fill="rgb(10,14,23)" stroke="rgb(96,165,250)" stroke-width="2" />
+            <rect x="476" y="326" width="7" height="7" fill="rgb(74,222,128)">
+              <animate attributeName="fill" values="rgb(74,222,128);rgb(56,189,248)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </rect>
+            <text x="487" y="333" fill="rgb(74,222,128)" font-family="Courier New, monospace" font-size="7.4" font-weight="bold">4: [1/4]
+              <animate attributeName="fill" values="rgb(74,222,128);rgb(56,189,248)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </text>
+
+            <!-- Pillbar Right-hand Controls: + Tab, Stop, x -->
+            <rect x="543" y="318" width="42" height="24" fill="rgb(24,38,62)" stroke="rgb(203,213,225)" stroke-width="1" />
+            <text x="564" y="333" fill="rgb(248,250,252)" font-family="Courier New, monospace" font-size="7.4" font-weight="bold" text-anchor="middle">+ Tab</text>
+            <rect x="589" y="318" width="30" height="24" fill="rgb(17,24,39)" stroke="rgb(203,213,225)" stroke-width="1" />
+            <text x="604" y="333" fill="rgb(248,250,252)" font-family="Courier New, monospace" font-size="7.2" text-anchor="middle">Stop</text>
+            <rect x="623" y="318" width="16" height="24" fill="rgb(17,24,39)" stroke="rgb(203,213,225)" stroke-width="1" />
+            <text x="631" y="333" fill="rgb(248,250,252)" font-family="Courier New, monospace" font-size="8" font-weight="bold" text-anchor="middle">x</text>
+
+            <!-- 7-Color Solid Rainbow Tab-Frame Palette Reference Strip -->
+            <text x="115" y="370" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="7.5" font-weight="bold">Tab Frames (7):</text>
+
+            <rect x="196" y="358" width="54" height="16" fill="rgb(10,14,23)" stroke="rgb(255,118,118)" stroke-width="2" />
+            <text x="223" y="369" fill="rgb(74,222,128)" font-family="Courier New, monospace" font-size="7.2" font-weight="bold" text-anchor="middle">1 Red</text>
+
+            <rect x="255" y="358" width="66" height="16" fill="rgb(10,14,23)" stroke="rgb(250,204,21)" stroke-width="2" />
+            <text x="288" y="369" fill="rgb(74,222,128)" font-family="Courier New, monospace" font-size="7.2" font-weight="bold" text-anchor="middle">2 Yellow</text>
+
+            <rect x="326" y="358" width="60" height="16" fill="rgb(10,14,23)" stroke="rgb(34,197,94)" stroke-width="2" />
+            <text x="356" y="369" fill="rgb(74,222,128)" font-family="Courier New, monospace" font-size="7.2" font-weight="bold" text-anchor="middle">3 Green</text>
+
+            <rect x="391" y="358" width="54" height="16" fill="rgb(10,14,23)" stroke="rgb(96,165,250)" stroke-width="2" />
+            <text x="418" y="369" fill="rgb(56,189,248)" font-family="Courier New, monospace" font-size="7.2" font-weight="bold" text-anchor="middle">4 Blue</text>
+
+            <rect x="450" y="358" width="64" height="16" fill="rgb(10,14,23)" stroke="rgb(150,154,255)" stroke-width="2" />
+            <text x="482" y="369" fill="rgb(255,156,156)" font-family="Courier New, monospace" font-size="7.2" font-weight="bold" text-anchor="middle">5 Indigo</text>
+
+            <rect x="519" y="358" width="64" height="16" fill="rgb(10,14,23)" stroke="rgb(255,138,43)" stroke-width="2" />
+            <text x="551" y="369" fill="rgb(250,204,21)" font-family="Courier New, monospace" font-size="7.2" font-weight="bold" text-anchor="middle">6 Orange</text>
+
+            <rect x="588" y="358" width="57" height="16" fill="rgb(10,14,23)" stroke="rgb(216,140,255)" stroke-width="2" />
+            <text x="616.5" y="369" fill="rgb(74,222,128)" font-family="Courier New, monospace" font-size="7.2" font-weight="bold" text-anchor="middle">7 Violet</text>
+
+            <text x="380" y="392" fill="rgb(0,51,102)" font-family="Courier New, monospace" font-size="7.6" font-weight="bold" text-anchor="middle">Solid frames group servers (1 Red..7 Violet); status uses G-&gt;Y-&gt;R + G/B active &amp; R/Y error flashes.</text>
+          </svg>
+          <figcaption>Figure 1: Single compact Floating Pillbar (530x36) with rainbow-framed Tabbed Drawers. Seven solid rainbow borders (<code>1 Red</code>..<code>7 Violet</code>) identify independent task server groups, while internal status uses <code>Green -&gt; Yellow -&gt; Red</code> static phasing plus high-contrast <code>500ms</code> <strong>Green-to-Blue</strong> (<code>&lt;=60s</code> active) and <strong>Red-to-Yellow</strong> (all errors) flashes.</figcaption>
+        </figure>
+      </fieldset>
+    </section>
+
+    <section id="slot-1-placeholders">
+      <fieldset>
+        <legend><strong>01 // PLACEHOLDERS &amp; VERIFIED ASSET INVENTORY</strong></legend>
+        <div class="callout callout-info">
+          <p><strong>Anti-Fabrication Gate (<a href="_assets/ai_risk_policy.html#tier-4">AI Risk Policy Tier 4</a>):</strong> Zero fabricated user reviews, star ratings, download counts, or unverified latency claims appear anywhere in this project. External OS release-signing identities required only at Stage 3 (<code>build:prod</code>) are explicitly flagged below with <code>isPlaceholder: true</code>.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>Stage 1 verified assets versus explicit Stage 3 production signing placeholders</caption>
+            <thead>
+              <tr>
+                <th scope="col">Asset / Parameter</th>
+                <th scope="col">Current Stage 1 Value</th>
+                <th scope="col">Placeholder Flag</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Starter Pure-HTML Workflow DAGs</td>
+                <td>5 distilled engineering protocol DAGs (<code>BRK-DAG-001</code> .. <code>BRK-DAG-005</code>) + index hub verified in workspace.</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Canonical Document Stylesheet</td>
+                <td>Isolated <code>_assets/tkg.css</code> (<code>v0.0.5</code>, 100% pure white <code>rgb(255, 255, 255)</code> document-security contrast, high-contrast <code>500ms</code> Green/Blue &amp; Red/Yellow signal lamps + <code>Green -&gt; Yellow -&gt; Red</code> static indicators, <code>7</code> rainbow frames, pure <code>rem</code>, <code>Georgia</code> / <code>Courier New</code>).</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Local Loopback TLS 1.3 Identity</td>
+                <td>Ephemeral per-project hybrid-PQC TLS 1.3 identity (<code>X25519MLKEM768</code> KEX + <code>ML-DSA-65</code> leaf via vetted OpenSSL 3.6+ FFI; classical-only <code>rcgen</code> <code>ES256</code> rejected).</td>
+                <td><code>verified</code></td>
+              </tr>
+              <tr>
+                <td>Production <code>SLH-DSA</code> Release Public Key</td>
+                <td>Generated offline at Stage 3 release cut for APE installer verification (<code>FIPS 205</code> stateless hash signature).</td>
+                <td><code>isPlaceholder: true</code></td>
+              </tr>
+              <tr>
+                <td>Apple Developer ID / Windows Authenticode Certs</td>
+                <td>Optional OS notarization and SmartScreen signing credentials for Stage 3 <code>build:live</code> binary distribution.</td>
+                <td><code>isPlaceholder: true</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="slot-2-security">
+      <fieldset>
+        <legend><strong>02 // PRIVACY, HASH-TRIPWIRE HARNESS &amp; SEC-01..SEC-07 GATE</strong></legend>
+
+        <figure>
+          <svg role="img" aria-labelledby="tripwire-title tripwire-desc" viewBox="0 0 760 196" width="760" height="196">
+            <title id="tripwire-title">Four-Layer Hybrid-PQC TLS 1.3 127.0.0.1, Mandatory +R Lock, and SHA-384 Hash-Tripwire Circuit Breaker</title>
+            <desc id="tripwire-desc">Flow across four stages from left to right: Stage 1 Load DAG computes SHA-384 digests over reachable HTML nodes and tkg.css and enforces mandatory OS Read-Only +R / 0o444 locking on all loaded files while recording prior write state; Stage 2 Hybrid-PQC TLS 1.3 Loopback Host binds strictly to 127.0.0.1 ephemeral port with X25519MLKEM768 KEX, Host-header pin, and ERROR #403 out-of-graph jail (which flashes Red to Yellow every 500ms like all errors); Stage 3 Continuous Verification runs a 500ms +R attribute/inode poller and constant-time SHA-384 re-hash prior to every GET response, flashing the Square indicator Green to Blue every 500ms during activity within 60 seconds before returning to steady Green; Stage 4 Circuit Breaker immediately drops the TCP listener, re-asserts +R where possible, and latches the Diamond indicator flashing Red to Yellow every 500ms (1 Hz) if an agent attempts to unlock or modify the read-only HTML.</desc>
+
+            <rect x="0" y="0" width="760" height="196" fill="rgb(255,255,255)" stroke="rgb(76,90,108)" stroke-width="1.5" />
+
+            <rect x="16" y="24" width="166" height="148" fill="rgb(238,245,253)" stroke="rgb(0,51,102)" stroke-width="2" />
+            <text x="99" y="46" fill="rgb(0,51,102)" font-family="Courier New, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">1. LOAD &amp; SEAL</text>
+            <text x="99" y="68" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">Walk reachable &lt;a href&gt;</text>
+            <text x="99" y="84" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">Compute SHA-384 per</text>
+            <text x="99" y="100" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">.html + tkg.css</text>
+            <text x="99" y="122" fill="rgb(6,78,59)" font-family="Courier New, monospace" font-size="8" font-weight="bold" text-anchor="middle">Lock Root DAG Digest</text>
+            <text x="99" y="140" fill="rgb(6,78,59)" font-family="Courier New, monospace" font-size="8" font-weight="bold" text-anchor="middle">Lock HTML +R / 0o444</text>
+
+            <line x1="182" y1="98" x2="204" y2="98" stroke="rgb(0,0,0)" stroke-width="2" />
+
+            <rect x="204" y="24" width="170" height="148" fill="rgb(236,250,244)" stroke="rgb(6,78,59)" stroke-width="2" />
+            <text x="289" y="46" fill="rgb(6,78,59)" font-family="Courier New, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">2. JAILED TLS HOST</text>
+            <text x="289" y="68" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">https://127.0.0.1:port</text>
+            <text x="289" y="84" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">TLS 1.3 PQC + Host pin</text>
+            <text x="289" y="100" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">script-src 'none' CSP</text>
+            <text x="289" y="122" fill="rgb(6,78,59)" font-family="Courier New, monospace" font-size="8" font-weight="bold" text-anchor="middle">State: GREEN (Idle &gt;60s)</text>
+            <text x="289" y="140" fill="rgb(127,29,29)" font-family="Courier New, monospace" font-size="8" text-anchor="middle">Out-of-DAG =&gt; ERROR #403</text>
+
+            <line x1="374" y1="98" x2="396" y2="98" stroke="rgb(0,0,0)" stroke-width="2" />
+
+            <rect x="396" y="24" width="170" height="148" fill="rgb(236,250,244)" stroke="rgb(6,78,59)" stroke-width="2">
+              <animate attributeName="fill" values="rgb(236,250,244);rgb(238,245,253)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+              <animate attributeName="stroke" values="rgb(6,78,59);rgb(16,68,178)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </rect>
+            <text x="481" y="46" fill="rgb(6,78,59)" font-family="Courier New, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">3. PRE-GET VERIFY
+              <animate attributeName="fill" values="rgb(6,78,59);rgb(16,68,178)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </text>
+            <text x="481" y="68" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">500ms +R &amp; stat check</text>
+            <text x="481" y="84" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">RAM SHA-384 re-verify</text>
+            <text x="481" y="100" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">on every agent GET</text>
+            <text x="481" y="122" fill="rgb(6,78,59)" font-family="Courier New, monospace" font-size="7.6" font-weight="bold" text-anchor="middle">FLASH GREEN/BLUE 500ms
+              <animate attributeName="fill" values="rgb(6,78,59);rgb(16,68,178)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </text>
+            <text x="481" y="140" fill="rgb(36,46,60)" font-family="Courier New, monospace" font-size="8" text-anchor="middle">Square (&lt;=60s) -&gt; Green</text>
+
+            <line x1="566" y1="98" x2="588" y2="98" stroke="rgb(127,29,29)" stroke-width="2.5" />
+
+            <rect x="588" y="24" width="156" height="148" fill="rgb(254,236,236)" stroke="rgb(153,20,20)" stroke-width="2.5">
+              <animate attributeName="fill" values="rgb(254,236,236);rgb(255,230,0)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+              <animate attributeName="stroke" values="rgb(153,20,20);rgb(112,78,0)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </rect>
+            <text x="666" y="46" fill="rgb(127,29,29)" font-family="Courier New, monospace" font-size="9.5" font-weight="bold" text-anchor="middle">4. KILL-SWITCH</text>
+            <text x="666" y="68" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">On +R strip, rename,</text>
+            <text x="666" y="84" fill="rgb(0,0,0)" font-family="Courier New, monospace" font-size="8.5" text-anchor="middle">or hash mismatch:</text>
+            <text x="666" y="104" fill="rgb(127,29,29)" font-family="Courier New, monospace" font-size="8.5" font-weight="bold" text-anchor="middle">DROP TCP LISTENER</text>
+            <text x="666" y="122" fill="rgb(127,29,29)" font-family="Courier New, monospace" font-size="8" font-weight="bold" text-anchor="middle">FLASH RED/YELLOW 500ms
+              <animate attributeName="fill" values="rgb(127,29,29);rgb(0,0,0)" dur="1s" calcMode="discrete" repeatCount="indefinite" />
+            </text>
+            <text x="666" y="140" fill="rgb(36,46,60)" font-family="Courier New, monospace" font-size="8" text-anchor="middle">ERROR #423 // Diamond [!]</text>
+          </svg>
+          <figcaption>Figure 2: Deterministic 4-layer circuit breaker enforcing mandatory OS Read-Only (<code>+R</code> / <code>0o444</code>) locking on load, flashing Green-to-Blue every <code>500ms</code> while active (<code>&lt;= 60s</code>), and flashing Red-to-Yellow every <code>500ms</code> across all <code>ERROR #&lt;http&gt;</code> conditions.</figcaption>
+        </figure>
+
+        <div class="table-wrap">
+          <table>
+            <caption>SEC-01 through SEC-07 security controls verified for Stage 1 build:hero</caption>
+            <thead>
+              <tr>
+                <th scope="col">Control</th>
+                <th scope="col">Briskli 2.0 Enforcement</th>
+                <th scope="col">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>SEC-01</code></td>
+                <td>Zero owner/brand/handle/SaaS attribution across all files; universal <code>Georgia</code> / <code>Courier New</code> untouched in <code>tkg.css</code>.</td>
+                <td><span class="tag tag-ok">VERIFIED</span></td>
+              </tr>
+              <tr>
+                <td><code>SEC-02</code></td>
+                <td>6-month cryptographic &amp; governance review cadence enforced (<code>2026-12-03</code> &rarr; <code>2027-06-03</code>).</td>
+                <td><span class="tag tag-ok">VERIFIED</span></td>
+              </tr>
+              <tr>
+                <td><code>SEC-03</code></td>
+                <td>Stage 1 pure HTML/CSS/robots surface verified on disk AND Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>) offline <code>Cargo.lock</code> gate passed: <code>9</code> direct crates, <code>133</code> unique locked packages, <code>0</code> banned classical crypto crates in <code>cargo tree</code>, and <code>7/7</code> Rust tests + <code>28</code>-event dual-suite PQC ReverseProxy self-test passing.</td>
+                <td><span class="tag tag-ok">PASS // STAGE 2 VERIFIED</span></td>
+              </tr>
+              <tr>
+                <td><code>SEC-04</code></td>
+                <td>Stateless <code>SLH-DSA-SHA2-256s</code> (<code>FIPS 205</code>) locked for Stage 3 APE installer and release manifest signing; stateful <code>LMS</code>/<code>XMSS</code> banned.</td>
+                <td><span class="tag tag-ok">LOCKED</span></td>
+              </tr>
+              <tr>
+                <td><code>SEC-05</code></td>
+                <td>Zero custom lattice math or unauthenticated ciphers; TLS 1.3 via vetted OpenSSL 3.6+ <code>X25519MLKEM768</code> AEAD and constant-time <code>SHA-384</code> checks (<code>sha2</code> + <code>subtle</code> + <code>zeroize</code>).</td>
+                <td><span class="tag tag-ok">LOCKED</span></td>
+              </tr>
+              <tr>
+                <td><code>SEC-06</code></td>
+                <td>Dual-suite PQC physical module separation preserved if optional encrypted vault export is added (<code>Suite 0x01</code> vs. CMVP <code>Suite 0x02</code>).</td>
+                <td><span class="tag tag-ok">LOCKED</span></td>
+              </tr>
+              <tr>
+                <td><code>SEC-07</code></td>
+                <td>OS Read-Only (<code>+R</code> / <code>0o444</code>) policy custody files verified by normalized <code>SHA-384</code> parity in both root and <code>dist-hero/_assets/</code>.</td>
+                <td><span class="tag tag-ok">VERIFIED</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details open>
+          <summary><strong>Pre-Stage-2 Cargo &amp; Transitive Dependency Audit Ledger (Rule 4, Rule 16 &amp; Rule 20)</strong></summary>
+          <div class="table-wrap">
+            <table>
+              <caption>Audited Rust crate decisions prior to Stage 2 Cargo.toml creation (zero Cargo.toml exists in Stage 1 per Rule 12)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Crate / Dependency</th>
+                  <th scope="col">Audit Verdict</th>
+                  <th scope="col">Security &amp; Supply-Chain Finding</th>
+                  <th scope="col">Locked Stage-2 Implementation</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>gix</code> (<code>gitoxide</code>)</td>
+                  <td><span class="tag tag-danger">REJECTED (RULE 20)</span></td>
+                  <td>Uncached ~150-crate transitive tree pulls <code>gix-hash</code> &rarr; <code>sha1</code>, violating the polyglot ban on <code>SHA-1</code> in lockfiles.</td>
+                  <td>Zero-dependency ~60-line <code>std::fs</code> parser for <code>.gitmodules</code>, <code>.gitignore</code>, and <code>.git/refs/tags</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>rcgen</code> + stock <code>rustls</code></td>
+                  <td><span class="tag tag-danger">REJECTED (RULE 16)</span></td>
+                  <td>Uncached; default <code>rcgen</code> emits classical-only <code>ECDSA P-256</code> (<code>ES256</code>) certs and stock <code>rustls</code> lacks hybrid PQ KEX out of the box.</td>
+                  <td>Minimal vetted OpenSSL 3.6+ FFI enforcing TLS 1.3 <code>X25519MLKEM768</code> (<code>Suite 0x01</code>), isolated <code>ML-KEM-1024</code> + <code>ML-DSA-87</code> (<code>Suite 0x02</code>), and <code>SLH-DSA-SHA2-256s</code>.</td>
+                </tr>
+                <tr>
+                  <td><code>notify</code>, <code>open</code>, <code>global-hotkey</code></td>
+                  <td><span class="tag tag-warn">PRUNED (RULE 4)</span></td>
+                  <td>Uncached OS-watcher/launcher crates add avoidable transitive surface area.</td>
+                  <td>Pre-<code>GET</code> constant-time <code>SHA-384</code> re-verify + 500ms <code>std::thread</code> stat poller; parameterized <code>std::process::Command</code>; minimal OS hotkey FFI.</td>
+                </tr>
+                <tr>
+                  <td><code>tao 0.34.5</code>, <code>wry 0.54.2</code>, <code>tray-icon 0.21.3</code>, <code>arboard 3.7.0</code></td>
+                  <td><span class="tag tag-ok">APPROVED (CACHED)</span></td>
+                  <td>Present in local offline crate cache; permissive <code>MIT</code> / <code>Apache-2.0</code> licenses; zero <code>sha1</code>, <code>md-5</code>, <code>rsa</code>, or <code>ecdsa</code> crates.</td>
+                  <td>Lightweight OS WebView + Pillbar/Drawer shell + native system tray + direct clipboard prompt writer.</td>
+                </tr>
+                <tr>
+                  <td><code>serde 1.0</code>, <code>serde_json 1.0</code>, <code>sha2 0.10.9</code>, <code>subtle 2.6.1</code>, <code>zeroize 1.9.1</code></td>
+                  <td><span class="tag tag-ok">APPROVED (CACHED)</span></td>
+                  <td>Present in local offline crate cache; permissive <code>MIT</code> / <code>Apache-2.0</code> / <code>BSD-3-Clause</code>; constant-time digest comparison and RAM secret scrubbing.</td>
+                  <td>Profile JSON schema, <code>SHA-384</code> DAG sealer, <code>ConstantTimeEq</code> tripwire check, and automatic key zeroization.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <details open>
+          <summary><strong>HTTP Loopback Status &amp; <code>ERROR #&lt;http&gt;</code> Diagnostic Ring-Log (<code>briskli.events.jsonl</code>)</strong></summary>
+          <p>Because 1-click Prompt Copy places the ephemeral <code>https://127.0.0.1:&lt;port&gt;</code> URL directly onto the clipboard, raw <code>:port</code> readouts are replaced across the Pillbar and Drawer with live HTTP status / <code>ERROR #&lt;http&gt;</code> codes. <strong>Every</strong> error state (<code>#400</code>..<code>#503</code>) flashes the Diamond indicator discretely between <strong>Red and Yellow every <code>500ms</code></strong>, while recent valid activity (<code>&lt;= 60s</code>) flashes the Square indicator between <strong>Green and Blue every <code>500ms</code></strong> (static status uses <code>Green -&gt; Yellow -&gt; Red</code> phasing). Every non-<code>200</code> event appends a local gitignored record to <code>briskli.events.jsonl</code>; left-clicking a soft <code>4xx</code> chip (or clicking <strong>Copy Error</strong>) copies the diagnostic snippet and clears the soft error back to <code>200</code>, while <code>#423</code> tamper breaches stay latched until reload.</p>
+          <div class="table-wrap">
+            <table>
+              <caption>Inline HTTP status &amp; ERROR #&lt;http&gt; telemetry codes, triggers, and agent diagnostic behavior</caption>
+              <thead>
+                <tr>
+                  <th scope="col">GUI Readout</th>
+                  <th scope="col">HTTP Meaning</th>
+                  <th scope="col">Trigger Condition</th>
+                  <th scope="col">Agent Handoff &amp; Logging</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>200 [k/N] IDLE</code> / <code>200 [k/N] &lt;N&gt;s</code></td>
+                  <td><code>200 OK</code> / <code>304</code></td>
+                  <td>DAG loaded with intact <code>+R</code> / <code>0o444</code> lock and zero errors (steady Green Circle <code>&gt; 60s</code>; <code>500ms</code> Green-to-Blue flashing Square <code>&lt;= 60s</code>).</td>
+                  <td>Default healthy telemetry replacing noisy port numbers.</td>
+                </tr>
+                <tr>
+                  <td><code>ERROR #400</code></td>
+                  <td><code>Bad Request</code></td>
+                  <td>Malformed URI, invalid UTF-8 / NUL byte, plain <code>http://</code> hit on TLS socket, or invalid <code>Host</code> header.</td>
+                  <td>Flashes Red&lt;-&gt;Yellow every <code>500ms</code> (Diamond); left-click copies diagnostic and clears soft error.</td>
+                </tr>
+                <tr>
+                  <td><code>ERROR #403</code></td>
+                  <td><code>Forbidden</code></td>
+                  <td>Out-of-DAG path probe (<code>../</code>, dotfiles, symlinks/junctions, or unlinked workspace files).</td>
+                  <td>Flashes Red&lt;-&gt;Yellow every <code>500ms</code> (Diamond); logs jail escape to <code>briskli.events.jsonl</code> while listener stays up.</td>
+                </tr>
+                <tr>
+                  <td><code>ERROR #404</code></td>
+                  <td><code>Not Found</code></td>
+                  <td>Request for a non-existent relative <code>.html</code> or <code>.css</code> node.</td>
+                  <td>Exposes hallucinated paths or broken relative graph links.</td>
+                </tr>
+                <tr>
+                  <td><code>ERROR #405</code></td>
+                  <td><code>Method Not Allowed</code></td>
+                  <td>Agent sends <code>POST</code>, <code>PUT</code>, <code>PATCH</code>, or <code>DELETE</code> to a read-only DAG host (<code>Allow: GET, HEAD</code>).</td>
+                  <td>Flags agents attempting HTTP mutations against read-only documentation.</td>
+                </tr>
+                <tr>
+                  <td><code>ERROR #414</code> / <code>#431</code></td>
+                  <td><code>URI / Header Too Large</code></td>
+                  <td>Oversized URL (<code>&gt; 2 KB</code>) or header block (<code>&gt; 8 KB</code>).</td>
+                  <td>Rejects prompt-stuffing or runaway request buffers before heap allocation.</td>
+                </tr>
+                <tr>
+                  <td><code>ERROR #423 [!]</code></td>
+                  <td><code>Locked</code> (RFC 4918)</td>
+                  <td><strong>Tamper Breach:</strong> Agent strips <code>+R</code> / <code>0o444</code>, renames inode, or modifies HTML (<code>SHA-384</code> fail).</td>
+                  <td>Drops TCP listener immediately and latches the <code>500ms</code> Red-to-Yellow Diamond flash.</td>
+                </tr>
+                <tr>
+                  <td><code>ERROR #429</code></td>
+                  <td><code>Too Many Requests</code></td>
+                  <td>Runaway agent retry loop exceeding local rate threshold on the loopback socket.</td>
+                  <td>Surfaces tight infinite loops on the Pillbar before excessive token/CPU burn.</td>
+                </tr>
+                <tr>
+                  <td><code>ERROR #500</code> / <code>#503</code></td>
+                  <td><code>Server Error</code> / <code>Unavailable</code></td>
+                  <td><code>#500</code>: local OpenSSL/disk I/O fault; <code>#503</code>: request against halted/unsealed server.</td>
+                  <td>Separates local runtime faults from agent protocol mistakes in logs.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </fieldset>
+    </section>
+
+    <section id="slot-3-regulations">
+      <fieldset>
+        <legend><strong>03 // REGULATIONS, OPEN-SOURCE LICENSING &amp; INDEPENDENT AUDIT GATES</strong></legend>
+        <ul class="checklist">
+          <li>[x] <strong>MIT Open-Source Compliance:</strong> Clean-slate codebase with permissive MIT licensing, zero proprietary dependencies, and third-party crate license audit scheduled at Stage 2/3.</li>
+          <li>[x] <strong>Global Data Privacy Directive (<a href="_assets/ai_risk_policy.html">AI Risk Policy</a>):</strong> Zero telemetry, zero crash-reporting uploads, zero PII collection; user workspace profiles remain gitignored on local storage.</li>
+          <li>[x] <strong>Rule 21 Network Boundary:</strong> All listeners bind strictly to IPv4 loopback literal <code>127.0.0.1</code> with <code>Host</code> header validation; zero LAN or WAN sockets ever open.</li>
+          <li>[x] <strong>Independent Standards &amp; Photosensitivity Alignment:</strong> Designed against <code>NIST FIPS 205</code> (stateless <code>SLH-DSA</code>), <code>OWASP ASVS</code> (path traversal, SSRF/DNS-rebinding, CSRF nonces), <code>ISO/IEC 42001</code> (traceable AI workflow boundaries), and <code>W3C WCAG 2.2 AAA</code> (<code>SC 2.3.2</code>: both the <code>500ms</code> Green-to-Blue activity flash and the <code>500ms</code> Red-to-Yellow error flash run at <code>1 Hz</code>, strictly below the 3 flashes/sec threshold, paired with distinct Square vs. Diamond non-color shapes).</li>
+          <li>[x] <strong>Rule 5 OS Distribution Advisories:</strong> Documented macOS Gatekeeper quarantine and Windows SmartScreen advisories until Stage 3 signing identities (<code>isPlaceholder: true</code>) are supplied.</li>
+        </ul>
+      </fieldset>
+    </section>
+
+    <section id="slot-4-design">
+      <fieldset>
+        <legend><strong>04 // DESIGN CHOICES: 7 RAINBOW TAB FRAMES, 3 ACTIVITY COLORS &amp; OS LIGHT/DARK AAA</strong></legend>
+        <div class="callout callout-info">
+          <p><strong>Minimal Color Discipline (7 Frames + G-&gt;Y-&gt;R / G-&gt;B / R-&gt;Y Lamps) &amp; Pure-White Security Contrast:</strong> Outer tab borders and active Drawer frames use only the <strong>7 solid rainbow colors</strong> (<code>Red</code>, <code>Yellow</code>, <code>Green</code>, <code>Blue</code>, <code>Indigo</code>, <code>Orange</code>, <code>Violet</code>) to separate isolated task tabs, while status indicators follow <code>Green -&gt; Yellow -&gt; Red</code> static phasing plus high-contrast <code>500ms</code> <strong>Green-to-Blue</strong> active and <strong>Red-to-Yellow</strong> error flashes. Base Workbench chrome defaults to deep black (<code>rgb(10, 14, 23)</code>) while <code>_assets/tkg.css</code> (<code>v0.0.5</code>) enforces a strict <strong>100% pure white (<code>rgb(255, 255, 255)</code>)</strong> document background inside <code>.tkg-preview-scope</code> for immediate security contrast plus pure-CSS <code>500ms</code> signal-lamp badges (<code>.ind-idle</code>, <code>.ind-warn</code>, <code>.ind-active</code>, <code>.ind-off</code>, <code>.ind-error</code>).</p>
+        </div>
+        <p><strong>Live Pure-White <code>tkg.css</code> (<code>v0.0.5</code>) Scan-Read Specimen:</strong>
+          <span class="ind-idle">IDLE (&gt;60s // G)</span>
+          <span class="ind-warn">CAUTION (STATIC Y)</span>
+          <span class="ind-off">OFF (STATIC R)</span>
+          <span class="ind-active">ACTIVE (&lt;=60s // 500ms G/B)</span>
+          <span class="ind-error">ERROR #400 (500ms R/Y)</span>
+        </p>
+        <p><strong>Live 7 Rainbow Tab Frames (AAA &gt;= 7.56:1 on Pure White):</strong>
+          <span class="tag frame-1-red">1 Red</span>
+          <span class="tag frame-2-yellow">2 Yellow</span>
+          <span class="tag frame-3-green">3 Green</span>
+          <span class="tag frame-4-blue">4 Blue</span>
+          <span class="tag frame-5-indigo">5 Indigo</span>
+          <span class="tag frame-6-orange">6 Orange</span>
+          <span class="tag frame-7-violet">7 Violet</span>
+        </p>
+        <div class="table-wrap">
+          <table>
+            <caption>Verified 3 activity colors, 7 solid rainbow tab-frame borders, and Workbench base chrome (&gt;= 7.0:1 AAA)</caption>
+            <thead>
+              <tr>
+                <th scope="col">UI Role (Frame vs. Activity)</th>
+                <th scope="col">Background <code>rgb()</code></th>
+                <th scope="col">Stroke / Text <code>rgb()</code></th>
+                <th scope="col" class="num">Contrast Ratio</th>
+                <th scope="col">Usage &amp; Non-Color Cue</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Activity 1: GREEN</strong> (Internal Tab Text &amp; Drawer LED)</td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(74, 222, 128)</code></td>
+                <td class="num"><code>11.34 : 1</code></td>
+                <td>Idle <code>&gt;60s</code> (Circle) &amp; Active 0-500ms (Square)</td>
+              </tr>
+              <tr>
+                <td><strong>Activity BLUE (500ms G/B Phase B)</strong></td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(56, 189, 248)</code></td>
+                <td class="num"><code>9.01 : 1</code></td>
+                <td>Active 500-1000ms Phase B (Square); pure-white lamp <code>rgb(16, 68, 178)</code> (<code>8.43:1</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Status / Error YELLOW (G-&gt;Y-&gt;R &amp; 500ms R/Y)</strong></td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(250, 204, 21)</code></td>
+                <td class="num"><code>12.60 : 1</code></td>
+                <td>Static Caution (G-&gt;Y-&gt;R) &amp; Error 500-1000ms Phase B; pure-white fill <code>rgb(255, 230, 0)</code> (<code>16.57:1</code>)</td>
+              </tr>
+              <tr>
+                <td><strong>Activity 3: RED</strong> (Static OFF &amp; Error Phase A)</td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(255, 156, 156)</code></td>
+                <td class="num"><code>9.87 : 1</code></td>
+                <td>Static <code>OFF</code> (Triangle) &amp; Error 0-500ms (Diamond)</td>
+              </tr>
+              <tr>
+                <td><strong>Tab 1 Frame: Solid RED</strong></td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(255, 118, 118)</code></td>
+                <td class="num"><code>7.45 : 1</code></td>
+                <td>Outer border for Tab 1 + docked Drawer</td>
+              </tr>
+              <tr>
+                <td><strong>Tab 2 Frame: Solid YELLOW</strong></td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(250, 204, 21)</code></td>
+                <td class="num"><code>12.60 : 1</code></td>
+                <td>Outer border for Tab 2 + docked Drawer</td>
+              </tr>
+              <tr>
+                <td><strong>Tab 3 Frame: Solid GREEN</strong></td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(34, 197, 94)</code></td>
+                <td class="num"><code>8.47 : 1</code></td>
+                <td>Outer border for Tab 3 + docked Drawer</td>
+              </tr>
+              <tr>
+                <td><strong>Tab 4 Frame: Solid BLUE</strong></td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(96, 165, 250)</code></td>
+                <td class="num"><code>7.59 : 1</code></td>
+                <td>Outer border for Tab 4 + docked Drawer</td>
+              </tr>
+              <tr>
+                <td><strong>Tab 5 Frame: Solid INDIGO</strong></td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(150, 154, 255)</code></td>
+                <td class="num"><code>7.69 : 1</code></td>
+                <td>Outer border for Tab 5 + docked Drawer</td>
+              </tr>
+              <tr>
+                <td><strong>Tab 6 Frame: Solid ORANGE</strong></td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(255, 138, 43)</code></td>
+                <td class="num"><code>8.20 : 1</code></td>
+                <td>Outer border for Tab 6 + docked Drawer</td>
+              </tr>
+              <tr>
+                <td><strong>Tab 7 Frame: Solid VIOLET</strong></td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td><code>rgb(216, 140, 255)</code></td>
+                <td class="num"><code>8.38 : 1</code></td>
+                <td>Outer border for Tab 7 + docked Drawer</td>
+              </tr>
+              <tr>
+                <td><strong>Light / Dark Base Chrome</strong> (Auto OS Theme)</td>
+                <td><code>rgb(248, 250, 252)</code></td>
+                <td><code>rgb(10, 14, 23)</code></td>
+                <td class="num"><code>18.45 : 1</code></td>
+                <td>Light &amp; Dark invert cleanly (AAA)</td>
+              </tr>
+              <tr>
+                <td>Document Preview (<code>.tkg-preview-scope</code>)</td>
+                <td><code>rgb(255, 255, 255)</code></td>
+                <td><code>rgb(0, 0, 0)</code></td>
+                <td class="num"><code>21.00 : 1</code></td>
+                <td>Untouched <code>tkg.css</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </fieldset>
+    </section>
+
+    <section id="slot-5-features">
+      <fieldset>
+        <legend><strong>05 // FEATURES &amp; STAGE-2 RUST INTERFACE CONTRACT PREVIEW</strong></legend>
+        <p>Design-only Rust interface contract for Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>). Zero Rust source files exist in Stage 1.</p>
+
+        <div class="table-wrap">
+          <table class="code-table">
+            <caption>CONTRACT // STAGE-2 RUST HARNESS &amp; FLEET STATE MACHINE -- Lines 001-006 of 012</caption>
+            <thead>
+              <tr>
+                <th scope="col" class="num">Ln</th>
+                <th scope="col">Op</th>
+                <th scope="col">Stage-2 Rust Type / Trait Signature (Soft-Wrapping)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="num">001</td>
+                <td class="op"><code>ENUM</code></td>
+                <td><samp>pub enum FleetLight { GreenLoadedIdle,<wbr> ActiveGreenBlue500ms { secs_ago: u8, phase_blue: bool },<wbr> YellowCaution, RedOff, ErrorRedYellow500ms { code: u16, fatal: bool, phase_yellow: bool, reason: String } }</samp></td>
+              </tr>
+              <tr>
+                <td class="num">002</td>
+                <td class="op"><code>SEAL</code></td>
+                <td><samp>pub struct GlobalLockTable { pub locks: BTreeMap&lt;PathBuf, RefcountedReadOnly&gt; }  // tracks active_tabs: BTreeSet&lt;TabGroupId&gt; &amp; was_writable</samp></td>
+              </tr>
+              <tr>
+                <td class="num">003</td>
+                <td class="op"><code>HOST</code></td>
+                <td><samp>pub struct LoadedDagServer { pub port: u16, pub tls_pin_sha256: String,<wbr> pub idle_ttl: Option&lt;Duration&gt;, pub read_nodes: BTreeSet&lt;String&gt;,<wbr> pub last_page_title: Option&lt;String&gt;, pub last_diag: Option&lt;HttpDiagEvent&gt; }</samp></td>
+              </tr>
+              <tr>
+                <td class="num">004</td>
+                <td class="op"><code>CALC</code></td>
+                <td><samp>pub fn indicator(&amp;self, now: Instant) -&gt; FleetLight<wbr>  // ErrorRedYellow500ms if diag active; else ActiveGreenBlue500ms (&lt;=60s); else GreenLoadedIdle</samp></td>
+              </tr>
+              <tr>
+                <td class="num">005</td>
+                <td class="op"><code>SERV</code></td>
+                <td><samp>pub fn verify_and_serve_get(&amp;mut self, req: &amp;Request) -&gt; Result&lt;Response, Breach&gt;<wbr>  // serves ETag (304 on match), updates read_nodes + last_page_title</samp></td>
+              </tr>
+              <tr>
+                <td class="num">006</td>
+                <td class="op"><code>KILL</code></td>
+                <td><samp>pub fn trip_circuit_breaker(&amp;mut self, breach: Breach)<wbr>  // drops 127.0.0.1 listener, re-asserts +R, &amp; flashes Red&lt;-&gt;Yellow every 500ms</samp></td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr class="ledger-subtotal">
+                <th scope="row" colspan="2">TRUNCATED</th>
+                <td>Lines 007-012 folded below (Zero-Dep std::fs Git-Vault Scanner, Clipboard Copy &amp; OS WebView Manager)</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <details>
+          <summary>[+] Expand Continuation (Lines 007-012 -- Git-Vault Indexer, Pillbar Clipboard &amp; OS WebView)</summary>
+          <div class="table-wrap">
+            <table class="code-table">
+              <caption>CONTRACT // WORKSPACE VAULT, PILLBAR &amp; OS WEBVIEW -- Continuation (Lines 007-012)</caption>
+              <thead>
+                <tr>
+                  <th scope="col" class="num">Ln</th>
+                  <th scope="col">Op</th>
+                  <th scope="col">Stage-2 Rust Type / Trait Signature (Soft-Wrapping)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="num">007</td>
+                  <td class="op"><code>VAULT</code></td>
+                  <td><samp>pub fn scan_git_vault(profile: &amp;WorkspaceProfile) -&gt; Result&lt;DagIndex&gt;<wbr>  // zero-dep std::fs .gitmodules + *.html parser (zero gix/SHA-1)</samp></td>
+                </tr>
+                <tr>
+                  <td class="num">008</td>
+                  <td class="op"><code>CTRL</code></td>
+                  <td><samp>pub fn left_click_tab(&amp;mut self, tab: TabGroupId, dag_id: &amp;str) -&gt; Result&lt;()&gt;<wbr>  // 200/OFF: start + copy pinned prompt; ERR #&lt;http&gt;: copy diag + clear soft 4xx</samp></td>
+                </tr>
+                <tr>
+                  <td class="num">009</td>
+                  <td class="op"><code>COPY</code></td>
+                  <td><samp>pub fn format_pinned_prompt(port: u16, tls_pin: &amp;str) -&gt; String;<wbr> pub fn format_error_prompt(ev: &amp;HttpDiagEvent) -&gt; String  // zero--k pin + ring log</samp></td>
+                </tr>
+                <tr>
+                  <td class="num">010</td>
+                  <td class="op"><code>TAB</code></td>
+                  <td><samp>pub fn open_tab_group(&amp;mut self) -&gt; Result&lt;TabGroupId&gt;<wbr>  // adds rainbow-framed Tab (1 Red..7 Violet) owning isolated 127.0.0.1:&lt;port&gt; fleet</samp></td>
+                </tr>
+                <tr>
+                  <td class="num">011</td>
+                  <td class="op"><code>WVIEW</code></td>
+                  <td><samp>pub fn build_os_webview(win: &amp;Window, url: &amp;str) -&gt; Result&lt;WebView&gt;<wbr>  // tao + wry (~3-4 MB binary, zero bundled browser)</samp></td>
+                </tr>
+                <tr>
+                  <td class="num">012</td>
+                  <td class="op"><code>APE</code></td>
+                  <td><samp>Stage 3 Packaging: ~10-12 MB offline briskli-setup.com verifies SHA-384 + SLH-DSA<wbr> and extracts Win / Mac / Linux binary</samp></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+
+        <details open>
+          <summary><strong>Rainbow-Framed Tabbed Drawers (<code>+ Tab</code>), Live Sub-Page Tracking &amp; Workflow Upgrades</strong></summary>
+          <p>One compact <code>530x36</code> Pillbar switches between up to seven numbered, rainbow-framed Tabbed Drawers inside a single lightweight OS WebView process (<code>tao</code> + <code>wry</code>) with zero stacked Pillbars and zero background browser bloat.</p>
+          <div class="table-wrap">
+            <table>
+              <caption>Stage-2 runtime architecture for rainbow-framed Tabbed Drawers, sub-page tracking, pinned TLS, and ETag/TTL</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Upgrade Capability</th>
+                  <th scope="col">Runtime Architecture &amp; UX Behavior</th>
+                  <th scope="col">Isolation &amp; Safety Guarantee</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Rainbow-Framed Tabbed Drawers (<code>+ Tab</code>)</strong></td>
+                  <td>One compact Pillbar houses numbered Task Tabs framed in solid rainbow colors (<code>1 Red</code>..<code>7 Violet</code>) matching the open Drawer border; status uses <code>Green -&gt; Yellow -&gt; Red</code> phasing plus <code>Green/Blue</code> active &amp; <code>Red/Yellow</code> error flashes.</td>
+                  <td>Each Tab owns completely separate ephemeral <code>127.0.0.1:&lt;port&gt;</code> sockets and TLS keys; shared <code>+R</code> locks use <code>GlobalLockTable</code> refcounting.</td>
+                </tr>
+                <tr>
+                  <td><strong>Live Sub-Page <code>&lt;title&gt;</code> &amp; <code>[k/N]</code> Coverage</strong></td>
+                  <td>Every <code>200 OK</code> / <code>304</code> hit extracts the node's <code>&lt;title&gt;</code> and updates both the Pillbar hotbar tab (<code>1: [2/3] Failing Test Harness</code>) and an indented <code>+- Last Accessed</code> Drawer sub-row.</td>
+                  <td>Surfaces whether an agent actually walked downstream DAG sub-pages without opening external logs.</td>
+                </tr>
+                <tr>
+                  <td><strong>Zero-<code>-k</code> Pinned TLS Prompt</strong></td>
+                  <td>Left-click embeds the server's ephemeral public-key pin (<code>--pinnedpubkey sha256//...</code> or Read-Only local CA path) directly inside the copied agent prompt.</td>
+                  <td>Eliminates insecure <code>curl -k</code> habits while never writing to the OS root certificate store.</td>
+                </tr>
+                <tr>
+                  <td><strong>State-Aware Error Tab Click</strong></td>
+                  <td>Left-clicking a healthy/<code>OFF</code> tab starts and copies the pinned workflow prompt; left-clicking an <code>ERROR #&lt;http&gt;</code> tab copies the structured diagnostic snippet.</td>
+                  <td>Clears soft <code>4xx</code> badges cleanly after copy while keeping fatal <code>ERROR #423</code> tamper breaches latched until reload.</td>
+                </tr>
+                <tr>
+                  <td><strong><code>ETag</code> + <code>304 Not Modified</code></strong></td>
+                  <td>Emits the sealed <code>SHA-384</code> prefix as <code>ETag</code> and returns <code>304 Not Modified</code> on matching <code>If-None-Match</code> polls.</td>
+                  <td>Saves agent context tokens while refreshing the <code>60s</code> Green-to-Blue active flash, sub-page tracker, and <code>+R</code> / <code>SHA-384</code> check.</td>
+                </tr>
+                <tr>
+                  <td><strong>Idle Auto-Close TTL + Refcounted <code>+R</code></strong></td>
+                  <td>Configurable per-Tab inactivity timer (e.g., <code>30m</code> / <code>60m</code>, selectable in the Drawer header) automatically closes forgotten idle servers cleanly.</td>
+                  <td>Decrements <code>GlobalLockTable</code> refcount and restores user write bits only when <code>refcount: 1 -&gt; 0</code>.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </fieldset>
+    </section>
+
+    <section id="slot-6-known-issues">
+      <fieldset>
+        <legend><strong>06 // KNOWN ISSUES, CROSS-PLATFORM CONSTRAINTS &amp; STAGE 2 SIGN-OFF GATE</strong></legend>
+        <div class="table-wrap">
+          <table>
+            <caption>Cross-platform operational edge cases identified during Stage 0/1 and engineered mitigations</caption>
+            <thead>
+              <tr>
+                <th scope="col">Platform / Area</th>
+                <th scope="col">Constraint</th>
+                <th scope="col">Engineered Mitigation for Stage 2 / 3</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Linux Wayland (GNOME)</td>
+                <td>GNOME Wayland restricts client apps from setting global coordinates or forcing always-on-top windows.</td>
+                <td>Use <code>wlr-layer-shell</code> on Sway/Hyprland/KDE Wayland; fall back cleanly to a compact docked utility window on GNOME Wayland.</td>
+              </tr>
+              <tr>
+                <td>macOS Global Hotkey</td>
+                <td>macOS reserves both <code>Cmd+Space</code> (Spotlight) and <code>Ctrl+Space</code> (Input Source / keyboard language switcher).</td>
+                <td>Default global Pillbar toggle to <code>Ctrl+Space</code> on Windows/Linux and <code>Option+Space</code> on macOS (user-configurable).</td>
+              </tr>
+              <tr>
+                <td>Linux WebKitGTK Dependency</td>
+                <td>Minimal Linux desktop installs may omit <code>libwebkit2gtk-4.1</code> required by the OS WebView.</td>
+                <td>Universal APE installer checks shared library presence on Linux and prints the exact package-manager command if absent (zero 60 MB bundled browser bloat).</td>
+              </tr>
+              <tr>
+                <td>Zero-JS <code>500ms</code> Activity (Green/Blue) &amp; Error (Red/Yellow) Flashes</td>
+                <td>Pure HTML+CSS under <code>script-src 'none'</code> uses zero client-side JS timers for <code>60s</code> activity pulses or <code>ERROR #&lt;http&gt;</code> flashes.</td>
+                <td>Native Rust Pillbar updates both <code>500ms</code> flash phases (<code>Green&lt;-&gt;Blue</code> for <code>&lt;=60s</code> activity, <code>Red&lt;-&gt;Yellow</code> for all errors, and static <code>Green -&gt; Yellow -&gt; Red</code> status); Drawer/Workbench CSS runs pure-CSS <code>@keyframes</code> (<code>1s steps(1, end)</code>) with zero JS.</td>
+              </tr>
+              <tr>
+                <td>Abnormal Exit While DAG Files Are <code>+R</code> Locked</td>
+                <td>Because Briskli sets all loaded DAG HTML files OS Read-Only (<code>+R</code> / <code>0o444</code>) on load, an abrupt process kill bypasses clean-close restoration.</td>
+                <td>Briskli persists a local <code>was_writable</code> journal upon sealing; on next startup it cleanly restores write bits only for user-owned DAG files while never unlocking protected Read-Only policy custody files.</td>
+              </tr>
+              <tr>
+                <td>Shared DAG File <code>+R</code> Lock Contention Across Tabbed Drawers (<code>Tab 1</code> + <code>Tab 2</code>)</td>
+                <td>Closing a DAG on <code>Tab 1</code> (Red group) must not accidentally strip OS <code>+R</code> / <code>0o444</code> protection from an overlapping HTML node still hosted by <code>Tab 2</code> (Yellow group).</td>
+                <td>A process-wide <code>GlobalLockTable</code> reference-counts active locks per canonical file path across all Tabbed Drawer groups and restores user write permissions only when <code>lock_refcount</code> drops from <code>1</code> to <code>0</code>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout callout-policy">
+          <p><strong>Hard Rule 12 Gate Check:</strong> Advancing from Stage 1 (<code>build:hero</code>, <code>v0.0.1</code>) to Stage 2 (<code>build:dev</code>, <code>v0.1.0</code>) — where <code>Cargo.toml</code>, <code>src/</code>, unit/tamper tests, and <code>dist-dev/</code> are built — requires explicit owner authorization below.</p>
+        </div>
+
+        <ul class="checklist">
+          <li>[x] <strong>Stage 1 Isolation Verified:</strong> Self-contained <code>dist-hero/</code> bundle generated (<code>hero.html</code>, <code>robots.txt</code>, <code>_assets/tkg.css</code>, <code>_assets/ai_risk_policy.html</code>, and Read-Only policy custody file) with zero <code>src/</code> directory created.</li>
+          <li>[x] <strong>Generic Zero-PII Naming Verified:</strong> Zero owner handles, zero internal brand prefixes, zero OS paths, and zero blocklist matches across the entire project.</li>
+          <li>[x] <strong>6-Slot Consultation Dashboard Complete:</strong> Placeholders, Privacy/Security, Regulations, Palette/Typography (&gt;= 7.0:1 AAA), Features/Contract, and Known Issues locked for review.</li>
+          <li>[x] <strong>Owner Sign-Off for Stage 2 (<code>build:dev</code>):</strong> Owner approved <code>build:dev</code> (<code>v0.1.0</code>), unlocking <code>src/</code> and <code>dist-dev/</code> while keeping Stage 3 (<code>build:prod</code> <code>v1.0.0</code>) gated.</li>
+        </ul>
+
+        <div class="signoff-card" role="region" aria-label="Stage 1 to Stage 2 Gate Sign-Off">
+          <p class="signoff-header">Stage 1 (build:hero v0.0.1) &rarr; Stage 2 (build:dev v0.1.0) Consultation Gate</p>
+          <p class="signoff-line">/s/ [Owner Approved -- build:dev v0.1.0 Active; Stage 3 build:prod v1.0.0 Gated]</p>
+          <dl class="signoff-meta">
+            <div><dt>Current Stage</dt><dd><code>STAGE 2: build:dev (v0.1.0)</code></dd></div>
+            <div><dt>Next Stage</dt><dd><code>STAGE 3: build:prod (v1.0.0) [GATED]</code></dd></div>
+            <div><dt>Next Cyber Review</dt><dd class="date">2027-06-03</dd></div>
+            <div><dt>Gate State</dt><dd><span class="tag tag-ok">UNLOCKED // STAGE 2 ACTIVE</span></dd></div>
+          </dl>
+        </div>
+      </fieldset>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <dl class="footer-grid">
+      <div class="footer-item"><dt>Handling Notice</dt><dd>PUBLIC OSS STAGE 1 SHOWCASE -- ZERO ATTRIBUTION -- NOINDEX</dd></div>
+      <div class="footer-item"><dt>Stage Posture</dt><dd>STAGE 1: build:hero (v0.0.1)</dd></div>
+      <div class="footer-item"><dt>Next Cyber Audit</dt><dd class="date">2027-06-03</dd></div>
+      <div class="footer-item"><dt>Governance</dt><dd><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
+    </dl>
+  </footer>
+</body>
+</html>

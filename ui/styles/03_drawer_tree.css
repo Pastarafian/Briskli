@@ -1,0 +1,86 @@
+/* Briskli 2.0 -- Atomic Workbench CSS Module 03: Drawer Frame, Toolbar & Stepped Vault Tree */
+.drawer-shell {
+  padding: 10px;
+  background-color: var(--wb-bg);
+}
+
+.drawer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ttl-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--wb-border);
+  background-color: var(--wb-surface);
+  color: var(--wb-text);
+}
+
+.banner-box {
+  margin: 6px 0 8px 0;
+  padding: 6px 10px;
+  background-color: var(--wb-surface);
+  border-left: 3px solid var(--wb-accent);
+  color: var(--wb-text);
+}
+
+.vault-group-hdr {
+  margin: 6px 0 4px 0;
+  font-weight: 700;
+  color: var(--wb-muted);
+}
+
+.tree-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 10px;
+  margin-bottom: 4px;
+  background-color: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+}
+
+.tree-row-selected {
+  margin-left: 12px;
+  border-color: var(--wb-accent);
+  background-color: var(--wb-surface-sel);
+}
+
+.row-indicator {
+  position: relative;
+  right: 15px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.last-subrow {
+  margin: -2px 0 6px 26px;
+  padding: 3px 8px;
+  background-color: var(--wb-surface);
+  border-left: 2px solid var(--act-green);
+  color: var(--wb-muted);
+}
+
+.btn {
+  display: inline-block;
+  padding: 3px 8px;
+  background-color: var(--wb-surface-sel);
+  color: var(--wb-text);
+  border: 1px solid var(--wb-accent);
+  text-decoration: none;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.btn-active {
+  background-color: var(--wb-accent);
+  color: var(--wb-bg);
+}
