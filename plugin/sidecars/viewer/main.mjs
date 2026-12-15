@@ -32,10 +32,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Response, SidecarApp } from 'sidecar_sdk';
 import {
   decodePngDataUrl,
+  deleteBrandingNote,
   listImageRevisions,
+  loadBrandingVault,
   loadVaultState,
   normalizeStatus,
   readCasBlobBuffer,
+  saveBrandBrief,
+  saveBrandingNote,
   saveImageRevision,
   saveVaultState,
   updateVaultItemsStatus
@@ -2623,6 +2627,7 @@ async function handleDispatchReview(data) {
         noteIds: Array.isArray(ids.noteIds) ? ids.noteIds : [],
         quoteIds: Array.isArray(ids.quoteIds) ? ids.quoteIds : [],
         revisionIds: Array.isArray(ids.revisionIds) ? ids.revisionIds : [],
+        brandingNoteIds: Array.isArray(ids.brandingNoteIds) ? ids.brandingNoteIds : [],
         status: 'sent'
       });
     } catch {
@@ -3059,6 +3064,7 @@ function handlePostStudioStatus(data) {
     noteIds: Array.isArray(data.noteIds) ? data.noteIds : [],
     quoteIds: Array.isArray(data.quoteIds) ? data.quoteIds : [],
     revisionIds: Array.isArray(data.revisionIds) ? data.revisionIds : [],
+    brandingNoteIds: Array.isArray(data.brandingNoteIds) ? data.brandingNoteIds : [],
     status: normalizeStatus(data.status || 'open')
   });
   return { ok: true, ...updated };
@@ -3209,16 +3215,23 @@ function handleGetBrandingDiscover(data) {
     }
   }
   const brandAbs = path.resolve(ctx.effectiveRoot, ...brandRelDir.split('/'));
+  const hasGeneratePy = existsSync(join(brandAbs, 'generate.py'));
   let config = defaultBrandSpecForRoot(ctx.effectiveRoot);
-  const specPath = join(brandAbs, 'brand_spec.json');
-  if (existsSync(specPath)) {
+  for (const fname of ['brand_spec.json', 'brand_tokens.json']) {
+    const fp = join(brandAbs, fname);
+    if (!existsSync(fp)) continue;
     try {
-      const parsed = JSON.parse(readFileSync(specPath, 'utf8'));
+      const parsed = JSON.parse(readFileSync(fp, 'utf8'));
       if (parsed && typeof parsed === 'object') {
-        config = { ...config, ...parsed };
+        config = {
+          ...config,
+          ...parsed,
+          brand: { ...config.brand, ...(parsed.brand || {}) },
+          colors: { ...config.colors, ...(parsed.colors || {}) }
+        };
       }
     } catch {
-      // keep default spec
+      // keep fallback spec
     }
   }
   let dossierRel = '';
@@ -3227,12 +3240,15 @@ function handleGetBrandingDiscover(data) {
     dossierRel = `${brandRelDir}/trademark_dossier.html`;
   }
   const assets = existsSync(brandAbs)
-    ? scanWorkspaceImages(brandAbs, 80).map((a) => ({
+    ? scanWorkspaceImages(brandAbs, 120).map((a) => ({
         ...a,
         rel: `${brandRelDir}/${a.rel}`
       }))
     : [];
-  const primarySvgRel = assets.find((a) => a.ext === '.svg');
+  const primarySvgRel =
+    assets.find((a) => a.rel.endsWith('variant_badge_container.svg')) ||
+    assets.find((a) => a.rel.endsWith('variant_standalone_transparent.svg')) ||
+    assets.find((a) => a.ext === '.svg');
   let previewSvg = buildQuickBrandPreviewSvg(config);
   if (primarySvgRel) {
     try {
@@ -3245,50 +3261,67 @@ function handleGetBrandingDiscover(data) {
       // keep fallback preview svg
     }
   }
+  const vaultBranding = loadBrandingVault(ctx.dataDir, ctx.legacyDir, ctx.slug, data.status || 'all');
   return {
     ok: true,
     found,
+    hasGeneratePy,
     brandRelDir,
     dossierRel,
     config,
+    brief: vaultBranding.brief,
+    brandingNotes: vaultBranding.brandingNotes,
+    counts: vaultBranding.counts,
     previewSvg,
     assets
   };
 }
 
-async function handlePostBrandingSlmCommand(data) {
+function handlePostBrandingBrief(data) {
   const ctx = resolveWorkspaceContextOrError(data);
   if (ctx.error) return ctx.error;
-  return callPythonWorker(
-    'slm_command',
-    {
-      command: String(data.command || ''),
-      config: data.config || defaultBrandSpecForRoot(ctx.effectiveRoot),
-      useLocalSlm: Boolean(data.useLocalSlm),
-      endpoint: data.endpoint ? String(data.endpoint) : ''
-    },
-    30000
-  );
+  const saved = saveBrandBrief(ctx.dataDir, ctx.legacyDir, ctx.slug, data);
+  return { ok: true, ...saved };
+}
+
+function handlePostBrandingNote(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  const saved = saveBrandingNote(ctx.dataDir, ctx.legacyDir, ctx.slug, data);
+  return { ok: true, ...saved };
+}
+
+function handlePostBrandingNoteDelete(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  const saved = deleteBrandingNote(ctx.dataDir, ctx.legacyDir, ctx.slug, data.id);
+  return { ok: true, ...saved };
 }
 
 async function handlePostBrandingCompile(data) {
   const ctx = resolveWorkspaceContextOrError(data);
   if (ctx.error) return ctx.error;
-  const relDir = sanitizeRelativeWorkspacePath(data.brandDir || 'branding') || 'branding';
+  const vaultBrief = loadBrandingVault(ctx.dataDir, ctx.legacyDir, ctx.slug).brief;
+  const relDir = sanitizeRelativeWorkspacePath(data.brandDir || vaultBrief?.outDir || 'branding') || 'branding';
   const absOutDir = assertContainedRealPath(
     ctx.effectiveRoot,
     path.resolve(ctx.effectiveRoot, ...relDir.split('/')),
     { allowMissingLeaf: true }
   );
+  const mergedConfig = {
+    ...defaultBrandSpecForRoot(ctx.effectiveRoot),
+    ...vaultBrief,
+    ...(data.config && typeof data.config === 'object' ? data.config : {})
+  };
   return callPythonWorker(
     'branding_compile',
     {
       projectRoot: ctx.effectiveRoot,
       brandDir: relDir,
       outputDir: absOutDir,
-      config: data.config || defaultBrandSpecForRoot(ctx.effectiveRoot)
+      config: mergedConfig
     },
-    60000
+    90000
   );
 }
 
@@ -3398,7 +3431,9 @@ if (app) {
   app.api('/api/studio/censor/auto', (data) => handlePostStudioCensorAuto(data), 'POST');
   app.api('/api/studio/censor/point', (data) => handlePostStudioCensorPoint(data), 'POST');
   app.api('/api/branding/discover', (data) => handleGetBrandingDiscover(data), 'GET');
-  app.api('/api/branding/slm-command', (data) => handlePostBrandingSlmCommand(data), 'POST');
+  app.api('/api/branding/brief', (data) => handlePostBrandingBrief(data), 'POST');
+  app.api('/api/branding/notes', (data) => handlePostBrandingNote(data), 'POST');
+  app.api('/api/branding/notes-delete', (data) => handlePostBrandingNoteDelete(data), 'POST');
   app.api('/api/branding/compile', (data) => handlePostBrandingCompile(data), 'POST');
 }
 
@@ -3472,6 +3507,12 @@ function createPortalHttpHandler() {
         return;
       }
 
+      if (!isAllowedLoopbackOrigin(req.headers.origin, activePortalPort)) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'Forbidden Origin' }));
+        return;
+      }
+
       const url = new URL(req.url || '/', `http://127.0.0.1:${activePortalPort}`);
       const queryObj = {};
       for (const [k, v] of url.searchParams.entries()) {
@@ -3479,11 +3520,6 @@ function createPortalHttpHandler() {
       }
 
       if (req.method === 'POST') {
-        if (!isAllowedLoopbackOrigin(req.headers.origin, activePortalPort)) {
-          res.writeHead(403, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ ok: false, error: 'Forbidden Origin' }));
-          return;
-        }
         const providedToken = req.headers['x-briskli-portal-token'];
         if (!constantTimeStrEqual(providedToken, PORTAL_TOKEN)) {
           res.writeHead(401, { 'Content-Type': 'application/json' });
@@ -3655,8 +3691,16 @@ function createPortalHttpHandler() {
           sendPortalResult(res, await handlePostStudioCensorPoint(merged));
           return;
         }
-        if (url.pathname === '/api/branding/slm-command') {
-          sendPortalResult(res, await handlePostBrandingSlmCommand(merged));
+        if (url.pathname === '/api/branding/brief') {
+          sendPortalResult(res, handlePostBrandingBrief(merged));
+          return;
+        }
+        if (url.pathname === '/api/branding/notes') {
+          sendPortalResult(res, handlePostBrandingNote(merged));
+          return;
+        }
+        if (url.pathname === '/api/branding/notes-delete') {
+          sendPortalResult(res, handlePostBrandingNoteDelete(merged));
           return;
         }
         if (url.pathname === '/api/branding/compile') {

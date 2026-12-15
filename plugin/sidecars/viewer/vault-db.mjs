@@ -108,9 +108,21 @@ function getDb(dbPath) {
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS branding_notes (
+      id TEXT PRIMARY KEY,
+      asset_rel TEXT NOT NULL DEFAULT '',
+      asset_label TEXT NOT NULL DEFAULT '',
+      comment TEXT NOT NULL DEFAULT '',
+      redline_hash TEXT NOT NULL DEFAULT '',
+      redline_path TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'open',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
     CREATE INDEX IF NOT EXISTS idx_notes_status ON notes(status);
     CREATE INDEX IF NOT EXISTS idx_quotes_status ON quotes(status);
     CREATE INDEX IF NOT EXISTS idx_revisions_status ON image_revisions(status);
+    CREATE INDEX IF NOT EXISTS idx_branding_notes_status ON branding_notes(status);
   `);
   dbCache.set(dbPath, db);
   return db;
@@ -254,6 +266,39 @@ function mapRevisionRow(r) {
   };
 }
 
+function mapBrandingNoteRow(r) {
+  return {
+    id: r.id,
+    assetRel: r.asset_rel,
+    assetLabel: r.asset_label,
+    comment: r.comment,
+    redlineHash: r.redline_hash,
+    redlinePath: r.redline_path,
+    status: normalizeStatus(r.status),
+    createdAt: r.created_at,
+    updatedAt: r.updated_at
+  };
+}
+
+function normalizeBrandBrief(raw) {
+  const src = raw && typeof raw === 'object' ? raw : {};
+  return {
+    brandName: String(src.brandName || '').slice(0, 80),
+    tagline: String(src.tagline || '').slice(0, 120),
+    badge: String(src.badge || '').slice(0, 16),
+    direction: String(src.direction || '').slice(0, 4000),
+    backgroundHex: /^#[0-9a-fA-F]{6}$/.test(String(src.backgroundHex || '')) ? String(src.backgroundHex).toUpperCase() : '#0A0D12',
+    primaryHex: /^#[0-9a-fA-F]{6}$/.test(String(src.primaryHex || '')) ? String(src.primaryHex).toUpperCase() : '#E5F2FF',
+    accentHex: /^#[0-9a-fA-F]{6}$/.test(String(src.accentHex || '')) ? String(src.accentHex).toUpperCase() : '#59D99B',
+    secondaryHex: /^#[0-9a-fA-F]{6}$/.test(String(src.secondaryHex || '')) ? String(src.secondaryHex).toUpperCase() : '#FFD166',
+    surfaceHex: /^#[0-9a-fA-F]{6}$/.test(String(src.surfaceHex || '')) ? String(src.surfaceHex).toUpperCase() : '#11161F',
+    outDir: String(src.outDir || 'branding').slice(0, 120),
+    sketchHash: String(src.sketchHash || ''),
+    sketchPath: String(src.sketchPath || ''),
+    updatedAt: String(src.updatedAt || '')
+  };
+}
+
 export function loadVaultState(dataDir, legacyNotesDir, slug) {
   const dirs = vaultDirsForRoot(dataDir, legacyNotesDir, slug);
   const db = getDb(dirs.dbPath);
@@ -268,6 +313,11 @@ export function loadVaultState(dataDir, legacyNotesDir, slug) {
 
   const placeholderValues = getMeta(db, 'placeholderValues', {}) || {};
   const signOff = getMeta(db, 'signOff', null);
+  const brandBrief = normalizeBrandBrief(getMeta(db, 'brandBrief', {}));
+  const brandingNotes = db
+    .prepare('SELECT * FROM branding_notes ORDER BY created_at DESC, rowid DESC')
+    .all()
+    .map(mapBrandingNoteRow);
 
   return {
     dbPath: dirs.dbPath,
@@ -277,10 +327,13 @@ export function loadVaultState(dataDir, legacyNotesDir, slug) {
     placeholderValues,
     signOff,
     imageRevisions,
+    brandBrief,
+    brandingNotes,
     counts: {
       notesOpen: notes.filter((n) => n.status === 'open').length,
       quotesOpen: quotes.filter((q) => q.status === 'open').length,
-      imagesOpen: imageRevisions.filter((r) => r.status === 'open').length
+      imagesOpen: imageRevisions.filter((r) => r.status === 'open').length,
+      brandingOpen: brandingNotes.filter((b) => b.status === 'open').length
     }
   };
 }
@@ -436,7 +489,118 @@ export function listImageRevisions(dataDir, legacyNotesDir, slug, statusFilter =
   return rows.map(mapRevisionRow);
 }
 
-export function updateVaultItemsStatus(dataDir, legacyNotesDir, slug, { noteIds = [], quoteIds = [], revisionIds = [], status = 'sent' }) {
+export function loadBrandingVault(dataDir, legacyNotesDir, slug, statusFilter = 'all') {
+  const dirs = vaultDirsForRoot(dataDir, legacyNotesDir, slug);
+  const db = getDb(dirs.dbPath);
+  const brief = normalizeBrandBrief(getMeta(db, 'brandBrief', {}));
+  const allRows = db.prepare('SELECT * FROM branding_notes ORDER BY created_at DESC, rowid DESC').all().map(mapBrandingNoteRow);
+  const brandingNotes =
+    statusFilter && VALID_STATUSES.has(statusFilter)
+      ? allRows.filter((r) => r.status === statusFilter)
+      : allRows;
+  return {
+    brief,
+    brandingNotes,
+    counts: {
+      open: allRows.filter((r) => r.status === 'open').length,
+      sent: allRows.filter((r) => r.status === 'sent').length,
+      resolved: allRows.filter((r) => r.status === 'resolved').length,
+      total: allRows.length
+    }
+  };
+}
+
+export function saveBrandBrief(dataDir, legacyNotesDir, slug, payload = {}) {
+  const dirs = vaultDirsForRoot(dataDir, legacyNotesDir, slug);
+  const db = getDb(dirs.dbPath);
+  const now = new Date().toISOString();
+  const prev = normalizeBrandBrief(getMeta(db, 'brandBrief', {}));
+  let sketchHash = prev.sketchHash;
+  let sketchPath = prev.sketchPath;
+
+  if (payload.clearSketch) {
+    sketchHash = '';
+    sketchPath = '';
+  } else if (payload.sketchDataUrl) {
+    const sketchBuf = decodePngDataUrl(payload.sketchDataUrl);
+    sketchHash = writeCasBlob(dirs.blobsDir, sketchBuf);
+    sketchPath = join(dirs.exportsDir, 'brand-brief-sketch.png');
+    writeFileSync(sketchPath, sketchBuf);
+  }
+
+  const next = normalizeBrandBrief({
+    ...prev,
+    ...payload,
+    sketchHash,
+    sketchPath,
+    updatedAt: now
+  });
+  setMeta(db, 'brandBrief', next, now);
+  return loadBrandingVault(dataDir, legacyNotesDir, slug);
+}
+
+export function saveBrandingNote(dataDir, legacyNotesDir, slug, payload = {}) {
+  const dirs = vaultDirsForRoot(dataDir, legacyNotesDir, slug);
+  const db = getDb(dirs.dbPath);
+  const now = new Date().toISOString();
+  const comment = String(payload.comment || '').trim().slice(0, 4000);
+  if (!comment && !payload.redlineDataUrl) {
+    throw new Error('Branding revision note requires a comment or redline image');
+  }
+
+  let redlineHash = '';
+  let redlinePath = '';
+  const digestSeed = `${payload.assetRel || ''}:${comment}:${now}`;
+  const noteId =
+    payload.id && /^bn-[a-z0-9-]+$/i.test(String(payload.id))
+      ? String(payload.id)
+      : `bn-${Date.now().toString(36)}-${createHash('sha256').update(digestSeed).digest('hex').slice(0, 6)}`;
+
+  if (payload.redlineDataUrl) {
+    const buf = decodePngDataUrl(payload.redlineDataUrl);
+    redlineHash = writeCasBlob(dirs.blobsDir, buf);
+    redlinePath = join(dirs.exportsDir, `${noteId}_redline.png`);
+    writeFileSync(redlinePath, buf);
+  }
+
+  db.prepare(`
+    INSERT INTO branding_notes(
+      id, asset_rel, asset_label, comment, redline_hash, redline_path, status, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      asset_rel = excluded.asset_rel,
+      asset_label = excluded.asset_label,
+      comment = excluded.comment,
+      redline_hash = CASE WHEN excluded.redline_hash <> '' THEN excluded.redline_hash ELSE branding_notes.redline_hash END,
+      redline_path = CASE WHEN excluded.redline_path <> '' THEN excluded.redline_path ELSE branding_notes.redline_path END,
+      status = excluded.status,
+      updated_at = excluded.updated_at
+  `).run(
+    noteId,
+    String(payload.assetRel || '').slice(0, 260),
+    String(payload.assetLabel || payload.assetRel || 'Suite Overview').slice(0, 160),
+    comment,
+    redlineHash,
+    redlinePath,
+    normalizeStatus(payload.status || 'open'),
+    now,
+    now
+  );
+
+  const note = mapBrandingNoteRow(db.prepare('SELECT * FROM branding_notes WHERE id = ?').get(noteId));
+  return { note, ...loadBrandingVault(dataDir, legacyNotesDir, slug) };
+}
+
+export function deleteBrandingNote(dataDir, legacyNotesDir, slug, id) {
+  const dirs = vaultDirsForRoot(dataDir, legacyNotesDir, slug);
+  const db = getDb(dirs.dbPath);
+  if (id) {
+    db.prepare('DELETE FROM branding_notes WHERE id = ?').run(String(id));
+  }
+  return loadBrandingVault(dataDir, legacyNotesDir, slug);
+}
+
+export function updateVaultItemsStatus(dataDir, legacyNotesDir, slug, { noteIds = [], quoteIds = [], revisionIds = [], brandingNoteIds = [], status = 'sent' }) {
   const cleanStatus = normalizeStatus(status);
   const dirs = vaultDirsForRoot(dataDir, legacyNotesDir, slug);
   const db = getDb(dirs.dbPath);
@@ -455,6 +619,10 @@ export function updateVaultItemsStatus(dataDir, legacyNotesDir, slug, { noteIds 
     const updRev = db.prepare('UPDATE image_revisions SET status = ?, updated_at = ? WHERE id = ?');
     for (const id of Array.isArray(revisionIds) ? revisionIds : []) {
       if (id) updRev.run(cleanStatus, now, String(id));
+    }
+    const updBrandNote = db.prepare('UPDATE branding_notes SET status = ?, updated_at = ? WHERE id = ?');
+    for (const id of Array.isArray(brandingNoteIds) ? brandingNoteIds : []) {
+      if (id) updBrandNote.run(cleanStatus, now, String(id));
     }
     db.exec('COMMIT');
   } catch (err) {

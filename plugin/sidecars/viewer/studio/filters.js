@@ -108,7 +108,22 @@
     ctx.globalCompositeOperation = 'source-over';
   }
 
-  function applyColorAdjust(imgData, { brightness = 0, contrast = 0, hue = 0, saturation = 0, gamma = 1.0, invert = false }) {
+  function preserveUnmasked(origData, nextData, mask) {
+    if (!mask || mask.length !== origData.width * origData.height) return nextData;
+    const s = origData.data;
+    const d = nextData.data;
+    for (let p = 0; p < mask.length; p += 1) {
+      if (mask[p]) continue;
+      const i = p * 4;
+      d[i] = s[i];
+      d[i + 1] = s[i + 1];
+      d[i + 2] = s[i + 2];
+      d[i + 3] = s[i + 3];
+    }
+    return nextData;
+  }
+
+  function applyColorAdjust(imgData, { brightness = 0, contrast = 0, hue = 0, saturation = 0, gamma = 1.0, invert = false }, mask = null) {
     const out = cloneImageData(imgData);
     const d = out.data;
     const cFactor = (259 * (contrast + 255)) / (255 * (259 - contrast));
@@ -119,6 +134,7 @@
 
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
+      if (mask && !mask[i >> 2]) continue;
       let r = clamp8(cFactor * (d[i] + bDelta - 128) + 128);
       let g = clamp8(cFactor * (d[i + 1] + bDelta - 128) + 128);
       let b = clamp8(cFactor * (d[i + 2] + bDelta - 128) + 128);
@@ -265,7 +281,12 @@
     return out;
   }
 
-  function applyFilterPreset(imgData, name) {
+  function applyFilterPreset(imgData, name, mask = null) {
+    const raw = _applyFilterPresetUnmasked(imgData, name);
+    return preserveUnmasked(imgData, raw, mask);
+  }
+
+  function _applyFilterPresetUnmasked(imgData, name) {
     switch (name) {
       case 'grayscale':
       case 'inkwell': {
@@ -529,14 +550,72 @@
     return out;
   }
 
+  function buildMagicMaskOverlay(mask, width, height) {
+    if (!mask || !width || !height || typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    const img = ctx.createImageData(width, height);
+    const d = img.data;
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 0; x < width; x += 1) {
+        const p = y * width + x;
+        if (!mask[p]) continue;
+        const isEdge =
+          x === 0 ||
+          y === 0 ||
+          x === width - 1 ||
+          y === height - 1 ||
+          !mask[p - 1] ||
+          !mask[p + 1] ||
+          !mask[p - width] ||
+          !mask[p + width];
+        const i = p * 4;
+        if (isEdge) {
+          const dash = ((x + y) >> 2) & 1;
+          d[i] = dash ? 103 : 10;
+          d[i + 1] = dash ? 232 : 14;
+          d[i + 2] = dash ? 249 : 22;
+          d[i + 3] = 245;
+        } else {
+          d[i] = 103;
+          d[i + 1] = 232;
+          d[i + 2] = 249;
+          d[i + 3] = 36;
+        }
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    return canvas;
+  }
+
+  function applyMaskFill(layer1Data, mask, fillHex, alpha = 255) {
+    if (!mask) return layer1Data;
+    const out = cloneImageData(layer1Data);
+    const [fr, fg, fb, fa] = hexToRgba(fillHex, alpha);
+    const d = out.data;
+    for (let p = 0; p < mask.length; p += 1) {
+      if (!mask[p]) continue;
+      const idx = p * 4;
+      d[idx] = fr;
+      d[idx + 1] = fg;
+      d[idx + 2] = fb;
+      d[idx + 3] = fa;
+    }
+    return out;
+  }
+
   window.BriskliStudioFilters = {
     drawHistogram,
     applyColorAdjust,
     applyFilterPreset,
     floodSelectMask,
     applyFloodFill,
+    applyMaskFill,
     applyChangeColor,
     applyRegionBrushEffect,
+    buildMagicMaskOverlay,
     hexToRgba
   };
 })();

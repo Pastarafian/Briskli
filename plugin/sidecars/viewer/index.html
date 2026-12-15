@@ -175,13 +175,13 @@
         </div>
         <div class="studio-header-right">
           <input id="studio-upload-file" type="file" accept="image/*" class="hidden">
-          <button id="btn-studio-load-file" type="button" class="btn" title="Load a local image onto Locked Layer 0">Load File</button>
-          <button id="btn-peek-original" type="button" class="btn" title="Hold down (or hold Space) to inspect immutable Layer 0 Original">Peek Original (Space)</button>
-          <button id="btn-studio-undo" type="button" class="btn" title="Undo (Ctrl+Z)">Undo (0)</button>
-          <button id="btn-studio-redo" type="button" class="btn" title="Redo (Ctrl+Y / Ctrl+Shift+Z)">Redo (0)</button>
-          <button id="btn-studio-dup" type="button" class="btn" title="Duplicate Selected Annotation (Ctrl+D)">Dup</button>
-          <button id="btn-studio-copy-img" type="button" class="btn" title="Copy Edited PNG to Clipboard (Ctrl+C)">Copy PNG</button>
-          <button id="btn-studio-grid" type="button" class="btn" title="Toggle 25px Grid">Grid</button>
+          <button id="btn-studio-load-file" type="button" class="btn btn-ico" data-tip="Load local PNG/JPG onto locked Layer 0" title="Load a local image onto Locked Layer 0"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.5h4l1.4 1.5H14v7H2z"/><path d="M8 10V7m0 0L6.5 8.5M8 7l1.5 1.5"/></svg><span>Load</span></button>
+          <button id="btn-peek-original" type="button" class="btn btn-ico" data-tip="Hold mouse or Space to inspect original Layer 0" title="Hold down (or hold Space) to inspect immutable Layer 0 Original"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.5-4.5 6.5-4.5S14.5 8 14.5 8s-2.5 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg><span>Peek</span></button>
+          <button id="btn-studio-undo" type="button" class="btn btn-ico" data-tip="Undo last edit (Ctrl+Z)" title="Undo (Ctrl+Z)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4.5L2.5 7.5l3 3"/><path d="M3 7.5h6.5a4 4 0 0 1 0 8H7"/></svg><span id="studio-undo-label">Undo (0)</span></button>
+          <button id="btn-studio-redo" type="button" class="btn btn-ico" data-tip="Redo undone edit (Ctrl+Y / Ctrl+Shift+Z)" title="Redo (Ctrl+Y / Ctrl+Shift+Z)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 4.5l3 3-3 3"/><path d="M13 7.5H6.5a4 4 0 0 0 0 8H9"/></svg><span id="studio-redo-label">Redo (0)</span></button>
+          <button id="btn-studio-dup" type="button" class="btn btn-ico" data-tip="Duplicate selected shape/text (Ctrl+D)" title="Duplicate Selected Annotation (Ctrl+D)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="8" height="8" rx="1"/><rect x="5.5" y="5.5" width="8" height="8" rx="1"/></svg><span>Dup</span></button>
+          <button id="btn-studio-copy-img" type="button" class="btn btn-ico" data-tip="Copy flattened PNG to clipboard (Ctrl+C)" title="Copy Edited PNG to Clipboard (Ctrl+C)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="8" height="11" rx="1"/><path d="M6 3V2h4v1"/></svg><span>Copy</span></button>
+          <button id="btn-studio-grid" type="button" class="btn btn-ico" data-tip="Toggle 25px alignment grid" title="Toggle 25px Grid"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 5.5h12M2 10.5h12M5.5 2v12M10.5 2v12"/></svg><span>Grid</span></button>
           <select id="studio-zoom" class="send-conv-select" aria-label="Canvas Zoom">
             <option value="fit">Fit</option>
             <option value="0.25">25%</option>
@@ -191,10 +191,10 @@
             <option value="1.5">150%</option>
             <option value="2">200%</option>
           </select>
-          <button id="btn-clear-layer1" type="button" class="btn">Clear Layer 1</button>
-          <button id="btn-delete-selected" type="button" class="btn btn-danger" title="Delete Selected Object (Del / Backspace)">Delete Obj</button>
+          <button id="btn-clear-layer1" type="button" class="btn btn-ico" data-tip="Clear Layer 1 annotations & strokes" title="Clear Layer 1"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h10M4 10.5l5.5-6.5 3.5 3.5-5.5 5.5H4z"/></svg><span>Clear</span></button>
+          <button id="btn-delete-selected" type="button" class="btn btn-danger btn-ico" data-tip="Delete selected shape or Magic Wand mask (Del)" title="Delete Selected Object (Del / Backspace)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6 4.5V3h4v1.5M5 4.5l.6 8.5h4.8l.6-8.5"/></svg><span>Delete</span></button>
           <div class="menu-dropdown-wrap">
-            <button id="btn-studio-shortcuts" type="button" class="btn" aria-expanded="false" aria-controls="studio-shortcuts-popover" title="View Keyboard Shortcuts">Shortcuts (?)</button>
+            <button id="btn-studio-shortcuts" type="button" class="btn btn-ico" aria-expanded="false" aria-controls="studio-shortcuts-popover" data-tip="Keyboard shortcuts & pan controls" title="View Keyboard Shortcuts"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><path d="M6.5 6.2a1.7 1.7 0 1 1 2.7 1.4c-.7.4-1.2.9-1.2 1.7"/><circle cx="8" cy="11.8" r="0.6" fill="currentColor"/></svg><span>Keys</span></button>
             <div id="studio-shortcuts-popover" class="dropdown-menu shortcuts-popover hidden" role="dialog" aria-label="Studio Keyboard Shortcuts">
               <div class="tool-group-label">Editing Shortcuts</div>
               <div class="shortcut-row"><span>Undo / Redo</span><code>Ctrl+Z / Ctrl+Y</code></div>
@@ -225,41 +225,41 @@
           <div>
             <div class="tool-group-label">1. Annotation &amp; Shapes</div>
             <div class="tool-grid">
-              <button type="button" class="tool-btn" data-studio-tool="select" title="Select & Resize (V)">Select <kbd>V</kbd></button>
-              <button type="button" class="tool-btn active" data-studio-tool="arrow" title="Arrow (A, Shift=45deg)">Arrow <kbd>A</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="line" title="Line (L, Shift=45deg)">Line <kbd>L</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="rect" title="Rectangle (R, Shift=Square)">Rect <kbd>R</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="circle" title="Circle/Ellipse (O, Shift=Circle)">Circle <kbd>O</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="polygon" title="Polygon (P, Enter=Close)">Poly <kbd>P</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="brush" title="Smooth Brush (B)">Brush <kbd>B</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="pencil" title="Crisp Pencil (N)">Pencil <kbd>N</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="eraser" title="Layer 1 Eraser (E)">Eraser <kbd>E</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="text" title="Text Callout (T)">Text <kbd>T</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="eyedropper" title="Sample Color (I)">Eyedrop <kbd>I</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="select" data-tip="Select, move, resize & edit properties (V)" title="Select & Resize (V)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l4.5 11.5 1.8-4.2L13.5 7.5z"/></svg><span class="tool-label">Select</span><kbd>V</kbd></button>
+              <button type="button" class="tool-btn active" data-studio-tool="arrow" data-tip="Arrow callout (A · Shift = snap 45 deg)" title="Arrow (A, Shift=45deg)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M7.5 3H13v5.5"/></svg><span class="tool-label">Arrow</span><kbd>A</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="line" data-tip="Straight line (L · Shift = snap 45 deg)" title="Line (L, Shift=45deg)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5l11-11"/></svg><span class="tool-label">Line</span><kbd>L</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="rect" data-tip="Rectangle / Square with Shift (R)" title="Rectangle (R, Shift=Square)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3.5" width="11" height="9" rx="1"/></svg><span class="tool-label">Rect</span><kbd>R</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="circle" data-tip="Ellipse / Circle with Shift (O)" title="Circle/Ellipse (O, Shift=Circle)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/></svg><span class="tool-label">Circle</span><kbd>O</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="polygon" data-tip="Polygon (P · click 1st vertex or Enter to close)" title="Polygon (P, Enter=Close)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,2 14,6.5 11.5,13.5 4.5,13.5 2,6.5"/></svg><span class="tool-label">Poly</span><kbd>P</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="brush" data-tip="Smooth anti-aliased brush (B · [ / ] size)" title="Smooth Brush (B)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 2.5l1 1-6.5 6.5-1.5-1.5z"/><path d="M5.5 9.5C3.5 9.5 2.5 11 2.5 13c2 0 3.5-1 3.5-2.5"/></svg><span class="tool-label">Brush</span><kbd>B</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="pencil" data-tip="Crisp 1.5px pixel pencil (N)" title="Crisp Pencil (N)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-7.5 7.5-3 1 1-3z"/></svg><span class="tool-label">Pencil</span><kbd>N</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="eraser" data-tip="Erase Layer 1 pixels (E · [ / ] size)" title="Layer 1 Eraser (E)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h10M4 10l5-6 4 4-4 5H5z"/></svg><span class="tool-label">Eraser</span><kbd>E</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="text" data-tip="Place text or double-click text to edit (T)" title="Text Callout (T)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M8 3.5v9.5"/></svg><span class="tool-label">Text</span><kbd>T</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="eyedropper" data-tip="Pick pixel color from canvas (I)" title="Sample Color (I)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M11 2.5l2.5 2.5-2 2-2.5-2.5zM9 4.5l-5.5 5.5-.5 3 3-.5L11.5 7"/></svg><span class="tool-label">Drop</span><kbd>I</kbd></button>
             </div>
           </div>
 
           <div>
-            <div class="tool-group-label">4. Fill &amp; Geometry</div>
+            <div class="tool-group-label">2. Fill, Crop &amp; Mask</div>
             <div class="tool-grid">
-              <button type="button" class="tool-btn" data-studio-tool="fill" title="Flood Fill (G)">Fill <kbd>G</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="gradient" title="Linear Gradient">Grad</button>
-              <button type="button" class="tool-btn" data-studio-tool="crop" title="Crop Box (C, Enter=Apply)">Crop <kbd>C</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="magic_wand" title="Magic Wand (W)">Wand <kbd>W</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="fill" data-tip="Flood Fill or fill active Magic Wand mask (G)" title="Flood Fill (G)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 7.5L8.5 3 13 7.5 8.5 12z"/><path d="M13 10.5s1 1.3 1 2a1 1 0 1 1-2 0c0-.7 1-2 1-2z"/></svg><span class="tool-label">Fill</span><kbd>G</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="gradient" data-tip="Drag Linear Gradient from Stroke to Fill color" title="Linear Gradient"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="3" width="11" height="10" rx="1"/><path d="M5.5 3v10M8.5 3v10M11 3v10"/></svg><span class="tool-label">Grad</span></button>
+              <button type="button" class="tool-btn" data-studio-tool="crop" data-tip="Crop with corner handles & WxH readout (C · Enter apply)" title="Crop Box (C, Enter=Apply)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2v9.5H14M2 4.5h9.5V14"/></svg><span class="tool-label">Crop</span><kbd>C</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="magic_wand" data-tip="Select contiguous region mask (W · Del erase, Esc clear)" title="Magic Wand (W)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 13.5l7.5-7.5M10.5 2.5v2M13 5h-2M12.5 2.5l-1 1M7.5 3.5l.8 1"/></svg><span class="tool-label">Wand</span><kbd>W</kbd></button>
             </div>
           </div>
 
           <div>
-            <div class="tool-group-label">5. Retouch &amp; Redact</div>
+            <div class="tool-group-label">3. Retouch &amp; Redact</div>
             <div class="tool-grid">
-              <button type="button" class="tool-btn" data-studio-tool="clone" title="Clone Stamp (S, Alt+Click Source)">Clone <kbd>S</kbd></button>
-              <button type="button" class="tool-btn" data-studio-tool="change_color" title="Swap Clicked Color">Swap</button>
-              <button type="button" class="tool-btn" data-studio-tool="retouch_blur" title="Blur Brush">Blur</button>
-              <button type="button" class="tool-btn" data-studio-tool="retouch_sharpen" title="Sharpen Brush">Sharp</button>
-              <button type="button" class="tool-btn" data-studio-tool="retouch_desat" title="Desaturate Brush">Desat</button>
-              <button type="button" class="tool-btn censor-btn" data-studio-tool="censor" title="Drag Censor Box (X)">Censor <kbd>X</kbd></button>
-              <button type="button" class="tool-btn censor-btn" data-studio-tool="point_censor" title="Point-and-Censor OCR/Contour Snap (K)">Point <kbd>K</kbd></button>
-              <button id="btn-auto-censor" type="button" class="tool-btn censor-btn" title="Detect PII, secrets &amp; faces offline">Auto PII</button>
+              <button type="button" class="tool-btn" data-studio-tool="clone" data-tip="Clone Stamp (S · Click or Alt+Click to set source)" title="Clone Stamp (S, Alt+Click Source)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="5.5" cy="5.5" r="2.5"/><path d="M5.5 1.5v1.5M5.5 8v1.5M1.5 5.5H3M8 5.5h1.5"/><circle cx="11" cy="11" r="2.5"/></svg><span class="tool-label">Clone</span><kbd>S</kbd></button>
+              <button type="button" class="tool-btn" data-studio-tool="change_color" data-tip="Replace clicked color across canvas" title="Swap Clicked Color"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6h9l-2-2M13 10H4l2 2"/></svg><span class="tool-label">Swap</span></button>
+              <button type="button" class="tool-btn" data-studio-tool="retouch_blur" data-tip="Local blur brush on Layer 1" title="Blur Brush"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5S4 7 4 9.8a4 4 0 0 0 8 0C12 7 8 2.5 8 2.5z"/></svg><span class="tool-label">Blur</span></button>
+              <button type="button" class="tool-btn" data-studio-tool="retouch_sharpen" data-tip="Local sharpen brush on Layer 1" title="Sharpen Brush"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><polygon points="8,2.5 13.5,13 2.5,13"/></svg><span class="tool-label">Sharp</span></button>
+              <button type="button" class="tool-btn" data-studio-tool="retouch_desat" data-tip="Local grayscale/desaturate brush" title="Desaturate Brush"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5v11" /></svg><span class="tool-label">Desat</span></button>
+              <button type="button" class="tool-btn censor-btn" data-studio-tool="censor" data-tip="Drag redaction/pixelate box (X)" title="Drag Censor Box (X)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4.5" width="12" height="7" rx="1"/><path d="M4.5 8h7"/></svg><span class="tool-label">Censor</span><kbd>X</kbd></button>
+              <button type="button" class="tool-btn censor-btn" data-studio-tool="point_censor" data-tip="Snap censor box to OCR word or UI control (K)" title="Point-and-Censor OCR/Contour Snap (K)"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/><path d="M8 1.5v3M8 11.5v3M1.5 8h3M11.5 8h3"/></svg><span class="tool-label">Point</span><kbd>K</kbd></button>
+              <button id="btn-auto-censor" type="button" class="tool-btn censor-btn" data-tip="Run offline WinRT OCR + contour redaction scan" title="Detect PII, secrets & faces offline"><svg class="studio-ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l5 2v4c0 3.2-2.2 5.3-5 6-2.8-.7-5-2.8-5-6V4z"/><path d="M6 8l1.4 1.4L10.5 6"/></svg><span class="tool-label">Auto PII</span></button>
             </div>
           </div>
 
@@ -304,12 +304,64 @@
             <div class="action-cluster">
               <span class="layer-chip locked">Layer 0: Original (Locked)</span>
               <span class="layer-chip editable">Layer 1: Editable Raster + Vectors</span>
-              <span class="dropdown-hint">Drag handles to resize &middot; Hold Shift to constrain</span>
+              <span id="studio-brand-redline-pill" class="layer-chip editable hidden"></span>
+              <span class="dropdown-hint">Middle-drag to pan &middot; Hold Shift to constrain</span>
             </div>
             <div id="studio-text-prompt-wrap" class="action-cluster hidden">
               <input id="studio-text-prompt-input" type="text" class="ph-input" style="width:180px;margin-top:0" placeholder="Enter annotation text...">
               <button id="btn-text-prompt-ok" type="button" class="btn btn-primary btn-sm">Place Text</button>
               <button id="btn-text-prompt-cancel" type="button" class="btn btn-sm">Cancel</button>
+            </div>
+          </div>
+
+          <div id="studio-context-bar" class="studio-context-bar" role="toolbar" aria-label="Active Tool Options">
+            <div class="ctx-group" data-ctx-group="always">
+              <span id="ctx-active-tool-badge" class="ctx-pill">Arrow (A)</span>
+              <label class="ctx-inline" title="Stroke / Primary Color"><span>Stroke</span><input id="ctx-color-primary" type="color" value="#ff3b3b"></label>
+              <label class="ctx-inline" title="Fill Color"><span>Fill</span><input id="ctx-fill-toggle" type="checkbox"><input id="ctx-color-fill" type="color" value="#22c55e"></label>
+              <label class="ctx-inline"><span>Size</span><input id="ctx-stroke-size" type="range" min="1" max="48" value="4"><b id="ctx-stroke-size-val">4px</b></label>
+              <label class="ctx-inline"><span>Opacity</span><input id="ctx-opacity" type="range" min="10" max="100" value="100"><b id="ctx-opacity-val">100%</b></label>
+            </div>
+            <div class="ctx-group hidden" data-ctx-group="select">
+              <span id="ctx-selected-badge" class="ctx-pill">No object selected</span>
+              <button id="btn-ctx-edit-text" type="button" class="btn btn-sm hidden">Edit Text</button>
+              <button id="btn-ctx-dup" type="button" class="btn btn-sm">Dup</button>
+              <button id="btn-ctx-del" type="button" class="btn btn-danger btn-sm">Delete</button>
+            </div>
+            <div class="ctx-group hidden" data-ctx-group="crop">
+              <span id="ctx-crop-dim" class="ctx-pill">Drag box on canvas</span>
+              <button id="btn-ctx-crop-apply" type="button" class="btn btn-primary btn-sm">Apply Crop (Enter)</button>
+              <button id="btn-ctx-crop-cancel" type="button" class="btn btn-sm">Cancel (Esc)</button>
+            </div>
+            <div class="ctx-group hidden" data-ctx-group="magic_wand">
+              <span id="ctx-wand-bounds" class="ctx-pill">Click canvas region</span>
+              <label class="ctx-inline"><span>Tol</span><input id="ctx-tolerance" type="range" min="2" max="120" value="24"><b id="ctx-tolerance-val">24</b></label>
+              <button id="btn-ctx-wand-fill" type="button" class="btn btn-sm">Fill Mask</button>
+              <button id="btn-ctx-wand-erase" type="button" class="btn btn-danger btn-sm">Erase Mask</button>
+              <button id="btn-ctx-wand-clear" type="button" class="btn btn-sm">Clear (Esc)</button>
+            </div>
+            <div class="ctx-group hidden" data-ctx-group="clone">
+              <span id="ctx-clone-source" class="ctx-pill">Click or Alt+Click to set source</span>
+              <button id="btn-ctx-clone-reset" type="button" class="btn btn-sm">Reset Source</button>
+            </div>
+            <div class="ctx-group hidden" data-ctx-group="polygon">
+              <span id="ctx-poly-count" class="ctx-pill">0 pts</span>
+              <button id="btn-ctx-poly-close" type="button" class="btn btn-primary btn-sm">Close Shape (Enter)</button>
+              <button id="btn-ctx-poly-cancel" type="button" class="btn btn-sm">Cancel (Esc)</button>
+            </div>
+            <div class="ctx-group hidden" data-ctx-group="censor">
+              <label class="ctx-inline">
+                <span>Mode</span>
+                <select id="ctx-censor-mode" class="send-conv-select">
+                  <option value="solid">Solid Black</option>
+                  <option value="pixelate">Pixelate</option>
+                </select>
+              </label>
+              <button id="btn-ctx-auto-censor" type="button" class="btn btn-sm censor-btn">Auto-Detect PII</button>
+            </div>
+            <div class="ctx-group hidden" data-ctx-group="text">
+              <label class="ctx-inline"><span>Font</span><input id="ctx-font-size" type="range" min="10" max="64" value="18"><b id="ctx-font-size-val">18px</b></label>
+              <span class="dropdown-hint">Click to place &middot; Double-click text to edit</span>
             </div>
           </div>
 
@@ -324,6 +376,7 @@
             <div class="studio-comment-row">
               <textarea id="studio-comment-input" rows="2" class="studio-comment-input" placeholder="Comment below Layer 0 (attached with compact 2-image Original + Edited bundle)..."></textarea>
               <div class="composer-actions">
+                <button id="btn-attach-brand-redline" type="button" class="btn btn-primary hidden" title="Attach annotated PNG + comment to Brand Revisions queue">Save to Brand Revisions</button>
                 <button id="btn-save-revision" type="button" class="btn">Save Revision (Ctrl+S)</button>
                 <button id="btn-send-image-agent" type="button" class="btn btn-primary" title="Save Original + Edited PNG bundle &amp; review before sending">Save &amp; Send Diff...</button>
                 <button id="btn-export-project-img" type="button" class="btn" title="Explicitly write edited PNG into relative project ./exports/images/">Commit to Project</button>
@@ -416,89 +469,110 @@
       </div>
 
       <div id="studio-branding-pane" class="branding-view hidden">
-        <aside class="branding-sidebar" aria-label="AgentMagick Visual Controls">
+        <aside class="branding-sidebar" aria-label="Brand Brief and AAA Token Composer">
           <div class="insp-card">
             <div class="note-head">
-              <h4>1. Brand Identity</h4>
-              <span id="brand-discovered-dir" class="dropdown-hint">Scanning...</span>
+              <h4>1. Brand Brief &amp; Direction</h4>
+              <button id="btn-brand-save-brief" type="button" class="btn btn-sm">Save Brief</button>
             </div>
-            <label class="field-label" for="brand-name-input">Brand Name</label>
-            <input id="brand-name-input" type="text" class="ph-input" value="Briskli">
-            <label class="field-label" for="brand-tagline-input">Tagline / Subtitle</label>
-            <input id="brand-tagline-input" type="text" class="ph-input" value="VECTOR-TO-RASTER ASSET ENGINE">
-            <label class="field-label" for="brand-badge-input">Status Badge Pill</label>
-            <input id="brand-badge-input" type="text" class="ph-input" value="PRODUCTION SUITE">
-          </div>
-
-          <div class="insp-card">
-            <h4>2. Mark Template Gallery</h4>
-            <div id="brand-template-grid" class="brand-template-grid" role="group" aria-label="Parametric SVG Mark Templates"></div>
-            <div id="brand-custom-svg-box" class="brand-custom-box hidden">
-              <div class="action-cluster">
-                <input id="brand-upload-svg-file" type="file" accept=".svg,image/svg+xml" class="hidden">
-                <button id="btn-brand-upload-svg" type="button" class="btn btn-sm">Upload .svg File</button>
-              </div>
-              <textarea id="brand-custom-svg-input" rows="3" class="studio-comment-input" placeholder="Paste custom <svg>...</svg> markup here..."></textarea>
-            </div>
+            <label class="field-label" for="brand-name-input">Brand / Product Name</label>
+            <input id="brand-name-input" type="text" class="ph-input" placeholder="e.g. Briskli">
+            <label class="field-label" for="brand-tagline-input">Tagline / Positioning</label>
+            <input id="brand-tagline-input" type="text" class="ph-input" placeholder="e.g. VECTOR-TO-RASTER WORKBENCH">
+            <label class="field-label" for="brand-badge-input">Header Badge Pill</label>
+            <input id="brand-badge-input" type="text" class="ph-input" placeholder="PRODUCTION SUITE">
+            <label class="field-label" for="brand-direction-input">Visual Motif &amp; AgentMagick Brief</label>
+            <textarea id="brand-direction-input" rows="4" class="studio-comment-input" placeholder="Describe silhouette, geometry, typography rules, negative space, or constraints for the main chat model to author ./branding/generate.py..."></textarea>
           </div>
 
           <div class="insp-card">
             <div class="note-head">
-              <h4>3. Palette &amp; AAA Contrast</h4>
+              <h4>2. AAA Palette &amp; Contrast Gate</h4>
               <span id="brand-aaa-pill" class="item-status-tag open">AAA 7:1+</span>
             </div>
-            <div id="brand-palette-presets" class="brand-palette-grid" role="group" aria-label="Color Palette Presets"></div>
-            <label class="tool-options-row"><span>Primary Gradient</span><input id="brand-primary-color" type="color" value="#6366f1"></label>
-            <label class="tool-options-row"><span>Accent Highlight</span><input id="brand-accent-color" type="color" value="#06b6d4"></label>
-            <label class="tool-options-row"><span>Obsidian Canvas</span><input id="brand-canvas-color" type="color" value="#090d16"></label>
-            <label class="tool-options-row"><span>Corner Radius <b id="brand-radius-val">140</b></span><input id="brand-radius-input" type="range" min="0" max="180" value="140"></label>
-            <label class="tool-options-row"><span>Ambient Glow</span><input id="brand-glow-toggle" type="checkbox" checked></label>
+            <div id="brand-palette-presets" class="brand-palette-grid" role="group" aria-label="AAA Palette Presets"></div>
+            <label class="tool-options-row"><span>Background</span><input id="brand-canvas-color" type="color" value="#0a0d12"></label>
+            <label class="tool-options-row"><span>Primary Ink</span><input id="brand-primary-color" type="color" value="#e5f2ff"></label>
+            <label class="tool-options-row"><span>Accent Glow</span><input id="brand-accent-color" type="color" value="#59d99b"></label>
+            <label class="tool-options-row"><span>Secondary Highlight</span><input id="brand-secondary-color" type="color" value="#ffd166"></label>
+            <label class="tool-options-row"><span>Surface Card</span><input id="brand-surface-color" type="color" value="#11161f"></label>
+            <div id="brand-contrast-list" class="brand-contrast-list"></div>
           </div>
 
           <div class="insp-card">
-            <h4>4. Quick Prompt / Local CLI (127.0.0.1)</h4>
+            <div class="note-head">
+              <h4>3. MiniPaint Sketch Reference</h4>
+              <button id="btn-brand-clear-sketch" type="button" class="btn btn-sm">Clear</button>
+            </div>
             <div class="action-cluster">
-              <button type="button" class="status-pill-btn" data-brand-chip="cyber emerald hex">Cyber Hex</button>
-              <button type="button" class="status-pill-btn" data-brand-chip="minimal silver ring">Minimal Ring</button>
-              <button type="button" class="status-pill-btn" data-brand-chip="indigo prism">Indigo Prism</button>
+              <button id="btn-brand-sketch-new" type="button" class="btn btn-sm" title="Draw a rough brand sketch in MiniPaint">Sketch Concept in MiniPaint</button>
+              <button id="btn-brand-attach-canvas" type="button" class="btn btn-sm" title="Attach current Layer 0+Layer 1 canvas to this brand brief">Attach Studio Canvas</button>
             </div>
-            <div class="studio-comment-row">
-              <input id="brand-slm-input" type="text" class="ph-input" style="flex:1 1 auto;margin-top:0" placeholder="e.g. cyber emerald hex or brand &quot;Nova&quot;">
-              <button id="btn-brand-slm-run" type="button" class="btn btn-primary btn-sm">Run</button>
+            <div id="brand-sketch-preview" class="brand-sketch-preview">
+              <div class="notes-empty">No reference sketch attached yet.</div>
             </div>
-            <pre id="brand-slm-log" class="slm-terminal-log">AgentMagick Live Designer ready (100% offline MIT engine).</pre>
+          </div>
+
+          <div class="insp-card">
+            <h4>4. Compose &amp; Compile</h4>
+            <div class="brand-actions-stack">
+              <button id="btn-brand-send-prompt" type="button" class="btn btn-primary">Send Brand Prompt...</button>
+              <button id="btn-brand-compile" type="button" class="btn" title="Run ImageMagick / ./branding/generate.py locally">Re-Compile Rasters (ImageMagick)</button>
+              <div class="action-cluster">
+                <button id="btn-brand-open-dossier" type="button" class="btn btn-sm" disabled>Open Dossier HTML</button>
+                <button id="btn-brand-free-vram" type="button" class="btn btn-danger btn-sm" title="Stop Python AI/Magick worker to release RAM/VRAM">Free VRAM</button>
+              </div>
+            </div>
           </div>
         </aside>
 
         <div class="branding-workspace">
           <div class="branding-action-bar">
-            <div class="studio-subtabs" role="tablist" aria-label="Branding Preview Modes">
-              <button type="button" class="tab-pill active" data-brand-stage="board">All Variants</button>
-              <button type="button" class="tab-pill" data-brand-stage="lockups">Lockups</button>
-              <button type="button" class="tab-pill" data-brand-stage="favicons">Favicons &amp; PWA</button>
-              <button type="button" class="tab-pill" data-brand-stage="spec">[M1-M8] Spec</button>
+            <div class="action-cluster">
+              <span id="brand-discovered-dir" class="meta-pill">./branding/</span>
+              <span id="brand-generator-pill" class="item-status-tag open">Ready</span>
             </div>
             <div class="action-cluster">
-              <button id="btn-brand-to-paint" type="button" class="btn" title="Rasterize current brand mark onto Layer 0 of Image Studio">Send to MiniPaint</button>
-              <button id="btn-brand-download-svg" type="button" class="btn" title="Download active vector mark as .svg">Download SVG</button>
-              <button id="btn-brand-compile" type="button" class="btn btn-primary">Compile 39-Asset Suite</button>
-              <button id="btn-brand-open-dossier" type="button" class="btn" disabled>Open Dossier HTML</button>
-              <button id="btn-brand-free-vram" type="button" class="btn btn-danger" title="Stop Python AI/Magick worker to release RAM/VRAM">Free VRAM</button>
+              <button id="btn-brand-refresh" type="button" class="btn btn-sm">Refresh Suite</button>
+              <button id="btn-brand-send-open" type="button" class="btn btn-primary btn-sm">Send Open Revisions (0)...</button>
             </div>
+          </div>
+
+          <div class="insp-card">
+            <div class="note-head">
+              <h4>Branding Revision Queue (<span id="brand-note-count">0</span>)</h4>
+              <div class="action-cluster" role="group" aria-label="Filter branding revisions">
+                <button type="button" class="status-pill-btn active" data-brand-note-filter="open">Open</button>
+                <button type="button" class="status-pill-btn" data-brand-note-filter="sent">Sent</button>
+                <button type="button" class="status-pill-btn" data-brand-note-filter="all">All</button>
+              </div>
+            </div>
+            <div class="brand-note-composer">
+              <div class="note-head">
+                <span class="dropdown-hint">Target: <strong id="brand-note-target-label">Suite Overview</strong></span>
+                <button id="btn-brand-cancel-target" type="button" class="btn btn-sm hidden">Reset Target</button>
+              </div>
+              <div class="studio-comment-row">
+                <textarea id="brand-general-note-input" rows="2" class="studio-comment-input" placeholder="Add revision comment for the selected asset or overall suite..."></textarea>
+                <button id="btn-brand-add-note" type="button" class="btn btn-primary">+ Add Comment</button>
+              </div>
+            </div>
+            <div id="brand-notes-list" class="notes-list"></div>
           </div>
 
           <div id="brand-svg-preview" class="branding-stage-card"></div>
 
           <div class="insp-card">
             <div class="note-head">
-              <h4>Compiled Production Matrix (<span id="brand-asset-count">0</span> Files)</h4>
+              <h4>Live Deliverables Gallery (<span id="brand-asset-count">0</span> Files)</h4>
               <div class="action-cluster" role="group" aria-label="Filter compiled brand assets">
                 <button type="button" class="status-pill-btn active" data-brand-cat="all">All</button>
                 <button type="button" class="status-pill-btn" data-brand-cat="master">Masters</button>
                 <button type="button" class="status-pill-btn" data-brand-cat="lockup">Lockups</button>
-                <button type="button" class="status-pill-btn" data-brand-cat="favicon">Favicons</button>
                 <button type="button" class="status-pill-btn" data-brand-cat="nav">Nav UI</button>
+                <button type="button" class="status-pill-btn" data-brand-cat="favicon">Favicons</button>
                 <button type="button" class="status-pill-btn" data-brand-cat="monochrome">Mono</button>
+                <button type="button" class="status-pill-btn" data-brand-cat="spec">Spec</button>
               </div>
             </div>
             <div id="brand-assets-grid" class="branding-preview-grid"></div>

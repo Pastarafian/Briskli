@@ -44,7 +44,14 @@
       this.tolerance = 24;
       this.censorMode = 'solid'; // 'solid' | 'pixelate'
       this.cloneSource = null; // { x, y }
+      this.cloneStrokeOffset = { dx: 0, dy: 0 };
       this.polygonDraft = []; // [{ x, y }]
+      this.hoverPoint = null;
+      this.magicMask = null;
+      this.magicOverlayCanvas = null;
+      this.activeMarquee = null;
+      this.activeCropHandle = null;
+      this.cropDragStart = null;
       this.previewCanvas = null;
 
       this.undoStack = [];
@@ -78,6 +85,8 @@
       this.selectedObjectId = '';
       this.activeMarquee = null;
       this.magicMask = null;
+      this.magicOverlayCanvas = null;
+      this.polygonDraft = [];
       this.undoStack = [];
       this.redoStack = [];
       this.render();
@@ -105,6 +114,8 @@
           this.selectedObjectId = '';
           this.activeMarquee = null;
           this.magicMask = null;
+          this.magicOverlayCanvas = null;
+          this.polygonDraft = [];
           this.undoStack = [];
           this.redoStack = [];
           this.render();
@@ -159,6 +170,8 @@
       this.layer1Ctx.putImageData(snap.l1, 0, 0);
       this.objects = JSON.parse(JSON.stringify(snap.objects || []));
       this.selectedObjectId = snap.selectedObjectId || '';
+      this.magicMask = null;
+      this.magicOverlayCanvas = null;
       this.render();
       this.onStateChange('history');
     }
@@ -220,7 +233,7 @@
         return;
       }
       const base = this.ensureLayer1OpaqueBaseFromLayer0();
-      const graded = F.applyColorAdjust(base, params);
+      const graded = F.applyColorAdjust(base, params, this.magicMask?.mask || null);
       if (!this.previewCanvas) {
         this.previewCanvas = document.createElement('canvas');
       }
@@ -272,7 +285,7 @@
       this.previewCanvas = null;
       this.pushUndo();
       const base = this.ensureLayer1OpaqueBaseFromLayer0();
-      const next = F.applyColorAdjust(base, params);
+      const next = F.applyColorAdjust(base, params, this.magicMask?.mask || null);
       this.layer1Ctx.putImageData(next, 0, 0);
       this.render();
       this.onStateChange('filter');
@@ -282,10 +295,80 @@
       this.previewCanvas = null;
       this.pushUndo();
       const base = this.ensureLayer1OpaqueBaseFromLayer0();
-      const next = F.applyFilterPreset(base, filterName);
+      const next = F.applyFilterPreset(base, filterName, this.magicMask?.mask || null);
       this.layer1Ctx.putImageData(next, 0, 0);
       this.render();
       this.onStateChange('filter');
+    }
+
+    getSelectedObject() {
+      if (!this.selectedObjectId) return null;
+      return this.objects.find((o) => o.id === this.selectedObjectId) || null;
+    }
+
+    updateSelectedObjectProps(patch = {}, pushHistory = true) {
+      const obj = this.getSelectedObject();
+      if (!obj) return null;
+      if (pushHistory) this.pushUndo();
+      if (typeof patch.color === 'string') obj.color = patch.color;
+      if (typeof patch.fillColor === 'string') obj.fillColor = patch.fillColor;
+      if (Number.isFinite(patch.lineWidth)) obj.lineWidth = Math.max(1, Math.min(48, patch.lineWidth));
+      if (Number.isFinite(patch.opacity)) obj.opacity = Math.max(0.05, Math.min(1, patch.opacity));
+      if (Number.isFinite(patch.fontSize)) obj.fontSize = Math.max(8, Math.min(96, patch.fontSize));
+      if (typeof patch.text === 'string' && obj.type === 'text') {
+        const clean = patch.text.trim();
+        if (clean) obj.text = clean;
+      }
+      if (obj.type === 'text') {
+        const fs = obj.fontSize || 18;
+        obj.x2 = obj.x1 + Math.max(80, (obj.text || '').length * (fs * 0.62));
+        obj.y2 = obj.y1 + fs + 10;
+      }
+      this.render();
+      this.onStateChange('object_props', { object: obj });
+      return obj;
+    }
+
+    clearMagicMask() {
+      this.magicMask = null;
+      this.magicOverlayCanvas = null;
+      if (this.tool !== 'crop') {
+        this.activeMarquee = null;
+      }
+      this.render();
+      this.onStateChange('magic_mask_clear');
+    }
+
+    clearCropSelection() {
+      this.activeMarquee = null;
+      this.activeCropHandle = null;
+      this.cropDragStart = null;
+      this.render();
+      this.onStateChange('crop_clear');
+    }
+
+    eraseMagicSelection() {
+      if (!this.magicMask?.mask) return false;
+      this.pushUndo();
+      const mask = this.magicMask.mask;
+      const d0 = this.layer0Ctx.getImageData(0, 0, this.width, this.height);
+      const d1 = this.layer1Ctx.getImageData(0, 0, this.width, this.height);
+      for (let p = 0; p < mask.length; p += 1) {
+        if (!mask[p]) continue;
+        const aIdx = p * 4 + 3;
+        d0.data[aIdx] = 0;
+        d1.data[aIdx] = 0;
+      }
+      this.layer0Ctx.putImageData(d0, 0, 0);
+      this.layer1Ctx.putImageData(d1, 0, 0);
+      this.magicMask = null;
+      this.magicOverlayCanvas = null;
+      if (this.tool !== 'crop') {
+        this.activeMarquee = null;
+      }
+      this.render();
+      this.onStateChange('magic_erase');
+      return true;
     }
 
     addCensorBoxes(boxes, mode = this.censorMode) {
@@ -371,6 +454,8 @@
       this.selectedObjectId = '';
       this.activeMarquee = null;
       this.magicMask = null;
+      this.magicOverlayCanvas = null;
+      this.polygonDraft = [];
       this.render();
       this.onStateChange('clear');
     }
@@ -440,6 +525,8 @@
         y2: o.y2 - y
       }));
       this.activeMarquee = null;
+      this.magicMask = null;
+      this.magicOverlayCanvas = null;
       this.setZoom(this.zoom);
       this.render();
       this.onStateChange('crop');
@@ -642,16 +729,66 @@
       return null;
     }
 
+    getCropHandles(rect = this.activeMarquee) {
+      if (!rect) return [];
+      return [
+        { key: 'nw', x: rect.x, y: rect.y },
+        { key: 'ne', x: rect.x + rect.w, y: rect.y },
+        { key: 'sw', x: rect.x, y: rect.y + rect.h },
+        { key: 'se', x: rect.x + rect.w, y: rect.y + rect.h }
+      ];
+    }
+
+    hitTestCropHandle(x, y) {
+      if (this.tool !== 'crop' || !this.activeMarquee) return '';
+      const tol = Math.max(10, 10 / Math.max(0.2, this.zoom));
+      for (const h of this.getCropHandles(this.activeMarquee)) {
+        if (Math.abs(x - h.x) <= tol && Math.abs(y - h.y) <= tol) {
+          return h.key;
+        }
+      }
+      const m = this.activeMarquee;
+      if (x >= m.x && x <= m.x + m.w && y >= m.y && y <= m.y + m.h) {
+        return 'move';
+      }
+      return '';
+    }
+
     bindPointerEvents() {
+      this.displayCanvas.addEventListener('pointerleave', () => {
+        if (this.hoverPoint) {
+          this.hoverPoint = null;
+          if (!this.pointerDown) this.render();
+        }
+      });
+
       this.displayCanvas.addEventListener('pointerdown', (ev) => {
         if (ev.button !== 0 || this.peekOriginal) return;
         const pt = this.canvasPoint(ev);
+        this.hoverPoint = pt;
         this.pointerDown = true;
         this.dragStart = pt;
         this.lastPt = pt;
         this.midPt = pt;
         this.activeHandle = null;
+        this.activeCropHandle = null;
         this.displayCanvas.setPointerCapture?.(ev.pointerId);
+
+        if (this.tool === 'crop' && this.activeMarquee) {
+          const cHit = this.hitTestCropHandle(pt.x, pt.y);
+          if (cHit) {
+            this.activeCropHandle = cHit;
+            this.cropDragStart = {
+              x: this.activeMarquee.x,
+              y: this.activeMarquee.y,
+              w: this.activeMarquee.w,
+              h: this.activeMarquee.h,
+              pt
+            };
+            this.render();
+            return;
+          }
+        }
 
         if (this.tool === 'select') {
           const handleHit = this.hitTestHandle(pt.x, pt.y);
@@ -709,9 +846,17 @@
 
         if (this.tool === 'fill') {
           this.pushUndo();
-          const comp = this.getCompositeImageData();
           const l1 = this.layer1Ctx.getImageData(0, 0, this.width, this.height);
-          const next = F.applyFloodFill(comp, l1, pt.x, pt.y, this.strokeColor, this.tolerance, 255);
+          const px = Math.max(0, Math.min(this.width - 1, pt.x | 0));
+          const py = Math.max(0, Math.min(this.height - 1, pt.y | 0));
+          const alphaByte = Math.round(Math.max(0.05, Math.min(1, this.opacity ?? 1)) * 255);
+          let next;
+          if (this.magicMask?.mask && this.magicMask.mask[py * this.width + px]) {
+            next = F.applyMaskFill(l1, this.magicMask.mask, this.strokeColor, alphaByte);
+          } else {
+            const comp = this.getCompositeImageData();
+            next = F.applyFloodFill(comp, l1, px, py, this.strokeColor, this.tolerance, alphaByte);
+          }
           this.layer1Ctx.putImageData(next, 0, 0);
           this.pointerDown = false;
           this.render();
@@ -734,6 +879,7 @@
         if (this.tool === 'magic_wand') {
           const comp = this.getCompositeImageData();
           this.magicMask = F.floodSelectMask(comp, pt.x, pt.y, this.tolerance);
+          this.magicOverlayCanvas = F.buildMagicMaskOverlay(this.magicMask.mask, this.width, this.height);
           this.activeMarquee = this.magicMask.bounds;
           this.pointerDown = false;
           this.render();
@@ -741,20 +887,48 @@
           return;
         }
 
-        if (this.tool === 'clone' && ev.altKey) {
-          this.cloneSource = { x: pt.x, y: pt.y };
-          this.pointerDown = false;
-          this.onStateChange('clone_source', pt);
+        if (this.tool === 'clone') {
+          if (ev.altKey || !this.cloneSource) {
+            this.cloneSource = { x: pt.x, y: pt.y };
+            this.pointerDown = false;
+            this.render();
+            this.onStateChange('clone_source', pt);
+            return;
+          }
+          this.cloneStrokeOffset = {
+            dx: this.cloneSource.x - pt.x,
+            dy: this.cloneSource.y - pt.y
+          };
+          this.pushUndo();
+          this.drawBrushDab(pt, pt);
+          this.render();
           return;
         }
 
         if (this.tool === 'text') {
+          const existingText = this.hitTestObject(pt.x, pt.y);
+          if (existingText && existingText.type === 'text') {
+            this.selectedObjectId = existingText.id;
+            this.pointerDown = false;
+            this.render();
+            this.onStateChange('text_edit', { object: existingText });
+            return;
+          }
           this.pointerDown = false;
           this.onStateChange('text_prompt', pt);
           return;
         }
 
         if (this.tool === 'polygon') {
+          const closeTol = Math.max(10, 10 / Math.max(0.2, this.zoom));
+          if (
+            this.polygonDraft.length >= 3 &&
+            Math.hypot(pt.x - this.polygonDraft[0].x, pt.y - this.polygonDraft[0].y) <= closeTol
+          ) {
+            this.pointerDown = false;
+            this.commitPolygonDraft();
+            return;
+          }
           this.polygonDraft.push(pt);
           this.pointerDown = false;
           this.render();
@@ -788,15 +962,62 @@
         }
       });
 
-      this.displayCanvas.addEventListener('dblclick', () => {
+      this.displayCanvas.addEventListener('dblclick', (ev) => {
         if (this.tool === 'polygon' && this.polygonDraft.length >= 3) {
           this.commitPolygonDraft();
+          return;
+        }
+        const pt = this.canvasPoint(ev);
+        const hit = this.hitTestObject(pt.x, pt.y);
+        if (hit && hit.type === 'text') {
+          this.selectedObjectId = hit.id;
+          this.render();
+          this.onStateChange('text_edit', { object: hit });
         }
       });
 
       this.displayCanvas.addEventListener('pointermove', (ev) => {
-        if (!this.pointerDown) return;
         const pt = this.canvasPoint(ev);
+        this.hoverPoint = pt;
+        if (!this.pointerDown) {
+          if (
+            ['brush', 'pencil', 'eraser', 'clone', 'retouch_blur', 'retouch_sharpen', 'retouch_desat'].includes(this.tool) ||
+            (this.tool === 'polygon' && this.polygonDraft.length > 0)
+          ) {
+            this.render();
+          }
+          return;
+        }
+
+        if (this.tool === 'crop' && this.activeCropHandle && this.cropDragStart) {
+          const s = this.cropDragStart;
+          const dx = pt.x - s.pt.x;
+          const dy = pt.y - s.pt.y;
+          let nx = s.x;
+          let ny = s.y;
+          let nw = s.w;
+          let nh = s.h;
+          if (this.activeCropHandle === 'move') {
+            nx = Math.max(0, Math.min(this.width - nw, s.x + dx));
+            ny = Math.max(0, Math.min(this.height - nh, s.y + dy));
+          } else {
+            let x1 = s.x;
+            let y1 = s.y;
+            let x2 = s.x + s.w;
+            let y2 = s.y + s.h;
+            if (this.activeCropHandle.includes('w')) x1 = Math.max(0, Math.min(x2 - 8, s.x + dx));
+            if (this.activeCropHandle.includes('e')) x2 = Math.min(this.width, Math.max(x1 + 8, s.x + s.w + dx));
+            if (this.activeCropHandle.includes('n')) y1 = Math.max(0, Math.min(y2 - 8, s.y + dy));
+            if (this.activeCropHandle.includes('s')) y2 = Math.min(this.height, Math.max(y1 + 8, s.y + s.h + dy));
+            nx = x1;
+            ny = y1;
+            nw = x2 - x1;
+            nh = y2 - y1;
+          }
+          this.activeMarquee = { x: Math.round(nx), y: Math.round(ny), w: Math.round(nw), h: Math.round(nh) };
+          this.render();
+          return;
+        }
 
         if (this.tool === 'select' && this.selectedObjectId && this.activeHandle) {
           const hit = this.objects.find((o) => o.id === this.selectedObjectId);
@@ -894,6 +1115,8 @@
         this.pointerDown = false;
         this.midPt = null;
         this.activeHandle = null;
+        this.activeCropHandle = null;
+        this.cropDragStart = null;
         if (this.activeDraftObj) {
           const o = this.activeDraftObj;
           if (Math.hypot(o.x2 - o.x1, o.y2 - o.y1) >= 4) {
@@ -905,7 +1128,11 @@
           this.onStateChange('object');
         } else if (this.tool === 'gradient' && this.activeMarquee) {
           this.pushUndo();
-          const g = this.layer1Ctx.createLinearGradient(
+          const gradCanvas = document.createElement('canvas');
+          gradCanvas.width = this.width;
+          gradCanvas.height = this.height;
+          const gCtx = gradCanvas.getContext('2d');
+          const g = gCtx.createLinearGradient(
             this.activeMarquee.x1,
             this.activeMarquee.y1,
             this.activeMarquee.x2,
@@ -913,11 +1140,26 @@
           );
           g.addColorStop(0, this.strokeColor);
           g.addColorStop(1, this.fillColor);
-          this.layer1Ctx.fillStyle = g;
-          this.layer1Ctx.fillRect(0, 0, this.width, this.height);
+          gCtx.fillStyle = g;
+          gCtx.fillRect(0, 0, this.width, this.height);
+          if (this.magicMask?.mask) {
+            const img = gCtx.getImageData(0, 0, this.width, this.height);
+            const mask = this.magicMask.mask;
+            for (let p = 0; p < mask.length; p += 1) {
+              if (!mask[p]) img.data[p * 4 + 3] = 0;
+            }
+            gCtx.putImageData(img, 0, 0);
+          }
+          this.layer1Ctx.save();
+          this.layer1Ctx.globalAlpha = Math.max(0.05, Math.min(1, this.opacity ?? 1));
+          this.layer1Ctx.drawImage(gradCanvas, 0, 0);
+          this.layer1Ctx.restore();
           this.activeMarquee = null;
           this.render();
           this.onStateChange('gradient');
+        } else if (this.tool === 'crop' && this.activeMarquee) {
+          this.render();
+          this.onStateChange('crop_marquee', { bounds: this.activeMarquee });
         } else {
           this.render();
           this.onStateChange('stroke');
@@ -989,13 +1231,12 @@
         return;
       }
 
-      if (this.tool === 'clone' && this.cloneSource && this.dragStart) {
+      if (this.tool === 'clone') {
+        if (!this.cloneSource) return;
         const comp = this.getCompositeImageData();
         const r = Math.max(4, this.lineWidth * 2);
-        const dx = p2.x - this.dragStart.x;
-        const dy = p2.y - this.dragStart.y;
-        const sx = Math.max(r, Math.min(this.width - r, this.cloneSource.x + dx));
-        const sy = Math.max(r, Math.min(this.height - r, this.cloneSource.y + dy));
+        const sx = Math.max(r, Math.min(this.width - r, p2.x + (this.cloneStrokeOffset?.dx || 0)));
+        const sy = Math.max(r, Math.min(this.height - r, p2.y + (this.cloneStrokeOffset?.dy || 0)));
         ctx.save();
         ctx.beginPath();
         ctx.arc(p2.x, p2.y, r, 0, Math.PI * 2);
@@ -1174,24 +1415,163 @@
         if (this.polygonDraft.length > 0) {
           ctx.save();
           ctx.strokeStyle = this.strokeColor;
-          ctx.lineWidth = 2;
-          ctx.setLineDash([4, 3]);
+          ctx.lineWidth = Math.max(2, this.lineWidth);
+          ctx.setLineDash([5, 4]);
           ctx.beginPath();
           ctx.moveTo(this.polygonDraft[0].x, this.polygonDraft[0].y);
           for (let i = 1; i < this.polygonDraft.length; i += 1) {
             ctx.lineTo(this.polygonDraft[i].x, this.polygonDraft[i].y);
           }
+          if (this.tool === 'polygon' && this.hoverPoint) {
+            ctx.lineTo(this.hoverPoint.x, this.hoverPoint.y);
+          }
           ctx.stroke();
+          ctx.setLineDash([]);
+          this.polygonDraft.forEach((p, idx) => {
+            ctx.fillStyle = idx === 0 && this.polygonDraft.length >= 3 ? '#59d99b' : '#ffffff';
+            ctx.strokeStyle = '#0e1117';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, idx === 0 && this.polygonDraft.length >= 3 ? 6 : 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
           ctx.restore();
+        }
+        if (this.magicOverlayCanvas) {
+          ctx.drawImage(this.magicOverlayCanvas, 0, 0);
         }
       }
 
-      if (this.activeMarquee && !this.peekOriginal) {
+      if (this.tool === 'gradient' && this.pointerDown && this.activeMarquee && !this.peekOriginal) {
+        const m = this.activeMarquee;
+        ctx.save();
+        ctx.strokeStyle = '#e5f2ff';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(m.x1, m.y1);
+        ctx.lineTo(m.x2, m.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = this.strokeColor;
+        ctx.beginPath();
+        ctx.arc(m.x1, m.y1, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = this.fillColor;
+        ctx.beginPath();
+        ctx.arc(m.x2, m.y2, 6, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      } else if (this.tool === 'crop' && this.activeMarquee && !this.peekOriginal) {
+        const m = this.activeMarquee;
+        ctx.save();
+        ctx.fillStyle = 'rgba(4, 7, 12, 0.62)';
+        ctx.fillRect(0, 0, this.width, m.y);
+        ctx.fillRect(0, m.y + m.h, this.width, Math.max(0, this.height - (m.y + m.h)));
+        ctx.fillRect(0, m.y, m.x, m.h);
+        ctx.fillRect(m.x + m.w, m.y, Math.max(0, this.width - (m.x + m.w)), m.h);
+
+        ctx.strokeStyle = 'rgba(229, 242, 255, 0.25)';
+        ctx.lineWidth = 1;
+        for (let k = 1; k <= 2; k += 1) {
+          const rx = m.x + (m.w * k) / 3;
+          const ry = m.y + (m.h * k) / 3;
+          ctx.beginPath();
+          ctx.moveTo(rx, m.y);
+          ctx.lineTo(rx, m.y + m.h);
+          ctx.moveTo(m.x, ry);
+          ctx.lineTo(m.x + m.w, ry);
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(m.x, m.y, m.w, m.h);
+        ctx.setLineDash([]);
+        for (const h of this.getCropHandles(m)) {
+          ctx.fillStyle = '#0a0d12';
+          ctx.fillRect(h.x - 5, h.y - 5, 10, 10);
+          ctx.strokeStyle = '#67e8f9';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(h.x - 5, h.y - 5, 10, 10);
+        }
+        const pill = `${Math.round(m.w)} x ${Math.round(m.h)}`;
+        ctx.font = "700 12px 'Oxygen Mono', monospace";
+        const pw = ctx.measureText(pill).width + 14;
+        const py = Math.max(4, m.y - 24);
+        ctx.fillStyle = '#0a0d12';
+        ctx.fillRect(m.x, py, pw, 20);
+        ctx.strokeStyle = '#67e8f9';
+        ctx.strokeRect(m.x, py, pw, 20);
+        ctx.fillStyle = '#67e8f9';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(pill, m.x + 7, py + 10);
+        ctx.restore();
+      } else if (this.activeMarquee && !this.peekOriginal && !this.magicOverlayCanvas) {
         ctx.save();
         ctx.strokeStyle = 'rgb(74, 232, 138)';
         ctx.lineWidth = 1.5;
         ctx.setLineDash([5, 4]);
         ctx.strokeRect(this.activeMarquee.x, this.activeMarquee.y, this.activeMarquee.w, this.activeMarquee.h);
+        ctx.restore();
+      }
+
+      if (this.tool === 'clone' && this.cloneSource && !this.peekOriginal) {
+        const sx =
+          this.pointerDown && this.hoverPoint && this.cloneStrokeOffset
+            ? this.hoverPoint.x + this.cloneStrokeOffset.dx
+            : this.cloneSource.x;
+        const sy =
+          this.pointerDown && this.hoverPoint && this.cloneStrokeOffset
+            ? this.hoverPoint.y + this.cloneStrokeOffset.dy
+            : this.cloneSource.y;
+        ctx.save();
+        ctx.strokeStyle = '#ffd166';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.arc(sx, sy, Math.max(6, this.lineWidth * 2), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.moveTo(sx - 8, sy);
+        ctx.lineTo(sx + 8, sy);
+        ctx.moveTo(sx, sy - 8);
+        ctx.lineTo(sx, sy + 8);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (
+        this.hoverPoint &&
+        !this.peekOriginal &&
+        ['brush', 'pencil', 'eraser', 'clone', 'retouch_blur', 'retouch_sharpen', 'retouch_desat'].includes(this.tool)
+      ) {
+        const radius =
+          this.tool === 'pencil'
+            ? 2
+            : this.tool === 'eraser'
+              ? Math.max(2, this.lineWidth * 1.5)
+              : this.tool === 'clone'
+                ? Math.max(4, this.lineWidth * 2)
+                : this.tool.startsWith('retouch_')
+                  ? Math.max(8, this.lineWidth * 3)
+                  : Math.max(1.5, this.lineWidth / 2);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(this.hoverPoint.x, this.hoverPoint.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.arc(this.hoverPoint.x, this.hoverPoint.y, radius, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.restore();
       }
 

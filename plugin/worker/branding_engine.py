@@ -116,17 +116,22 @@ def normalize_brand_spec(config: dict[str, Any]) -> dict[str, Any]:
     if shape not in ALLOWED_SHAPES:
         shape = "prism"
 
-    primary = str(colors.get("primary") or "#6366f1")
-    accent = str(colors.get("accent") or "#06b6d4")
-    canvas_dark = str(colors.get("canvas_dark") or colors.get("dark") or "#090d16")
-    canvas_dark_2 = str(colors.get("canvas_dark_secondary") or _mix_hex(canvas_dark, "#000000", 0.35))
+    primary = str(colors.get("primary") or config.get("primaryHex") or "#e5f2ff")
+    accent = str(colors.get("accent") or config.get("accentHex") or "#59d99b")
+    secondary = str(colors.get("secondary") or config.get("secondaryHex") or "#ffd166")
+    canvas_dark = str(colors.get("canvas_dark") or colors.get("dark") or config.get("backgroundHex") or "#0a0d12")
+    canvas_dark_2 = str(colors.get("canvas_dark_secondary") or config.get("surfaceHex") or _mix_hex(canvas_dark, "#1b2433", 0.35))
     light = str(colors.get("light") or "#ffffff")
+
+    raw_name = brand.get("name") or config.get("brandName") or "Briskli Brand"
+    raw_tagline = brand.get("tagline") or config.get("tagline") or "VECTOR-TO-RASTER ASSET ENGINE"
+    raw_badge = brand.get("badge_label") or config.get("badge") or "PRODUCTION SUITE"
 
     return {
         "brand": {
-            "name": str(brand.get("name") or "Briskli Brand").strip()[:48] or "Briskli Brand",
-            "tagline": str(brand.get("tagline") or "VECTOR-TO-RASTER ASSET ENGINE").strip()[:64] or "TRADEMARK SPECIMEN",
-            "badge_label": str(brand.get("badge_label") or "PRODUCTION SUITE").strip()[:36] or "PRODUCTION SUITE",
+            "name": str(raw_name).strip()[:64] or "Briskli Brand",
+            "tagline": str(raw_tagline).strip()[:96] or "TRADEMARK SPECIMEN",
+            "badge_label": str(raw_badge).strip()[:36] or "PRODUCTION SUITE",
         },
         "shape": shape,
         "customSvg": _sanitize_custom_svg(config.get("customSvg") or ""),
@@ -137,6 +142,7 @@ def normalize_brand_spec(config: dict[str, Any]) -> dict[str, Any]:
             "accent": accent,
             "accent_light": str(colors.get("accent_light") or _mix_hex(accent, "#ffffff", 0.32)),
             "accent_dark": str(colors.get("accent_dark") or _mix_hex(accent, "#000000", 0.32)),
+            "secondary": secondary,
             "highlight": str(colors.get("highlight") or "#ffffff"),
             "canvas_dark": canvas_dark,
             "canvas_dark_secondary": canvas_dark_2,
@@ -150,6 +156,32 @@ def normalize_brand_spec(config: dict[str, Any]) -> dict[str, Any]:
             "glow": bool(geom.get("glow", True)),
         },
     }
+
+
+def _collect_bespoke_deliverables(out_abs: str) -> list[tuple[str, str, str, str]]:
+    cat_dirs = (
+        ("master_variants", "master"),
+        ("navigation_ui", "nav"),
+        ("brand_lockups", "lockup"),
+        ("web_favicons", "favicon"),
+        ("monochrome_accessibility", "monochrome"),
+        ("spec", "spec"),
+    )
+    allowed_ext = (".svg", ".png", ".ico")
+    found: list[tuple[str, str, str, str]] = []
+    for folder, cat in cat_dirs:
+        sub_root = os.path.join(out_abs, folder)
+        if not os.path.isdir(sub_root):
+            continue
+        for fname in sorted(os.listdir(sub_root)):
+            if not fname.lower().endswith(allowed_ext):
+                continue
+            abs_fp = os.path.join(sub_root, fname)
+            if os.path.isfile(abs_fp):
+                sub_rel = f"{folder}/{fname}"
+                role = fname.rsplit(".", 1)[0].replace("_", " ").replace("-", " ").title()
+                found.append((abs_fp, sub_rel, role, cat))
+    return found
 
 
 def _initials_from_name(name: str) -> str:
@@ -528,131 +560,177 @@ def compile_trademark_dossier(
         raise ValueError("Branding output directory escapes project root")
 
     spec = normalize_brand_spec(config or {})
-    dirs = {
-        "master": os.path.join(out_abs, "master_variants"),
-        "nav": os.path.join(out_abs, "navigation_ui"),
-        "lockups": os.path.join(out_abs, "brand_lockups"),
-        "favicons": os.path.join(out_abs, "web_favicons"),
-        "monochrome": os.path.join(out_abs, "monochrome_accessibility"),
-        "spec": os.path.join(out_abs, "spec"),
+    os.makedirs(out_abs, exist_ok=True)
+    tokens_payload = {
+        "brand": spec["brand"],
+        "colors": {
+            "primary": spec["colors"]["primary"],
+            "accent": spec["colors"]["accent"],
+            "secondary": spec["colors"].get("secondary", "#ffd166"),
+            "canvas_dark": spec["colors"]["canvas_dark"],
+            "canvas_dark_secondary": spec["colors"]["canvas_dark_secondary"],
+            "light": spec["colors"]["light"],
+        },
     }
-    for d in (out_abs, *dirs.values()):
-        os.makedirs(d, exist_ok=True)
+    tokens_path = os.path.join(out_abs, "brand_tokens.json")
+    with open(tokens_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(tokens_payload, f, indent=2)
+        f.write("\n")
 
-    with open(os.path.join(out_abs, "brand_spec.json"), "w", encoding="utf-8") as f:
+    with open(os.path.join(out_abs, "brand_spec.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(spec, f, indent=2)
         f.write("\n")
 
     magick_bin = resolve_magick_bin()
     recorded: list[tuple[str, str, str, str]] = []  # abs_fp, sub_rel, role, category
+    gen_py = os.path.join(out_abs, "generate.py")
+    generator_mode = "fallback_parametric"
+    preview_svg = ""
 
-    # 1. master_variants/ (8 assets)
-    stand_svg = os.path.join(dirs["master"], "variant_standalone_transparent.svg")
-    with open(stand_svg, "w", encoding="utf-8") as f:
-        f.write(build_standalone_svg(spec, 600))
-    recorded.append((stand_svg, "master_variants/variant_standalone_transparent.svg", "Standalone Master Vector", "master"))
+    if os.path.isfile(gen_py):
+        proc = subprocess.run(
+            [sys.executable, gen_py, "--config", tokens_path, "--output", out_abs],
+            cwd=out_abs,
+            timeout=90,
+            capture_output=True,
+            text=True,
+        )
+        if proc.returncode != 0:
+            err_tail = (proc.stderr or proc.stdout or "").strip()[-400:]
+            raise RuntimeError(f"generate.py exited with {proc.returncode}: {err_tail}")
+        recorded = _collect_bespoke_deliverables(out_abs)
+        generator_mode = "bespoke_generate_py"
+        for abs_fp, sub_rel, _role, _cat in recorded:
+            if sub_rel in ("master_variants/variant_badge_container.svg", "master_variants/variant_standalone_transparent.svg"):
+                with open(abs_fp, "r", encoding="utf-8", errors="ignore") as sf:
+                    preview_svg = sf.read()
+                break
 
-    badge_svg = os.path.join(dirs["master"], "variant_badge_container.svg")
-    with open(badge_svg, "w", encoding="utf-8") as f:
-        f.write(build_badge_svg(spec, 600))
-    recorded.append((badge_svg, "master_variants/variant_badge_container.svg", "Squircle Badge Vector", "master"))
+    if not recorded:
+        dirs = {
+            "master": os.path.join(out_abs, "master_variants"),
+            "nav": os.path.join(out_abs, "navigation_ui"),
+            "lockups": os.path.join(out_abs, "brand_lockups"),
+            "favicons": os.path.join(out_abs, "web_favicons"),
+            "monochrome": os.path.join(out_abs, "monochrome_accessibility"),
+            "spec": os.path.join(out_abs, "spec"),
+        }
+        for d in dirs.values():
+            os.makedirs(d, exist_ok=True)
 
-    for sz in (512, 1024, 2048):
-        p_t = os.path.join(dirs["master"], f"variant_standalone_transparent_{sz}.png")
-        _rasterize_svg(stand_svg, p_t, sz, sz, magick_bin)
-        recorded.append((p_t, f"master_variants/variant_standalone_transparent_{sz}.png", f"Standalone PNG {sz}px @ 300 DPI", "master"))
-        p_b = os.path.join(dirs["master"], f"variant_badge_container_{sz}.png")
-        _rasterize_svg(badge_svg, p_b, sz, sz, magick_bin)
-        recorded.append((p_b, f"master_variants/variant_badge_container_{sz}.png", f"Squircle Badge PNG {sz}px @ 300 DPI", "master"))
+        # 1. master_variants/ (8 assets)
+        stand_svg = os.path.join(dirs["master"], "variant_standalone_transparent.svg")
+        with open(stand_svg, "w", encoding="utf-8") as f:
+            f.write(build_standalone_svg(spec, 600))
+        recorded.append((stand_svg, "master_variants/variant_standalone_transparent.svg", "Standalone Master Vector", "master"))
 
-    # 2. navigation_ui/ (6 assets)
-    nav_svg = os.path.join(dirs["nav"], "icon-nav.svg")
-    with open(nav_svg, "w", encoding="utf-8") as f:
-        f.write(build_standalone_svg(spec, 56))
-    recorded.append((nav_svg, "navigation_ui/icon-nav.svg", "Navigation UI Vector", "nav"))
-    for sz in (32, 48, 56, 64, 112):
-        p_n = os.path.join(dirs["nav"], f"icon-nav-{sz}x{sz}.png")
-        _rasterize_svg(stand_svg, p_n, sz, sz, magick_bin)
-        recorded.append((p_n, f"navigation_ui/icon-nav-{sz}x{sz}.png", f"Navigation Icon {sz}x{sz}", "nav"))
+        badge_svg = os.path.join(dirs["master"], "variant_badge_container.svg")
+        with open(badge_svg, "w", encoding="utf-8") as f:
+            f.write(build_badge_svg(spec, 600))
+        recorded.append((badge_svg, "master_variants/variant_badge_container.svg", "Squircle Badge Vector", "master"))
 
-    # 3. brand_lockups/ (8 assets)
-    dark_l_svg = os.path.join(dirs["lockups"], "brand-lockup-dark.svg")
-    with open(dark_l_svg, "w", encoding="utf-8") as f:
-        f.write(build_horizontal_lockup_svg(spec, dark=True))
-    recorded.append((dark_l_svg, "brand_lockups/brand-lockup-dark.svg", "Horizontal Dark Lockup Vector", "lockup"))
+        for sz in (512, 1024, 2048):
+            p_t = os.path.join(dirs["master"], f"variant_standalone_transparent_{sz}.png")
+            _rasterize_svg(stand_svg, p_t, sz, sz, magick_bin)
+            recorded.append((p_t, f"master_variants/variant_standalone_transparent_{sz}.png", f"Standalone PNG {sz}px @ 300 DPI", "master"))
+            p_b = os.path.join(dirs["master"], f"variant_badge_container_{sz}.png")
+            _rasterize_svg(badge_svg, p_b, sz, sz, magick_bin)
+            recorded.append((p_b, f"master_variants/variant_badge_container_{sz}.png", f"Squircle Badge PNG {sz}px @ 300 DPI", "master"))
 
-    trans_l_svg = os.path.join(dirs["lockups"], "brand-lockup-transparent.svg")
-    with open(trans_l_svg, "w", encoding="utf-8") as f:
-        f.write(build_horizontal_lockup_svg(spec, dark=False))
-    recorded.append((trans_l_svg, "brand_lockups/brand-lockup-transparent.svg", "Horizontal Light/Transparent Lockup Vector", "lockup"))
+        # 2. navigation_ui/ (6 assets)
+        nav_svg = os.path.join(dirs["nav"], "icon-nav.svg")
+        with open(nav_svg, "w", encoding="utf-8") as f:
+            f.write(build_standalone_svg(spec, 56))
+        recorded.append((nav_svg, "navigation_ui/icon-nav.svg", "Navigation UI Vector", "nav"))
+        for sz in (32, 48, 56, 64, 112):
+            p_n = os.path.join(dirs["nav"], f"icon-nav-{sz}x{sz}.png")
+            _rasterize_svg(stand_svg, p_n, sz, sz, magick_bin)
+            recorded.append((p_n, f"navigation_ui/icon-nav-{sz}x{sz}.png", f"Navigation Icon {sz}x{sz}", "nav"))
 
-    for lw, lh in ((1200, 300), (600, 150), (400, 100)):
-        p_ld = os.path.join(dirs["lockups"], f"brand-lockup-dark-{lw}x{lh}.png")
-        _rasterize_svg(dark_l_svg, p_ld, lw, lh, magick_bin)
-        recorded.append((p_ld, f"brand_lockups/brand-lockup-dark-{lw}x{lh}.png", f"Dark Lockup {lw}x{lh}", "lockup"))
-        p_lt = os.path.join(dirs["lockups"], f"brand-lockup-transparent-{lw}x{lh}.png")
-        _rasterize_svg(trans_l_svg, p_lt, lw, lh, magick_bin)
-        recorded.append((p_lt, f"brand_lockups/brand-lockup-transparent-{lw}x{lh}.png", f"Transparent Lockup {lw}x{lh}", "lockup"))
+        # 3. brand_lockups/ (8 assets)
+        dark_l_svg = os.path.join(dirs["lockups"], "brand-lockup-dark.svg")
+        with open(dark_l_svg, "w", encoding="utf-8") as f:
+            f.write(build_horizontal_lockup_svg(spec, dark=True))
+        recorded.append((dark_l_svg, "brand_lockups/brand-lockup-dark.svg", "Horizontal Dark Lockup Vector", "lockup"))
 
-    # 4. web_favicons/ (9 assets)
-    fav_svg = os.path.join(dirs["favicons"], "favicon.svg")
-    with open(fav_svg, "w", encoding="utf-8") as f:
-        f.write(build_standalone_svg(spec, 32))
-    recorded.append((fav_svg, "web_favicons/favicon.svg", "Browser Favicon SVG", "favicon"))
-    ico_inputs = []
-    for fsz in (16, 32, 48):
-        fp = os.path.join(dirs["favicons"], f"favicon-{fsz}.png")
-        _rasterize_svg(stand_svg, fp, fsz, fsz, magick_bin)
-        ico_inputs.append(fp)
-        recorded.append((fp, f"web_favicons/favicon-{fsz}.png", f"Favicon {fsz}x{fsz}", "favicon"))
+        trans_l_svg = os.path.join(dirs["lockups"], "brand-lockup-transparent.svg")
+        with open(trans_l_svg, "w", encoding="utf-8") as f:
+            f.write(build_horizontal_lockup_svg(spec, dark=False))
+        recorded.append((trans_l_svg, "brand_lockups/brand-lockup-transparent.svg", "Horizontal Light/Transparent Lockup Vector", "lockup"))
 
-    ico_path = os.path.join(dirs["favicons"], "favicon.ico")
-    _write_ico(ico_inputs, ico_path, magick_bin)
-    recorded.append((ico_path, "web_favicons/favicon.ico", "Multi-Resolution Favicon ICO", "favicon"))
+        for lw, lh in ((1200, 300), (600, 150), (400, 100)):
+            p_ld = os.path.join(dirs["lockups"], f"brand-lockup-dark-{lw}x{lh}.png")
+            _rasterize_svg(dark_l_svg, p_ld, lw, lh, magick_bin)
+            recorded.append((p_ld, f"brand_lockups/brand-lockup-dark-{lw}x{lh}.png", f"Dark Lockup {lw}x{lh}", "lockup"))
+            p_lt = os.path.join(dirs["lockups"], f"brand-lockup-transparent-{lw}x{lh}.png")
+            _rasterize_svg(trans_l_svg, p_lt, lw, lh, magick_bin)
+            recorded.append((p_lt, f"brand_lockups/brand-lockup-transparent-{lw}x{lh}.png", f"Transparent Lockup {lw}x{lh}", "lockup"))
 
-    apple_png = os.path.join(dirs["favicons"], "apple-touch-icon.png")
-    _rasterize_svg(badge_svg, apple_png, 180, 180, magick_bin)
-    recorded.append((apple_png, "web_favicons/apple-touch-icon.png", "Apple Touch Icon 180x180", "favicon"))
+        # 4. web_favicons/ (9 assets)
+        fav_svg = os.path.join(dirs["favicons"], "favicon.svg")
+        with open(fav_svg, "w", encoding="utf-8") as f:
+            f.write(build_standalone_svg(spec, 32))
+        recorded.append((fav_svg, "web_favicons/favicon.svg", "Browser Favicon SVG", "favicon"))
+        ico_inputs = []
+        for fsz in (16, 32, 48):
+            fp = os.path.join(dirs["favicons"], f"favicon-{fsz}.png")
+            _rasterize_svg(stand_svg, fp, fsz, fsz, magick_bin)
+            ico_inputs.append(fp)
+            recorded.append((fp, f"web_favicons/favicon-{fsz}.png", f"Favicon {fsz}x{fsz}", "favicon"))
 
-    for ps in (192, 512):
-        pp = os.path.join(dirs["favicons"], f"icon-{ps}.png")
-        _rasterize_svg(badge_svg, pp, ps, ps, magick_bin)
-        recorded.append((pp, f"web_favicons/icon-{ps}.png", f"PWA App Tile {ps}x{ps}", "favicon"))
+        ico_path = os.path.join(dirs["favicons"], "favicon.ico")
+        _write_ico(ico_inputs, ico_path, magick_bin)
+        recorded.append((ico_path, "web_favicons/favicon.ico", "Multi-Resolution Favicon ICO", "favicon"))
 
-    mask_png = os.path.join(dirs["favicons"], "icon-maskable-512.png")
-    _build_maskable_icon(stand_svg, mask_png, 512, 15, spec["colors"]["canvas_dark_secondary"], magick_bin)
-    recorded.append((mask_png, "web_favicons/icon-maskable-512.png", "Maskable PWA Icon 512x512 (15% Safe-Zone)", "favicon"))
+        apple_png = os.path.join(dirs["favicons"], "apple-touch-icon.png")
+        _rasterize_svg(badge_svg, apple_png, 180, 180, magick_bin)
+        recorded.append((apple_png, "web_favicons/apple-touch-icon.png", "Apple Touch Icon 180x180", "favicon"))
 
-    # 5. monochrome_accessibility/ (6 assets)
-    mono_eval_png = ""
-    for mname, mhex in (("white", "#ffffff"), ("primary", spec["colors"]["primary"]), ("accent", spec["colors"]["accent"])):
-        msvg = os.path.join(dirs["monochrome"], f"silhouette-{mname}.svg")
-        with open(msvg, "w", encoding="utf-8") as f:
-            f.write(build_monochrome_svg(spec, mhex))
-        recorded.append((msvg, f"monochrome_accessibility/silhouette-{mname}.svg", f"Monochrome {mname.title()} SVG", "monochrome"))
-        mpng = os.path.join(dirs["monochrome"], f"silhouette-{mname}-1024.png")
-        _rasterize_svg(msvg, mpng, 1024, 1024, magick_bin)
-        recorded.append((mpng, f"monochrome_accessibility/silhouette-{mname}-1024.png", f"Monochrome {mname.title()} 1024px", "monochrome"))
-        if mname == "white":
-            mono_eval_png = mpng
+        for ps in (192, 512):
+            pp = os.path.join(dirs["favicons"], f"icon-{ps}.png")
+            _rasterize_svg(badge_svg, pp, ps, ps, magick_bin)
+            recorded.append((pp, f"web_favicons/icon-{ps}.png", f"PWA App Tile {ps}x{ps}", "favicon"))
 
-    # 6. spec/ (2 assets -> exact total 39)
-    spec_svg = os.path.join(dirs["spec"], "construction_spec.svg")
-    with open(spec_svg, "w", encoding="utf-8") as f:
-        f.write(render_construction_spec_svg(spec))
-    recorded.append((spec_svg, "spec/construction_spec.svg", "Geometric Construction Spec [M1]-[M8]", "spec"))
+        mask_png = os.path.join(dirs["favicons"], "icon-maskable-512.png")
+        _build_maskable_icon(stand_svg, mask_png, 512, 15, spec["colors"]["canvas_dark_secondary"], magick_bin)
+        recorded.append((mask_png, "web_favicons/icon-maskable-512.png", "Maskable PWA Icon 512x512 (15% Safe-Zone)", "favicon"))
 
-    spec_png = os.path.join(dirs["spec"], "construction_spec_1024.png")
-    _rasterize_svg(spec_svg, spec_png, 1024, 1024, magick_bin)
-    recorded.append((spec_png, "spec/construction_spec_1024.png", "Construction Spec Raster 1024px", "spec"))
+        # 5. monochrome_accessibility/ (6 assets)
+        mono_eval_candidate = ""
+        for mname, mhex in (("white", "#ffffff"), ("primary", spec["colors"]["primary"]), ("accent", spec["colors"]["accent"])):
+            msvg = os.path.join(dirs["monochrome"], f"silhouette-{mname}.svg")
+            with open(msvg, "w", encoding="utf-8") as f:
+                f.write(build_monochrome_svg(spec, mhex))
+            recorded.append((msvg, f"monochrome_accessibility/silhouette-{mname}.svg", f"Monochrome {mname.title()} SVG", "monochrome"))
+            mpng = os.path.join(dirs["monochrome"], f"silhouette-{mname}-1024.png")
+            _rasterize_svg(msvg, mpng, 1024, 1024, magick_bin)
+            recorded.append((mpng, f"monochrome_accessibility/silhouette-{mname}-1024.png", f"Monochrome {mname.title()} 1024px", "monochrome"))
+            if mname == "white":
+                mono_eval_candidate = mpng
 
-    notan = _compute_notan_ratio(mono_eval_png)
+        # 6. spec/ (2 assets -> exact total 39)
+        spec_svg = os.path.join(dirs["spec"], "construction_spec.svg")
+        with open(spec_svg, "w", encoding="utf-8") as f:
+            f.write(render_construction_spec_svg(spec))
+        recorded.append((spec_svg, "spec/construction_spec.svg", "Geometric Construction Spec [M1]-[M8]", "spec"))
+
+        spec_png = os.path.join(dirs["spec"], "construction_spec_1024.png")
+        _rasterize_svg(spec_svg, spec_png, 1024, 1024, magick_bin)
+        recorded.append((spec_png, "spec/construction_spec_1024.png", "Construction Spec Raster 1024px", "spec"))
+    else:
+        mono_eval_candidate = ""
+        for abs_fp, sub_rel, _role, _cat in recorded:
+            if sub_rel.endswith("silhouette-white-1024.png") or sub_rel.startswith("monochrome_accessibility/") and sub_rel.endswith(".png"):
+                mono_eval_candidate = abs_fp
+                break
+
+    notan = _compute_notan_ratio(mono_eval_candidate)
     c = spec["colors"]
     contrasts = [
         {"pair": "Primary on Dark", "fg": c["primary"], "bg": c["canvas_dark"], "ratio": contrast_ratio(c["primary"], c["canvas_dark"])},
         {"pair": "Accent on Dark", "fg": c["accent"], "bg": c["canvas_dark"], "ratio": contrast_ratio(c["accent"], c["canvas_dark"])},
+        {"pair": "Secondary on Dark", "fg": c.get("secondary", "#ffd166"), "bg": c["canvas_dark"], "ratio": contrast_ratio(c.get("secondary", "#ffd166"), c["canvas_dark"])},
         {"pair": "Highlight Text on Dark", "fg": c["highlight"], "bg": c["canvas_dark"], "ratio": contrast_ratio(c["highlight"], c["canvas_dark"])},
-        {"pair": "Black on Light Surface", "fg": "#000000", "bg": c["light"], "ratio": contrast_ratio("#000000", c["light"])},
     ]
 
     asset_records: list[dict[str, Any]] = []
@@ -696,6 +774,7 @@ def compile_trademark_dossier(
 
     return {
         "ok": True,
+        "generatorMode": generator_mode,
         "brandDir": rel_clean,
         "dossierRel": f"{rel_clean}/trademark_dossier.html",
         "manifestSha384": manifest_digest,
@@ -705,6 +784,6 @@ def compile_trademark_dossier(
         "config": spec,
         "notan": notan,
         "contrasts": contrasts,
-        "previewSvg": build_badge_svg(spec, 512),
+        "previewSvg": preview_svg or build_badge_svg(spec, 512),
         "assets": asset_records,
     }

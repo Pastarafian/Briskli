@@ -65,7 +65,7 @@
       <fieldset>
         <legend><strong>1. Integrity, Cargo Supply-Chain &amp; PQC Compliance Scorecard</strong></legend>
         <div class="callout callout-ok">
-          <p><strong>Stage 2 Verification Update (<code>build:dev</code>, <code>v0.1.0</code>, Verified 2026-12-15):</strong> <code>Cargo.toml</code> and <code>Cargo.lock</code> pass strictly offline verification (<code>cargo build --release --offline --locked</code>: <code>9</code> direct crates, <code>133</code> unique locked packages, <code>0</code> banned classical/weak crypto crates in <code>cargo tree --offline --locked</code>). All <strong><code>16/16</code></strong> Rust unit &amp; integration tests (Shamir <code>3-of-5</code> GF(2^8), Suite <code>0x01</code>/<code>0x02</code> physical isolation, Magnet tamper repair, <code>SLH-DSA</code> signed rotation, Deadman Switch, and Lock Table recovery) plus the Node/Python Image Studio &amp; Branding test suite pass with <code>0</code> open findings.</p>
+          <p><strong>Stage 2 Verification Update (<code>build:dev</code>, <code>v0.1.0</code>, Verified 2026-12-15):</strong> <code>Cargo.toml</code> and <code>Cargo.lock</code> pass strictly offline verification (<code>cargo build --release --offline --locked</code>: <code>9</code> direct crates, <code>133</code> unique locked packages, <code>0</code> banned classical/weak crypto crates in <code>cargo tree --offline --locked</code>). All <strong><code>16/16</code></strong> Rust unit &amp; integration tests, <code>37</code>-event PQC <code>selftest</code> (<code>X25519MLKEM768</code> + <code>MLKEM1024</code>), native GUI autoclose smoke test (<code>GUI_EXIT=0</code>), Node/SQLite/Worker/ImageMagick/Portal-Security integration tests, and live Browser E2E checks across MiniPaint tools and the Comments-style Branding Prompt Composer pass with <code>0</code> open findings.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -137,10 +137,10 @@
       <fieldset>
         <legend><strong>2. Detailed Cargo &amp; Cryptographic Audit Findings</strong></legend>
         <div class="callout callout-ok">
-          <p><strong>All Findings Remediated (<code>0 Open</code> / <code>6 Closed</code>):</strong> Every supply-chain, post-quantum cryptography, path-containment, and OpSec finding below has been fixed in source and re-verified on <code>2026-12-15</code> via <code>cargo test --offline --locked</code> (<code>16/16</code> ok), <code>cargo tree</code> banned-crate scan (<code>0</code> matches), full-tree OpSec scan (<code>0</code> violations), and live Portal E2E checks.</p>
+          <p><strong>All Findings Remediated (<code>0 Open</code> / <code>8 Closed</code>):</strong> Every supply-chain, post-quantum cryptography, path-containment, MiniPaint/Branding workflow, and Portal Origin security finding below has been fixed in source and re-verified on <code>2026-12-15</code> via <code>cargo test --offline --locked</code> (<code>16/16</code> ok), <code>briskli selftest</code> (<code>37</code> PQC events), native GUI autoclose smoke run, full-tree OpSec scan (<code>0</code> violations), and live Portal Browser E2E checks.</p>
         </div>
         <details open>
-          <summary>Finding Log (AUD-001 through AUD-006 -- All Remediated &amp; Verified Closed)</summary>
+          <summary>Finding Log (AUD-001 through AUD-008 -- All Remediated &amp; Verified Closed)</summary>
           <div class="table-wrap">
             <table>
               <caption>Audit findings resolved across Stage 2 Rust Cargo.lock, PQC suites, and Image Studio / Branding Suite</caption>
@@ -193,7 +193,21 @@
                   <td><code>AUD-006</code></td>
                   <td><span class="tag tag-ok">VERIFIED PASS</span></td>
                   <td><code>plugin/sidecars/viewer/vault-db.mjs</code>, <code>studio/</code> &amp; <code>worker/</code></td>
-                  <td><strong>Image Studio, SQLite CAS Vault &amp; Python Worker Security:</strong> Enforced out-of-tree <code>node:sqlite</code> + <code>SHA-384</code> CAS storage, <code>127.0.0.1</code>-only SLM CLI URL validation, relative-path traversal containment on project image reads/exports, CSP script stripping on custom SVG uploads, and strict <code>img-src 'none'</code> isolation on HTML-TKG <code>/__doc</code> iframes.</td>
+                  <td><strong>Image Studio, SQLite CAS Vault &amp; Python Worker Security:</strong> Enforced out-of-tree <code>node:sqlite</code> + <code>SHA-384</code> CAS storage, offline WinRT OCR + contour redaction, relative-path traversal containment on project image reads/exports, SVG script stripping, and strict <code>img-src 'none'</code> isolation on HTML-TKG <code>/__doc</code> iframes.</td>
+                  <td><span class="tag tag-ok">CLOSED // VERIFIED</span></td>
+                </tr>
+                <tr>
+                  <td><code>AUD-007</code></td>
+                  <td><span class="tag tag-ok">FIXED (WAS MEDIUM)</span></td>
+                  <td><code>plugin/sidecars/viewer/studio/</code> &amp; <code>worker/branding_engine.py</code></td>
+                  <td><strong>MiniPaint Usability &amp; AgentMagick Branding Workflow Overhaul:</strong> Added <code>16x16</code> SVG tool/header icons, wrapped AAA hover tooltips, contextual options bar, middle-mouse canvas panning, and fixed 7 MiniPaint tools (live object property edit &amp; double-click text edit, dimmed Crop with handles &amp; dimensions, Magic Wand marching-ants mask scoping &amp; Erase, Clone Stamp source crosshair, Polygon rubber-band, brush radius ring). Retired <code>slm_cli.py</code> and preset geometric templates in favor of a SQLite-backed Comments-style Brand Brief &amp; Per-Asset Revision Composer feeding editable Agent prompts into <code>#send-drawer</code> alongside local bespoke <code>generate.py</code> / ImageMagick compilation.</td>
+                  <td><span class="tag tag-ok">CLOSED // VERIFIED</span></td>
+                </tr>
+                <tr>
+                  <td><code>AUD-008</code></td>
+                  <td><span class="tag tag-ok">FIXED (WAS MEDIUM)</span></td>
+                  <td><code>plugin/sidecars/viewer/main.mjs</code> (<code>createPortalHttpHandler</code>)</td>
+                  <td><strong>Portal Cross-Origin Validation Hardening:</strong> Enforced <code>isAllowedLoopbackOrigin</code> across all HTTP methods (<code>GET</code> and <code>POST</code> return HTTP <code>403</code> for non-loopback <code>Origin</code> headers), retained constant-time portal token enforcement (HTTP <code>401</code>) on <code>POST</code> mutations, and verified traversal blocking (HTTP <code>400</code>/<code>403</code>).</td>
                   <td><span class="tag tag-ok">CLOSED // VERIFIED</span></td>
                 </tr>
               </tbody>

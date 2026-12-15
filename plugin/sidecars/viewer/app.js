@@ -1733,7 +1733,8 @@
     return {
       noteIds: uniq([...(a?.noteIds || []), ...(b?.noteIds || [])]),
       quoteIds: uniq([...(a?.quoteIds || []), ...(b?.quoteIds || [])]),
-      revisionIds: uniq([...(a?.revisionIds || []), ...(b?.revisionIds || [])])
+      revisionIds: uniq([...(a?.revisionIds || []), ...(b?.revisionIds || [])]),
+      brandingNoteIds: uniq([...(a?.brandingNoteIds || []), ...(b?.brandingNoteIds || [])])
     };
   }
 
@@ -1812,6 +1813,9 @@
         renderQuotesPanel();
         if (window.__briskliStudio?.refreshRevisions) {
           window.__briskliStudio.refreshRevisions();
+        }
+        if (window.__briskliStudio?.refreshBranding) {
+          window.__briskliStudio.refreshBranding();
         }
       }
       closeSendDrawer();

@@ -24,25 +24,39 @@
     k: 'point_censor'
   };
 
-  const BRAND_TEMPLATES = [
-    { id: 'prism', label: 'Prism' },
-    { id: 'shield', label: 'Shield' },
-    { id: 'hex', label: 'Hex' },
-    { id: 'monogram', label: 'Monogram' },
-    { id: 'orbit', label: 'Orbit' },
-    { id: 'diamond', label: 'Diamond' },
-    { id: 'ring', label: 'Ring' },
-    { id: 'custom', label: 'Custom SVG' }
+  const BRAND_PALETTES = [
+    { id: 'obsidian', label: 'Obsidian AAA', dark: '#0a0d12', surface: '#11161f', primary: '#e5f2ff', accent: '#59d99b', secondary: '#ffd166' },
+    { id: 'cyber', label: 'Cyber AAA', dark: '#071018', surface: '#0f1b28', primary: '#e0f7ff', accent: '#67e8f9', secondary: '#4ade80' },
+    { id: 'emerald', label: 'Emerald AAA', dark: '#07120d', surface: '#0e1d16', primary: '#ecfdf5', accent: '#4ae88a', secondary: '#7dd3fc' },
+    { id: 'amber', label: 'Amber AAA', dark: '#120d06', surface: '#1d150a', primary: '#fffbeb', accent: '#fde047', secondary: '#fb923c' },
+    { id: 'crimson', label: 'Crimson AAA', dark: '#14080b', surface: '#220e14', primary: '#fff1f2', accent: '#ffa2b2', secondary: '#fde047' },
+    { id: 'indigo', label: 'Indigo AAA', dark: '#090d16', surface: '#121826', primary: '#eef2ff', accent: '#a5b4fc', secondary: '#67e8f9' }
   ];
 
-  const BRAND_PALETTES = [
-    { id: 'indigo', label: 'Indigo', dark: '#090d16', primary: '#6366f1', accent: '#06b6d4' },
-    { id: 'cyber', label: 'Cyber', dark: '#071018', primary: '#38e2f8', accent: '#4ade80' },
-    { id: 'emerald', label: 'Emerald', dark: '#07130e', primary: '#22c55e', accent: '#38bdf8' },
-    { id: 'amber', label: 'Solar', dark: '#140e06', primary: '#f59e0b', accent: '#fef08a' },
-    { id: 'crimson', label: 'Crimson', dark: '#16080c', primary: '#f43f5e', accent: '#fb923c' },
-    { id: 'mono', label: 'Mono Ink', dark: '#0c1017', primary: '#f8fafc', accent: '#94a3b8' }
-  ];
+  const TOOL_LABELS = {
+    select: 'Select (V)',
+    arrow: 'Arrow (A)',
+    line: 'Line (L)',
+    rect: 'Rect (R)',
+    circle: 'Circle (O)',
+    polygon: 'Polygon (P)',
+    brush: 'Brush (B)',
+    pencil: 'Pencil (N)',
+    eraser: 'Eraser (E)',
+    text: 'Text (T)',
+    eyedropper: 'Eyedropper (I)',
+    fill: 'Fill (G)',
+    gradient: 'Gradient',
+    crop: 'Crop (C)',
+    magic_wand: 'Magic Wand (W)',
+    clone: 'Clone Stamp (S)',
+    change_color: 'Color Swap',
+    retouch_blur: 'Blur Brush',
+    retouch_sharpen: 'Sharpen Brush',
+    retouch_desat: 'Desat Brush',
+    censor: 'Censor Box (X)',
+    point_censor: 'Point Censor (K)'
+  };
 
   function hexToRgb(hex, fallback = '#6366f1') {
     let raw = String(hex || fallback).trim().replace(/^#/, '');
@@ -118,7 +132,9 @@
       dimPill: $('studio-dim-pill'),
       peekBtn: $('btn-peek-original'),
       undoBtn: $('btn-studio-undo'),
+      undoLabel: $('studio-undo-label'),
       redoBtn: $('btn-studio-redo'),
+      redoLabel: $('studio-redo-label'),
       dupBtn: $('btn-studio-dup'),
       copyImgBtn: $('btn-studio-copy-img'),
       gridBtn: $('btn-studio-grid'),
@@ -141,12 +157,47 @@
       censorModeSelect: $('studio-censor-mode'),
       cropApplyBtn: $('btn-apply-crop'),
       cloneHint: $('studio-clone-hint'),
+      // Context Bar controls
+      contextBar: $('studio-context-bar'),
+      ctxGroups: document.querySelectorAll('[data-ctx-group]'),
+      ctxActiveBadge: $('ctx-active-tool-badge'),
+      ctxColorPrimary: $('ctx-color-primary'),
+      ctxColorFill: $('ctx-color-fill'),
+      ctxFillToggle: $('ctx-fill-toggle'),
+      ctxStrokeSize: $('ctx-stroke-size'),
+      ctxStrokeSizeVal: $('ctx-stroke-size-val'),
+      ctxOpacity: $('ctx-opacity'),
+      ctxOpacityVal: $('ctx-opacity-val'),
+      ctxSelectedBadge: $('ctx-selected-badge'),
+      ctxEditTextBtn: $('btn-ctx-edit-text'),
+      ctxDupBtn: $('btn-ctx-dup'),
+      ctxDelBtn: $('btn-ctx-del'),
+      ctxCropDim: $('ctx-crop-dim'),
+      ctxCropApplyBtn: $('btn-ctx-crop-apply'),
+      ctxCropCancelBtn: $('btn-ctx-crop-cancel'),
+      ctxWandBounds: $('ctx-wand-bounds'),
+      ctxTolerance: $('ctx-tolerance'),
+      ctxToleranceVal: $('ctx-tolerance-val'),
+      ctxWandFillBtn: $('btn-ctx-wand-fill'),
+      ctxWandEraseBtn: $('btn-ctx-wand-erase'),
+      ctxWandClearBtn: $('btn-ctx-wand-clear'),
+      ctxCloneSource: $('ctx-clone-source'),
+      ctxCloneResetBtn: $('btn-ctx-clone-reset'),
+      ctxPolyCount: $('ctx-poly-count'),
+      ctxPolyCloseBtn: $('btn-ctx-poly-close'),
+      ctxPolyCancelBtn: $('btn-ctx-poly-cancel'),
+      ctxCensorMode: $('ctx-censor-mode'),
+      ctxAutoCensorBtn: $('btn-ctx-auto-censor'),
+      ctxFontSize: $('ctx-font-size'),
+      ctxFontSizeVal: $('ctx-font-size-val'),
       textInputWrap: $('studio-text-prompt-wrap'),
       textInput: $('studio-text-prompt-input'),
       textOkBtn: $('btn-text-prompt-ok'),
       textCancelBtn: $('btn-text-prompt-cancel'),
       autoCensorBtn: $('btn-auto-censor'),
       censorWarnBar: $('studio-censor-warn'),
+      brandRedlinePill: $('studio-brand-redline-pill'),
+      attachBrandRedlineBtn: $('btn-attach-brand-redline'),
       commentInput: $('studio-comment-input'),
       saveRevBtn: $('btn-save-revision'),
       sendImageBtn: $('btn-send-image-agent'),
@@ -178,36 +229,42 @@
       revFilterBtns: document.querySelectorAll('[data-rev-filter]'),
       inspTabs: document.querySelectorAll('[data-insp-tab]'),
       inspPanes: document.querySelectorAll('[data-insp-pane]'),
-      // Visual Branding Suite controls
+      // Comments-Style Brand Brief & Per-Asset Revision Composer controls
       brandDirLabel: $('brand-discovered-dir'),
+      brandGeneratorPill: $('brand-generator-pill'),
+      brandRefreshBtn: $('btn-brand-refresh'),
+      brandSaveBriefBtn: $('btn-brand-save-brief'),
       brandNameInput: $('brand-name-input'),
       brandTaglineInput: $('brand-tagline-input'),
       brandBadgeInput: $('brand-badge-input'),
-      brandTemplateGrid: $('brand-template-grid'),
-      brandCustomBox: $('brand-custom-svg-box'),
-      brandCustomInput: $('brand-custom-svg-input'),
-      brandUploadSvgBtn: $('btn-brand-upload-svg'),
-      brandUploadSvgFile: $('brand-upload-svg-file'),
+      brandDirectionInput: $('brand-direction-input'),
       brandPaletteGrid: $('brand-palette-presets'),
+      brandCanvasInput: $('brand-canvas-color'),
       brandPrimaryInput: $('brand-primary-color'),
       brandAccentInput: $('brand-accent-color'),
-      brandCanvasInput: $('brand-canvas-color'),
-      brandRadiusInput: $('brand-radius-input'),
-      brandRadiusVal: $('brand-radius-val'),
-      brandGlowToggle: $('brand-glow-toggle'),
+      brandSecondaryInput: $('brand-secondary-color'),
+      brandSurfaceInput: $('brand-surface-color'),
       brandAaaPill: $('brand-aaa-pill'),
-      brandSlmInput: $('brand-slm-input'),
-      brandSlmRunBtn: $('btn-brand-slm-run'),
-      brandToPaintBtn: $('btn-brand-to-paint'),
-      brandDownloadSvgBtn: $('btn-brand-download-svg'),
+      brandContrastList: $('brand-contrast-list'),
+      brandSketchNewBtn: $('btn-brand-sketch-new'),
+      brandAttachCanvasBtn: $('btn-brand-attach-canvas'),
+      brandClearSketchBtn: $('btn-brand-clear-sketch'),
+      brandSketchPreview: $('brand-sketch-preview'),
+      brandSendPromptBtn: $('btn-brand-send-prompt'),
       brandCompileBtn: $('btn-brand-compile'),
       brandFreeVramBtn: $('btn-brand-free-vram'),
       brandOpenDossierBtn: $('btn-brand-open-dossier'),
-      brandSlmLog: $('brand-slm-log'),
+      brandSendOpenBtn: $('btn-brand-send-open'),
+      brandNoteFilterBtns: document.querySelectorAll('[data-brand-note-filter]'),
+      brandNoteTargetLabel: $('brand-note-target-label'),
+      brandCancelTargetBtn: $('btn-brand-cancel-target'),
+      brandGeneralNoteInput: $('brand-general-note-input'),
+      brandAddNoteBtn: $('btn-brand-add-note'),
+      brandNotesList: $('brand-notes-list'),
+      brandNoteCount: $('brand-note-count'),
       brandSvgPreview: $('brand-svg-preview'),
       brandAssetsGrid: $('brand-assets-grid'),
       brandAssetCount: $('brand-asset-count'),
-      brandStageBtns: document.querySelectorAll('[data-brand-stage]'),
       brandCatBtns: document.querySelectorAll('[data-brand-cat]')
     };
 
@@ -221,20 +278,32 @@
       title: 'Canvas Layer 0',
       parentId: '',
       pendingTextPos: null,
+      editingTextId: '',
       projectImages: [],
       revisions: [],
-      brandStage: 'board',
       brandCat: 'all',
-      brandingDirty: false,
+      brandNoteFilter: 'open',
+      brandNoteTarget: { rel: '', label: 'Suite Overview' },
+      brandRedlineMode: { active: false, kind: '', assetRel: '', assetLabel: '' },
       brandingOutDir: 'branding',
+      brandingHasGeneratePy: false,
       brandingDossierDoc: '',
+      brandingPreviewSvg: '',
       brandingAssets: [],
-      brandSpec: {
-        brand: { name: 'Briskli', tagline: 'VECTOR-TO-RASTER ASSET ENGINE', badge_label: 'PRODUCTION SUITE' },
-        shape: 'prism',
-        customSvg: '',
-        colors: { primary: '#6366f1', accent: '#06b6d4', canvas_dark: '#090d16', light: '#ffffff' },
-        geometry: { strokeWidth: 6, cornerRadius: 140, glow: true }
+      brandingNotes: [],
+      brandBrief: {
+        brandName: 'Briskli',
+        tagline: 'VECTOR-TO-RASTER WORKBENCH',
+        badge: 'PRODUCTION SUITE',
+        direction: '',
+        backgroundHex: '#0A0D12',
+        primaryHex: '#E5F2FF',
+        accentHex: '#59D99B',
+        secondaryHex: '#FFD166',
+        surfaceHex: '#11161F',
+        outDir: 'branding',
+        sketchHash: '',
+        sketchPath: ''
       }
     };
 
@@ -253,13 +322,101 @@
       if (!engine) return;
       const counts = engine.getHistoryCounts();
       if (ui.undoBtn) {
-        ui.undoBtn.textContent = `Undo (${counts.undo})`;
+        if (ui.undoLabel) ui.undoLabel.textContent = `Undo (${counts.undo})`;
         ui.undoBtn.disabled = counts.undo === 0;
       }
       if (ui.redoBtn) {
-        ui.redoBtn.textContent = `Redo (${counts.redo})`;
+        if (ui.redoLabel) ui.redoLabel.textContent = `Redo (${counts.redo})`;
         ui.redoBtn.disabled = counts.redo === 0;
       }
+    }
+
+    function syncPaintControlsFromState(selObj = null) {
+      if (!engine) return;
+      const stroke = selObj?.color || engine.strokeColor || '#ff3b3b';
+      const fill = selObj?.fillColor || engine.fillColor || '#22c55e';
+      const fillOn = selObj ? Boolean(selObj.fillColor) : Boolean(engine.fillShape);
+      const size = selObj?.lineWidth || engine.lineWidth || 4;
+      const opPct = Math.round((selObj?.opacity ?? engine.opacity ?? 1) * 100);
+      const fSize = selObj?.fontSize || engine.fontSize || 18;
+
+      if (ui.colorPrimary) ui.colorPrimary.value = stroke;
+      if (ui.ctxColorPrimary) ui.ctxColorPrimary.value = stroke;
+      if (ui.colorFill) ui.colorFill.value = fill;
+      if (ui.ctxColorFill) ui.ctxColorFill.value = fill;
+      if (ui.fillToggle) ui.fillToggle.checked = fillOn;
+      if (ui.ctxFillToggle) ui.ctxFillToggle.checked = fillOn;
+      if (ui.strokeSize) ui.strokeSize.value = String(size);
+      if (ui.ctxStrokeSize) ui.ctxStrokeSize.value = String(size);
+      if (ui.strokeSizeVal) ui.strokeSizeVal.textContent = `${size}px`;
+      if (ui.ctxStrokeSizeVal) ui.ctxStrokeSizeVal.textContent = `${size}px`;
+      if (ui.opacityInput) ui.opacityInput.value = String(opPct);
+      if (ui.ctxOpacity) ui.ctxOpacity.value = String(opPct);
+      if (ui.opacityVal) ui.opacityVal.textContent = `${opPct}%`;
+      if (ui.ctxOpacityVal) ui.ctxOpacityVal.textContent = `${opPct}%`;
+      if (ui.toleranceInput) ui.toleranceInput.value = String(engine.tolerance);
+      if (ui.ctxTolerance) ui.ctxTolerance.value = String(engine.tolerance);
+      if (ui.toleranceVal) ui.toleranceVal.textContent = String(engine.tolerance);
+      if (ui.ctxToleranceVal) ui.ctxToleranceVal.textContent = String(engine.tolerance);
+      if (ui.fontSizeInput) ui.fontSizeInput.value = String(fSize);
+      if (ui.ctxFontSize) ui.ctxFontSize.value = String(fSize);
+      if (ui.ctxFontSizeVal) ui.ctxFontSizeVal.textContent = `${fSize}px`;
+      if (ui.censorModeSelect) ui.censorModeSelect.value = engine.censorMode || 'solid';
+      if (ui.ctxCensorMode) ui.ctxCensorMode.value = engine.censorMode || 'solid';
+    }
+
+    function syncContextBar() {
+      if (!engine || !ui.contextBar) return;
+      const tool = engine.tool;
+      const selObj = engine.getSelectedObject?.() || null;
+      if (ui.ctxActiveBadge) {
+        ui.ctxActiveBadge.textContent = TOOL_LABELS[tool] || tool;
+      }
+
+      const showGroups = new Set(['always']);
+      if (tool === 'select' || selObj) showGroups.add('select');
+      if (tool === 'crop') showGroups.add('crop');
+      if (tool === 'magic_wand' || engine.magicMask) showGroups.add('magic_wand');
+      if (tool === 'clone') showGroups.add('clone');
+      if (tool === 'polygon') showGroups.add('polygon');
+      if (tool === 'censor' || tool === 'point_censor') showGroups.add('censor');
+      if (tool === 'text' || selObj?.type === 'text') showGroups.add('text');
+
+      ui.ctxGroups?.forEach((grp) => {
+        const name = grp.dataset.ctxGroup;
+        grp.classList.toggle('hidden', !showGroups.has(name));
+      });
+
+      if (ui.ctxSelectedBadge) {
+        ui.ctxSelectedBadge.textContent = selObj
+          ? `Selected: ${selObj.type.toUpperCase()}${selObj.type === 'text' ? ` "${String(selObj.text || '').slice(0, 14)}"` : ''}`
+          : 'No object selected';
+      }
+      ui.ctxEditTextBtn?.classList.toggle('hidden', selObj?.type !== 'text');
+      if (ui.ctxDupBtn) ui.ctxDupBtn.disabled = !selObj;
+      if (ui.ctxDelBtn) ui.ctxDelBtn.disabled = !selObj;
+
+      if (ui.ctxCropDim) {
+        ui.ctxCropDim.textContent =
+          engine.activeMarquee && tool === 'crop'
+            ? `${Math.round(engine.activeMarquee.w)} x ${Math.round(engine.activeMarquee.h)} px`
+            : 'Drag crop box on canvas';
+      }
+      if (ui.ctxWandBounds) {
+        ui.ctxWandBounds.textContent = engine.magicMask?.bounds
+          ? `Mask ${engine.magicMask.bounds.w}x${engine.magicMask.bounds.h}px`
+          : 'Click canvas region';
+      }
+      if (ui.ctxCloneSource) {
+        ui.ctxCloneSource.textContent = engine.cloneSource
+          ? `Source (${engine.cloneSource.x}, ${engine.cloneSource.y})`
+          : 'Click canvas to set source';
+      }
+      if (ui.ctxPolyCount) {
+        ui.ctxPolyCount.textContent = `${engine.polygonDraft?.length || 0} pts`;
+      }
+
+      syncPaintControlsFromState(selObj);
     }
 
     function refreshMetaAndHistogram(reason) {
@@ -273,8 +430,10 @@
         const comp = engine.getCompositeImageData();
         window.BriskliStudioFilters.drawHistogram(ui.histogram, comp);
       }
-      ui.cropApplyBtn?.classList.toggle('hidden', !(engine.activeMarquee && engine.activeMarquee.w >= 8 && engine.activeMarquee.h >= 8));
+      const cropReady = engine.tool === 'crop' && engine.activeMarquee && engine.activeMarquee.w >= 8 && engine.activeMarquee.h >= 8;
+      ui.cropApplyBtn?.classList.toggle('hidden', !cropReady);
       syncHistoryButtons();
+      syncContextBar();
       if (reason === 'load' && ui.canvasStage) {
         const fitted = engine.fitToContainer(ui.canvasStage);
         ui.dimPill.textContent = `${engine.width}x${engine.height}px (${Math.round(fitted * 100)}%)`;
@@ -282,23 +441,37 @@
       }
     }
 
+    function openTextEditPrompt(obj) {
+      if (!obj || obj.type !== 'text') return;
+      studioState.editingTextId = obj.id;
+      studioState.pendingTextPos = { x: obj.x1, y: obj.y1 };
+      if (ui.textOkBtn) ui.textOkBtn.textContent = 'Update Text';
+      ui.textInputWrap?.classList.remove('hidden');
+      ui.textInput.value = obj.text || '';
+      ui.textInput.focus();
+      ui.textInput.select?.();
+    }
+
     engine = new window.BriskliTwoLayerEngine(ui.canvas, (reason, detail) => {
       if (reason === 'eyedropper' && detail?.color) {
-        ui.colorPrimary.value = detail.color;
         showToast(`Sampled color ${detail.color}`);
       } else if (reason === 'clone_source') {
         showToast(`Clone source set (${detail.x}, ${detail.y})`);
       } else if (reason === 'text_prompt') {
+        studioState.editingTextId = '';
         studioState.pendingTextPos = detail;
+        if (ui.textOkBtn) ui.textOkBtn.textContent = 'Place Text';
         ui.textInputWrap?.classList.remove('hidden');
         ui.textInput.value = '';
         ui.textInput.focus();
+      } else if (reason === 'text_edit' && detail?.object) {
+        openTextEditPrompt(detail.object);
       } else if (reason === 'polygon_point') {
-        showToast(`Polygon vertex #${detail.count} (press Enter or double-click to close)`);
+        showToast(`Polygon vertex #${detail.count} (click 1st vertex or Enter to close)`);
       } else if (reason === 'point_censor_click') {
         runPointCensor(detail.x, detail.y);
       } else if (reason === 'magic_wand') {
-        showToast(`Magic Wand selected ${detail.bounds.w}x${detail.bounds.h}px`);
+        showToast(`Magic Wand selected ${detail.bounds.w}x${detail.bounds.h}px mask`);
       }
       refreshMetaAndHistogram(reason);
     });
@@ -431,12 +604,50 @@
       { passive: false }
     );
 
+    // Middle-mouse drag panning on #studio-canvas-stage
+    let middlePan = null;
+    ui.canvasStage?.addEventListener('pointerdown', (e) => {
+      if (e.button !== 1) return;
+      e.preventDefault();
+      middlePan = {
+        x: e.clientX,
+        y: e.clientY,
+        scrollLeft: ui.canvasStage.scrollLeft,
+        scrollTop: ui.canvasStage.scrollTop
+      };
+      ui.canvasStage.classList.add('panning');
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!middlePan || !ui.canvasStage) return;
+      ui.canvasStage.scrollLeft = middlePan.scrollLeft - (e.clientX - middlePan.x);
+      ui.canvasStage.scrollTop = middlePan.scrollTop - (e.clientY - middlePan.y);
+    });
+    window.addEventListener('pointerup', () => {
+      if (!middlePan) return;
+      middlePan = null;
+      ui.canvasStage?.classList.remove('panning');
+    });
+    ui.canvasStage?.addEventListener('auxclick', (e) => {
+      if (e.button === 1) e.preventDefault();
+    });
+
     ui.clearLayer1Btn?.addEventListener('click', () => {
       engine.clearLayer1();
       showToast('Cleared Layer 1 (Original Layer 0 preserved)');
     });
+    function deleteSelectionOrMask() {
+      if (engine.deleteSelectedObject()) {
+        showToast('Deleted selected object');
+        return true;
+      }
+      if (engine.eraseMagicSelection?.()) {
+        showToast('Erased Magic Wand masked pixels');
+        return true;
+      }
+      return false;
+    }
     ui.delObjBtn?.addEventListener('click', () => {
-      if (!engine.deleteSelectedObject()) showToast('Select an annotation with Select (V) first', true);
+      if (!deleteSelectionOrMask()) showToast('Select an annotation (V) or Magic Wand region (W) first', true);
     });
 
     ui.shortcutsBtn?.addEventListener('click', (e) => {
@@ -445,51 +656,157 @@
       ui.shortcutsBtn.setAttribute('aria-expanded', hidden ? 'false' : 'true');
     });
 
+    function applyStrokeColorChange(col) {
+      engine.strokeColor = col;
+      if (ui.colorPrimary) ui.colorPrimary.value = col;
+      if (ui.ctxColorPrimary) ui.ctxColorPrimary.value = col;
+      if (engine.getSelectedObject?.()) {
+        engine.updateSelectedObjectProps({ color: col }, true);
+      }
+    }
+    function applyFillColorChange(col) {
+      engine.fillColor = col;
+      if (ui.colorFill) ui.colorFill.value = col;
+      if (ui.ctxColorFill) ui.ctxColorFill.value = col;
+      if (engine.getSelectedObject?.() && engine.fillShape) {
+        engine.updateSelectedObjectProps({ fillColor: col }, true);
+      }
+    }
+    function applyFillToggleChange(checked) {
+      engine.fillShape = Boolean(checked);
+      if (ui.fillToggle) ui.fillToggle.checked = engine.fillShape;
+      if (ui.ctxFillToggle) ui.ctxFillToggle.checked = engine.fillShape;
+      if (engine.getSelectedObject?.()) {
+        engine.updateSelectedObjectProps({ fillColor: engine.fillShape ? engine.fillColor : '' }, true);
+      }
+    }
+    function applyStrokeSizeChange(px) {
+      const val = Math.max(1, Math.min(48, Number(px) || 4));
+      engine.lineWidth = val;
+      if (ui.strokeSize) ui.strokeSize.value = String(val);
+      if (ui.ctxStrokeSize) ui.ctxStrokeSize.value = String(val);
+      if (ui.strokeSizeVal) ui.strokeSizeVal.textContent = `${val}px`;
+      if (ui.ctxStrokeSizeVal) ui.ctxStrokeSizeVal.textContent = `${val}px`;
+      if (engine.getSelectedObject?.()) {
+        engine.updateSelectedObjectProps({ lineWidth: val }, false);
+      }
+    }
+    function applyOpacityChange(pctRaw) {
+      const pct = Math.max(10, Math.min(100, Number(pctRaw) || 100));
+      engine.opacity = pct / 100;
+      if (ui.opacityInput) ui.opacityInput.value = String(pct);
+      if (ui.ctxOpacity) ui.ctxOpacity.value = String(pct);
+      if (ui.opacityVal) ui.opacityVal.textContent = `${pct}%`;
+      if (ui.ctxOpacityVal) ui.ctxOpacityVal.textContent = `${pct}%`;
+      if (engine.getSelectedObject?.()) {
+        engine.updateSelectedObjectProps({ opacity: pct / 100 }, false);
+      }
+    }
+    function applyToleranceChange(tolRaw) {
+      const tol = Math.max(2, Math.min(120, Number(tolRaw) || 24));
+      engine.tolerance = tol;
+      if (ui.toleranceInput) ui.toleranceInput.value = String(tol);
+      if (ui.ctxTolerance) ui.ctxTolerance.value = String(tol);
+      if (ui.toleranceVal) ui.toleranceVal.textContent = String(tol);
+      if (ui.ctxToleranceVal) ui.ctxToleranceVal.textContent = String(tol);
+    }
+    function applyFontSizeChange(pxRaw) {
+      const fs = Math.max(10, Math.min(64, Number(pxRaw) || 18));
+      engine.fontSize = fs;
+      if (ui.fontSizeInput) ui.fontSizeInput.value = String(fs);
+      if (ui.ctxFontSize) ui.ctxFontSize.value = String(fs);
+      if (ui.ctxFontSizeVal) ui.ctxFontSizeVal.textContent = `${fs}px`;
+      if (engine.getSelectedObject?.()?.type === 'text') {
+        engine.updateSelectedObjectProps({ fontSize: fs }, false);
+      }
+    }
+    function applyCensorModeChange(mode) {
+      engine.censorMode = mode || 'solid';
+      if (ui.censorModeSelect) ui.censorModeSelect.value = engine.censorMode;
+      if (ui.ctxCensorMode) ui.ctxCensorMode.value = engine.censorMode;
+    }
+
     document.querySelectorAll('[data-studio-swatch]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const col = btn.dataset.studioSwatch;
-        engine.strokeColor = col;
-        if (ui.colorPrimary) ui.colorPrimary.value = col;
-      });
+      btn.addEventListener('click', () => applyStrokeColorChange(btn.dataset.studioSwatch));
     });
 
     ui.swapColorsBtn?.addEventListener('click', () => {
       const a = ui.colorPrimary.value;
       const b = ui.colorFill.value;
-      ui.colorPrimary.value = b;
-      ui.colorFill.value = a;
-      engine.strokeColor = b;
-      engine.fillColor = a;
+      applyStrokeColorChange(b);
+      applyFillColorChange(a);
     });
 
-    ui.colorPrimary?.addEventListener('input', () => {
-      engine.strokeColor = ui.colorPrimary.value;
+    ui.colorPrimary?.addEventListener('input', () => applyStrokeColorChange(ui.colorPrimary.value));
+    ui.ctxColorPrimary?.addEventListener('input', () => applyStrokeColorChange(ui.ctxColorPrimary.value));
+    ui.colorFill?.addEventListener('input', () => applyFillColorChange(ui.colorFill.value));
+    ui.ctxColorFill?.addEventListener('input', () => applyFillColorChange(ui.ctxColorFill.value));
+    ui.fillToggle?.addEventListener('change', () => applyFillToggleChange(ui.fillToggle.checked));
+    ui.ctxFillToggle?.addEventListener('change', () => applyFillToggleChange(ui.ctxFillToggle.checked));
+    ui.strokeSize?.addEventListener('input', () => applyStrokeSizeChange(ui.strokeSize.value));
+    ui.ctxStrokeSize?.addEventListener('input', () => applyStrokeSizeChange(ui.ctxStrokeSize.value));
+    ui.opacityInput?.addEventListener('input', () => applyOpacityChange(ui.opacityInput.value));
+    ui.ctxOpacity?.addEventListener('input', () => applyOpacityChange(ui.ctxOpacity.value));
+    ui.toleranceInput?.addEventListener('input', () => applyToleranceChange(ui.toleranceInput.value));
+    ui.ctxTolerance?.addEventListener('input', () => applyToleranceChange(ui.ctxTolerance.value));
+    ui.fontSizeInput?.addEventListener('input', () => applyFontSizeChange(ui.fontSizeInput.value));
+    ui.ctxFontSize?.addEventListener('input', () => applyFontSizeChange(ui.ctxFontSize.value));
+    ui.censorModeSelect?.addEventListener('change', () => applyCensorModeChange(ui.censorModeSelect.value));
+    ui.ctxCensorMode?.addEventListener('change', () => applyCensorModeChange(ui.ctxCensorMode.value));
+
+    ui.ctxDupBtn?.addEventListener('click', () => ui.dupBtn?.click());
+    ui.ctxDelBtn?.addEventListener('click', () => ui.delObjBtn?.click());
+    ui.ctxEditTextBtn?.addEventListener('click', () => {
+      const sel = engine.getSelectedObject?.();
+      if (sel?.type === 'text') openTextEditPrompt(sel);
     });
-    ui.colorFill?.addEventListener('input', () => {
-      engine.fillColor = ui.colorFill.value;
+    ui.ctxCropApplyBtn?.addEventListener('click', () => ui.cropApplyBtn?.click());
+    ui.ctxCropCancelBtn?.addEventListener('click', () => {
+      engine.clearCropSelection?.();
+      showToast('Cleared crop selection');
     });
-    ui.fillToggle?.addEventListener('change', () => {
-      engine.fillShape = Boolean(ui.fillToggle.checked);
+    ui.ctxWandFillBtn?.addEventListener('click', () => {
+      if (!engine.magicMask?.mask) {
+        showToast('Select a region with Magic Wand (W) first', true);
+        return;
+      }
+      engine.pushUndo();
+      const l1 = engine.layer1Ctx.getImageData(0, 0, engine.width, engine.height);
+      const next = window.BriskliStudioFilters.applyMaskFill(
+        l1,
+        engine.magicMask.mask,
+        engine.strokeColor,
+        Math.round((engine.opacity ?? 1) * 255)
+      );
+      engine.layer1Ctx.putImageData(next, 0, 0);
+      engine.render();
+      engine.onStateChange('fill');
+      showToast('Filled Magic Wand selection');
     });
-    ui.strokeSize?.addEventListener('input', () => {
-      engine.lineWidth = Number(ui.strokeSize.value) || 4;
-      if (ui.strokeSizeVal) ui.strokeSizeVal.textContent = `${engine.lineWidth}px`;
+    ui.ctxWandEraseBtn?.addEventListener('click', () => {
+      if (!engine.eraseMagicSelection?.()) showToast('No Magic Wand mask active', true);
+      else showToast('Erased Magic Wand selection');
     });
-    ui.opacityInput?.addEventListener('input', () => {
-      const pct = Number(ui.opacityInput.value) || 100;
-      engine.opacity = pct / 100;
-      if (ui.opacityVal) ui.opacityVal.textContent = `${pct}%`;
+    ui.ctxWandClearBtn?.addEventListener('click', () => {
+      engine.clearMagicMask?.();
+      showToast('Cleared Magic Wand mask');
     });
-    ui.toleranceInput?.addEventListener('input', () => {
-      engine.tolerance = Number(ui.toleranceInput.value) || 24;
-      if (ui.toleranceVal) ui.toleranceVal.textContent = String(engine.tolerance);
+    ui.ctxCloneResetBtn?.addEventListener('click', () => {
+      engine.cloneSource = null;
+      engine.render();
+      syncContextBar();
+      showToast('Clone source cleared — click canvas to pick new source');
     });
-    ui.fontSizeInput?.addEventListener('input', () => {
-      engine.fontSize = Number(ui.fontSizeInput.value) || 18;
+    ui.ctxPolyCloseBtn?.addEventListener('click', () => {
+      if (engine.polygonDraft.length < 3) showToast('Place at least 3 polygon points first', true);
+      else engine.commitPolygonDraft();
     });
-    ui.censorModeSelect?.addEventListener('change', () => {
-      engine.censorMode = ui.censorModeSelect.value || 'solid';
+    ui.ctxPolyCancelBtn?.addEventListener('click', () => {
+      engine.polygonDraft = [];
+      engine.render();
+      syncContextBar();
     });
+    ui.ctxAutoCensorBtn?.addEventListener('click', () => ui.autoCensorBtn?.click());
 
     ui.cropApplyBtn?.addEventListener('click', () => {
       const m = engine.activeMarquee;
@@ -499,13 +816,23 @@
     });
 
     ui.textOkBtn?.addEventListener('click', () => {
+      if (studioState.editingTextId) {
+        engine.selectedObjectId = studioState.editingTextId;
+        engine.updateSelectedObjectProps({ text: ui.textInput.value }, true);
+        studioState.editingTextId = '';
+        if (ui.textOkBtn) ui.textOkBtn.textContent = 'Place Text';
+        ui.textInputWrap?.classList.add('hidden');
+        return;
+      }
       const pos = studioState.pendingTextPos || { x: 40, y: 40 };
       engine.addTextObject(pos.x, pos.y, ui.textInput.value);
       studioState.pendingTextPos = null;
       ui.textInputWrap?.classList.add('hidden');
     });
     ui.textCancelBtn?.addEventListener('click', () => {
+      studioState.editingTextId = '';
       studioState.pendingTextPos = null;
+      if (ui.textOkBtn) ui.textOkBtn.textContent = 'Place Text';
       ui.textInputWrap?.classList.add('hidden');
     });
     ui.textInput?.addEventListener('keydown', (e) => {
@@ -909,13 +1236,20 @@
             e.stopImmediatePropagation();
             engine.polygonDraft = [];
             engine.render();
+            syncContextBar();
+            return;
+          }
+          if (engine.magicMask) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            engine.clearMagicMask?.();
+            refreshMetaAndHistogram();
             return;
           }
           if (engine.activeMarquee) {
             e.preventDefault();
             e.stopImmediatePropagation();
-            engine.activeMarquee = null;
-            engine.render();
+            engine.clearCropSelection?.();
             refreshMetaAndHistogram();
             return;
           }
@@ -924,6 +1258,7 @@
             e.stopImmediatePropagation();
             engine.selectedObjectId = '';
             engine.render();
+            syncContextBar();
             return;
           }
           return;
@@ -988,7 +1323,7 @@
         }
         if (e.key === 'Delete' || e.key === 'Backspace') {
           e.preventDefault();
-          engine.deleteSelectedObject();
+          deleteSelectionOrMask();
           return;
         }
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
@@ -1047,210 +1382,127 @@
     });
 
     // =========================================================================
-    // Visual AgentMagick Branding Suite (Instant Client-Side SVG + 39-Asset Compile)
+    // Comments-Style AgentMagick Brand Brief & Per-Asset Revision Composer
     // =========================================================================
-    function enrichedSpec(rawSpec = studioState.brandSpec) {
-      const c = rawSpec.colors || {};
-      const pri = c.primary || '#6366f1';
-      const acc = c.accent || '#06b6d4';
-      const dark = c.canvas_dark || c.dark || '#090d16';
-      return {
-        brand: {
-          name: (rawSpec.brand?.name || 'Briskli').trim() || 'Briskli',
-          tagline: (rawSpec.brand?.tagline || 'VECTOR-TO-RASTER ASSET ENGINE').trim(),
-          badge_label: (rawSpec.brand?.badge_label || 'PRODUCTION SUITE').trim()
-        },
-        shape: rawSpec.shape || 'prism',
-        customSvg: rawSpec.customSvg || '',
-        colors: {
-          primary: pri,
-          primary_light: c.primary_light || mixHex(pri, '#ffffff', 0.32),
-          primary_dark: c.primary_dark || mixHex(pri, '#000000', 0.32),
-          accent: acc,
-          accent_light: c.accent_light || mixHex(acc, '#ffffff', 0.32),
-          accent_dark: c.accent_dark || mixHex(acc, '#000000', 0.32),
-          highlight: '#ffffff',
-          canvas_dark: dark,
-          canvas_dark_secondary: mixHex(dark, '#000000', 0.35),
-          light: '#ffffff'
-        },
-        geometry: {
-          strokeWidth: Number(rawSpec.geometry?.strokeWidth || 6),
-          cornerRadius: Number(rawSpec.geometry?.cornerRadius ?? 140),
-          glow: rawSpec.geometry?.glow !== false
+    function syncBrandRedlineBanner() {
+      const rm = studioState.brandRedlineMode;
+      const active = Boolean(rm && rm.active);
+      ui.attachBrandRedlineBtn?.classList.toggle('hidden', !active);
+      ui.brandRedlinePill?.classList.toggle('hidden', !active);
+      if (active) {
+        if (ui.attachBrandRedlineBtn) {
+          ui.attachBrandRedlineBtn.textContent = rm.kind === 'sketch' ? 'Save Sketch to Brief' : 'Save to Brand Revisions';
         }
-      };
+        if (ui.brandRedlinePill) {
+          ui.brandRedlinePill.textContent = rm.kind === 'sketch' ? 'Brand Concept Sketch' : `Redlining: ${rm.assetLabel}`;
+        }
+      }
     }
 
-    let svgSeq = 0;
-    function clientSvgDefs(spec, pfx) {
-      const c = spec.colors;
-      const glowFilter = spec.geometry.glow
-        ? `<filter id="${pfx}-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="10" result="blur"/><feComposite in="SourceGraphic" in2="blur" operator="over"/></filter>`
-        : '';
-      return (
-        `<linearGradient id="${pfx}-pri" x1="0%" y1="100%" x2="100%" y2="0%">` +
-        `<stop offset="0%" stop-color="${c.primary_dark}"/><stop offset="50%" stop-color="${c.primary}"/><stop offset="100%" stop-color="${c.primary_light}"/></linearGradient>` +
-        `<linearGradient id="${pfx}-acc" x1="0%" y1="0%" x2="100%" y2="100%">` +
-        `<stop offset="0%" stop-color="${c.accent_light}"/><stop offset="50%" stop-color="${c.accent}"/><stop offset="100%" stop-color="${c.accent_dark}"/></linearGradient>` +
-        `<linearGradient id="${pfx}-bg" x1="0%" y1="0%" x2="100%" y2="100%">` +
-        `<stop offset="0%" stop-color="${c.canvas_dark}"/><stop offset="100%" stop-color="${c.canvas_dark_secondary}"/></linearGradient>` +
-        glowFilter
-      );
-    }
-
-    function clientMarkElements(spec, pfx, monoColor = null, shapeOverride = null) {
-      const shape = shapeOverride || spec.shape;
-      const c = spec.colors;
-      const st = spec.geometry.strokeWidth;
-      const priF = monoColor || `url(#${pfx}-pri)`;
-      const accF = monoColor || `url(#${pfx}-acc)`;
-      const hi = monoColor || c.highlight;
-
-      if (shape === 'custom' && spec.customSvg) {
-        return spec.customSvg;
-      }
-      if (shape === 'shield') {
-        return (
-          `<circle cx="300" cy="300" r="228" fill="${priF}" opacity="0.08"/>` +
-          `<path d="M300 84 L484 156 V306 C484 416 400 486 300 524 C200 486 116 416 116 306 V156 Z" fill="none" stroke="${priF}" stroke-width="${st * 2.8}" stroke-linejoin="round"/>` +
-          `<polygon points="300,176 404,296 300,418 196,296" fill="${accF}" opacity="0.92"/>`
-        );
-      }
-      if (shape === 'hex') {
-        return (
-          `<polygon points="300,76 494,188 494,412 300,524 106,412 106,188" fill="none" stroke="${priF}" stroke-width="${st * 2.8}" stroke-linejoin="round"/>` +
-          `<polygon points="300,152 428,226 428,374 300,448 172,374 172,226" fill="${accF}" opacity="0.88"/>`
-        );
-      }
-      if (shape === 'monogram') {
-        const init = esc(initialsFromName(spec.brand.name));
-        return (
-          `<rect x="96" y="96" width="408" height="408" rx="92" fill="none" stroke="${priF}" stroke-width="${st * 2.6}"/>` +
-          `<text x="300" y="346" fill="${accF}" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="196" font-weight="800" text-anchor="middle">${init}</text>` +
-          `<line x1="176" y1="422" x2="424" y2="422" stroke="${hi}" stroke-width="${st * 1.4}" stroke-linecap="round"/>`
-        );
-      }
-      if (shape === 'orbit') {
-        return (
-          `<circle cx="300" cy="300" r="168" fill="none" stroke="${priF}" stroke-width="${st * 2.4}"/>` +
-          `<ellipse cx="300" cy="300" rx="236" ry="88" transform="rotate(-26 300 300)" fill="none" stroke="${accF}" stroke-width="${st * 2.4}"/>` +
-          `<circle cx="300" cy="300" r="56" fill="${priF}"/><circle cx="484" cy="212" r="24" fill="${hi}"/>`
-        );
-      }
-      if (shape === 'diamond') {
-        return (
-          `<polygon points="300,72 528,300 300,528 72,300" fill="none" stroke="${priF}" stroke-width="${st * 2.8}" stroke-linejoin="round"/>` +
-          `<polygon points="300,154 446,300 300,446 154,300" fill="${accF}" opacity="0.9"/>`
-        );
-      }
-      if (shape === 'ring') {
-        return (
-          `<circle cx="300" cy="300" r="204" fill="none" stroke="${priF}" stroke-width="${st * 3.4}"/>` +
-          `<circle cx="300" cy="300" r="118" fill="none" stroke="${accF}" stroke-width="${st * 2.4}"/>` +
-          `<circle cx="300" cy="300" r="38" fill="${hi}"/>`
-        );
-      }
-      const glowA = !monoColor && spec.geometry.glow ? ` filter="url(#${pfx}-glow)"` : '';
-      return (
-        `<circle cx="300" cy="300" r="220" fill="${priF}" opacity="0.09"/>` +
-        `<circle cx="300" cy="300" r="212.5" fill="none" stroke="${monoColor || c.primary}" stroke-width="2" opacity="0.4"/>` +
-        `<g${glowA}>` +
-        `<polygon points="172.5,130 242.5,130 512.5,300 442.5,300" fill="${priF}"/>` +
-        `<polygon points="172.5,470 242.5,470 512.5,300 442.5,300" fill="${priF}" opacity="0.82"/>` +
-        `<polygon points="172.5,130 242.5,130 302.5,210 232.5,210" fill="${accF}" opacity="0.92"/>` +
-        `<polygon points="172.5,470 242.5,470 302.5,390 232.5,390" fill="${priF}" opacity="0.72"/>` +
-        `<polygon points="232.5,210 302.5,210 432.5,300 372.5,300" fill="${accF}"/>` +
-        `<polygon points="232.5,390 302.5,390 432.5,300 372.5,300" fill="${accF}" opacity="0.76"/>` +
-        `</g>` +
-        `<line x1="442.5" y1="300" x2="512.5" y2="300" stroke="${hi}" stroke-width="4" stroke-linecap="round"/>` +
-        `<line x1="372.5" y1="300" x2="432.5" y2="300" stroke="${hi}" stroke-width="3" stroke-linecap="round" opacity="0.95"/>`
-      );
-    }
-
-    function clientBadgeSvg(spec, size = 240, shapeOverride = null) {
-      const pfx = `am${++svgSeq}`;
-      return (
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="${size}" height="${size}">` +
-        `<defs>${clientSvgDefs(spec, pfx)}</defs>` +
-        `<rect x="20" y="20" width="560" height="560" rx="${spec.geometry.cornerRadius}" fill="url(#${pfx}-bg)" stroke="${spec.colors.primary_light}" stroke-opacity="0.55" stroke-width="4"/>` +
-        `${clientMarkElements(spec, pfx, null, shapeOverride)}</svg>`
-      );
-    }
-
-    function clientStandaloneSvg(spec, size = 240, monoColor = null) {
-      const pfx = `am${++svgSeq}`;
-      return (
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="${size}" height="${size}">` +
-        `<defs>${clientSvgDefs(spec, pfx)}</defs>` +
-        `${clientMarkElements(spec, pfx, monoColor)}</svg>`
-      );
-    }
-
-    function clientLockupSvg(spec, dark = true) {
-      const pfx = `am${++svgSeq}`;
-      const c = spec.colors;
-      const bg = dark ? `<rect width="1200" height="300" rx="16" fill="${c.canvas_dark_secondary}"/>` : '';
-      const tCol = dark ? c.highlight : '#0f172a';
-      const sCol = dark ? c.primary_light : c.primary_dark;
-      const aCol = dark ? c.accent : c.accent_dark;
-      return (
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300">` +
-        `<defs>${clientSvgDefs(spec, pfx)}</defs>${bg}` +
-        `<g transform="translate(45, 25) scale(0.42)">${clientMarkElements(spec, pfx)}</g>` +
-        `<g transform="translate(320, 125)">` +
-        `<text x="0" y="0" fill="${tCol}" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="68" font-weight="800" letter-spacing="3">${esc(spec.brand.name)}</text>` +
-        `<text x="4" y="42" fill="${sCol}" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="20" font-weight="700" letter-spacing="5">${esc(spec.brand.tagline)}</text>` +
-        `<g transform="translate(4, 68)"><rect width="276" height="28" rx="14" fill="${aCol}" fill-opacity="0.14" stroke="${aCol}" stroke-opacity="0.5" stroke-width="1.5"/>` +
-        `<circle cx="16" cy="14" r="4" fill="${aCol}"/><text x="28" y="19" fill="${aCol}" font-family="ui-monospace, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="2">${esc(spec.brand.badge_label)}</text></g>` +
-        `</g></svg>`
-      );
-    }
-
-    function clientSpecSvg(spec) {
-      const pfx = `am${++svgSeq}`;
-      const callouts = [
-        ['M1', 56, 56], ['M2', 300, 56], ['M3', 484, 156], ['M4', 300, 300],
-        ['M5', 172, 210], ['M6', 442, 300], ['M7', 300, 524], ['M8', 528, 528]
-      ];
-      let grid = '';
-      for (let p = 75; p < 600; p += 75) {
-        grid += `<line x1="${p}" y1="0" x2="${p}" y2="600" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>`;
-        grid += `<line x1="0" y1="${p}" x2="600" y2="${p}" stroke="#334155" stroke-width="1" stroke-dasharray="4 4"/>`;
-      }
-      const marks = callouts
-        .map(([k, x, y]) => `<circle cx="${x}" cy="${y}" r="15" fill="#090d16" stroke="#facc15" stroke-width="2"/><text x="${x}" y="${y + 4}" fill="#facc15" font-family="monospace" font-size="11" font-weight="700" text-anchor="middle">${k}</text>`)
-        .join('');
-      return (
-        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="420" height="420">` +
-        `<defs>${clientSvgDefs(spec, pfx)}</defs><rect width="600" height="600" fill="#0b0f17"/>${grid}` +
-        `<rect x="52" y="52" width="496" height="496" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="6 4"/>` +
-        `${clientMarkElements(spec, pfx)}${marks}</svg>`
-      );
-    }
-
-    function renderBrandTemplateGallery() {
-      if (!ui.brandTemplateGrid) return;
-      const spec = enrichedSpec();
-      ui.brandTemplateGrid.innerHTML = BRAND_TEMPLATES.map(
-        (t) =>
-          `<button type="button" class="brand-tpl-card${studioState.brandSpec.shape === t.id ? ' active' : ''}" data-brand-tpl="${t.id}">` +
-          clientBadgeSvg(spec, 34, t.id === 'custom' ? 'prism' : t.id) +
-          `<span>${t.label}</span></button>`
-      ).join('');
-      ui.brandTemplateGrid.querySelectorAll('[data-brand-tpl]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          studioState.brandSpec.shape = btn.dataset.brandTpl;
-          studioState.brandingDirty = true;
-          ui.brandCustomBox?.classList.toggle('hidden', studioState.brandSpec.shape !== 'custom');
-          syncBrandingControlsFromState();
-          renderLiveBrandingBoard();
+    async function loadProjectAssetIntoMiniPaintForRedline(relPath, label) {
+      studioState.brandRedlineMode = { active: true, kind: 'redline', assetRel: relPath, assetLabel: label || relPath };
+      syncBrandRedlineBanner();
+      const q = queryCtx();
+      const imgUrl = `/api/studio/project-image?rel=${encodeURIComponent(relPath)}&${q.toString()}`;
+      if (relPath.toLowerCase().endsWith('.svg')) {
+        const resp = await fetch(imgUrl);
+        const svgText = await resp.text();
+        const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+        const blobUrl = URL.createObjectURL(blob);
+        const img = new Image();
+        await new Promise((resolve, reject) => {
+          img.onload = resolve;
+          img.onerror = () => reject(new Error('Failed loading SVG for redline'));
+          img.src = blobUrl;
         });
-      });
-      ui.brandCustomBox?.classList.toggle('hidden', studioState.brandSpec.shape !== 'custom');
+        const c = document.createElement('canvas');
+        c.width = 768;
+        c.height = 768;
+        c.getContext('2d').drawImage(img, 0, 0, 768, 768);
+        URL.revokeObjectURL(blobUrl);
+        await loadExternalImage(c.toDataURL('image/png'), {
+          sourceType: 'brand-redline',
+          sourceRel: relPath,
+          title: `Brand Redline: ${label || relPath}`,
+          focusComment: true
+        });
+      } else {
+        await loadProjectImage(relPath);
+        ui.commentInput?.focus();
+      }
+      showToast(`Redlining ${label || relPath} — mark up & click Save to Brand Revisions`);
     }
 
-    function renderBrandPaletteGallery() {
+    ui.attachBrandRedlineBtn?.addEventListener('click', async () => {
+      const rm = studioState.brandRedlineMode;
+      if (!rm?.active) return;
+      try {
+        const bundle = engine.exportCompactDiffBundle();
+        const q = queryCtx();
+        if (rm.kind === 'sketch') {
+          const res = await apiPost(`/api/branding/brief?${q.toString()}`, {
+            ...pullBrandBriefFromInputs(),
+            sketchDataUrl: bundle.editedDataUrl
+          });
+          applyBrandingVaultPayload(res);
+          studioState.brandRedlineMode = { active: false, kind: '', assetRel: '', assetLabel: '' };
+          syncBrandRedlineBanner();
+          switchSubtab('branding');
+          showToast('Saved MiniPaint concept sketch to Brand Brief');
+        } else {
+          const comment = (ui.commentInput?.value || '').trim() || `Visual redline requested on ${rm.assetLabel}`;
+          const res = await apiPost(`/api/branding/notes?${q.toString()}`, {
+            assetRel: rm.assetRel,
+            assetLabel: rm.assetLabel,
+            comment,
+            redlineDataUrl: bundle.editedDataUrl
+          });
+          studioState.brandingNotes = Array.isArray(res.brandingNotes) ? res.brandingNotes : [];
+          studioState.brandRedlineMode = { active: false, kind: '', assetRel: '', assetLabel: '' };
+          syncBrandRedlineBanner();
+          if (ui.commentInput) ui.commentInput.value = '';
+          switchSubtab('branding');
+          renderBrandNotesQueue();
+          showToast(`Saved redline note for ${rm.assetLabel}`);
+        }
+      } catch (err) {
+        showToast(`Failed saving brand annotation: ${err.message}`, true);
+      }
+    });
+
+    function computeBrandContrasts(b = studioState.brandBrief) {
+      const bg = b.backgroundHex || '#0A0D12';
+      const sf = b.surfaceHex || '#11161F';
+      const pri = b.primaryHex || '#E5F2FF';
+      const acc = b.accentHex || '#59D99B';
+      const sec = b.secondaryHex || '#FFD166';
+      return [
+        { pair: 'Primary / Background', ratio: Number(contrastRatio(pri, bg)), fg: pri, bg },
+        { pair: 'Accent / Background', ratio: Number(contrastRatio(acc, bg)), fg: acc, bg },
+        { pair: 'Secondary / Background', ratio: Number(contrastRatio(sec, bg)), fg: sec, bg },
+        { pair: 'Primary / Surface', ratio: Number(contrastRatio(pri, sf)), fg: pri, bg: sf }
+      ];
+    }
+
+    function renderBrandContrastMatrix() {
+      const checks = computeBrandContrasts();
+      const allPass = checks.every((c) => c.ratio >= 7.0);
+      if (ui.brandAaaPill) {
+        ui.brandAaaPill.textContent = allPass ? 'AAA 7:1+ PASS' : 'CHECK < 7:1';
+        ui.brandAaaPill.className = `item-status-tag ${allPass ? 'open' : 'sent'}`;
+      }
+      if (ui.brandContrastList) {
+        ui.brandContrastList.innerHTML = checks
+          .map(
+            (c) =>
+              `<div class="brand-contrast-row"><span>${esc(c.pair)}</span>` +
+              `<span class="brand-contrast-ratio ${c.ratio >= 7.0 ? 'pass' : 'warn'}">${c.ratio.toFixed(1)}:1 ${c.ratio >= 7.0 ? 'AAA' : 'WARN'}</span></div>`
+          )
+          .join('');
+      }
+    }
+
+    function renderBrandPalettePresets() {
       if (!ui.brandPaletteGrid) return;
       ui.brandPaletteGrid.innerHTML = BRAND_PALETTES.map(
         (p) =>
@@ -1262,148 +1514,347 @@
         btn.addEventListener('click', () => {
           const pal = BRAND_PALETTES.find((x) => x.id === btn.dataset.brandPal);
           if (!pal) return;
-          studioState.brandSpec.colors = {
-            ...studioState.brandSpec.colors,
-            primary: pal.primary,
-            accent: pal.accent,
-            canvas_dark: pal.dark,
-            dark: pal.dark
+          studioState.brandBrief = {
+            ...studioState.brandBrief,
+            backgroundHex: pal.dark.toUpperCase(),
+            surfaceHex: pal.surface.toUpperCase(),
+            primaryHex: pal.primary.toUpperCase(),
+            accentHex: pal.accent.toUpperCase(),
+            secondaryHex: pal.secondary.toUpperCase()
           };
-          studioState.brandingDirty = true;
-          syncBrandingControlsFromState();
-          renderLiveBrandingBoard();
+          syncBrandBriefToInputs();
+          renderBrandContrastMatrix();
+          scheduleBriefSave();
         });
       });
     }
 
-    function renderLiveBrandingBoard() {
-      const spec = enrichedSpec();
-      const cRatio = Number(contrastRatio(spec.colors.primary, spec.colors.canvas_dark));
-      if (ui.brandAaaPill) {
-        ui.brandAaaPill.textContent = `${cRatio >= 7 ? 'AAA' : 'AA'} ${cRatio}:1`;
-        ui.brandAaaPill.className = `item-status-tag ${cRatio >= 7 ? 'open' : 'sent'}`;
+    function renderBrandSketchPreview() {
+      if (!ui.brandSketchPreview) return;
+      const b = studioState.brandBrief;
+      if (b.sketchHash) {
+        const q = queryCtx();
+        const url = `/api/studio/blob?hash=${encodeURIComponent(b.sketchHash)}&${q.toString()}`;
+        ui.brandSketchPreview.innerHTML = `<img src="${url}" alt="Concept Sketch Reference">`;
+      } else {
+        ui.brandSketchPreview.innerHTML = '<div class="notes-empty">No reference sketch attached yet.</div>';
       }
-      renderBrandTemplateGallery();
-
-      if (!ui.brandSvgPreview) return;
-      if (studioState.brandStage === 'lockups') {
-        ui.brandSvgPreview.innerHTML =
-          `<div class="brand-board-grid">` +
-          `<div class="brand-spec-tile"><div class="brand-spec-label">Dark Header Lockup (1200x300)</div><div class="brand-spec-canvas">${clientLockupSvg(spec, true)}</div></div>` +
-          `<div class="brand-spec-tile light-surface"><div class="brand-spec-label">Light / Document Lockup (1200x300)</div><div class="brand-spec-canvas">${clientLockupSvg(spec, false)}</div></div>` +
-          `</div>`;
-        return;
-      }
-      if (studioState.brandStage === 'favicons') {
-        ui.brandSvgPreview.innerHTML =
-          `<div class="brand-spec-tile"><div class="brand-spec-label">Favicon, Tab Bar &amp; Maskable PWA Preview</div>` +
-          `<div class="brand-favicon-strip">` +
-          `<div class="brand-fav-tab">${clientStandaloneSvg(spec, 18)}<span>${esc(spec.brand.name)} — Portal Tab</span></div>` +
-          `<div>${clientBadgeSvg(spec, 64)}<div class="dropdown-hint">64px Tile</div></div>` +
-          `<div style="padding:14px;border-radius:999px;background:${spec.colors.canvas_dark_secondary};border:1px solid var(--brk-border)">${clientStandaloneSvg(spec, 56)}</div>` +
-          `<div>${clientStandaloneSvg(spec, 32)}<div class="dropdown-hint">32px</div></div>` +
-          `</div></div>`;
-        return;
-      }
-      if (studioState.brandStage === 'spec') {
-        ui.brandSvgPreview.innerHTML =
-          `<div class="brand-spec-tile"><div class="brand-spec-label">Geometric Construction Spec ([M1]&ndash;[M8] Anchors)</div>` +
-          `<div class="brand-spec-canvas">${clientSpecSvg(spec)}</div></div>`;
-        return;
-      }
-
-      ui.brandSvgPreview.innerHTML =
-        `<div class="brand-board-grid">` +
-        `<div class="brand-spec-tile"><div class="brand-spec-label">Squircle App Badge &amp; Standalone Mark</div>` +
-        `<div class="brand-spec-canvas" style="gap:16px">${clientBadgeSvg(spec, 128)}${clientStandaloneSvg(spec, 120)}</div></div>` +
-        `<div class="brand-spec-tile"><div class="brand-spec-label">Horizontal Dark Lockup</div>` +
-        `<div class="brand-spec-canvas">${clientLockupSvg(spec, true)}</div></div>` +
-        `<div class="brand-spec-tile light-surface"><div class="brand-spec-label">Light Paper Lockup &amp; Negative Notan</div>` +
-        `<div class="brand-spec-canvas">${clientLockupSvg(spec, false)}</div></div>` +
-        `<div class="brand-spec-tile checker-surface"><div class="brand-spec-label">Monochrome Accessibility Silhouettes</div>` +
-        `<div class="brand-mono-strip">${clientStandaloneSvg(spec, 74, '#ffffff')}${clientStandaloneSvg(spec, 74, spec.colors.primary)}${clientStandaloneSvg(spec, 74, '#000000')}</div></div>` +
-        `</div>`;
     }
 
-    function syncBrandingControlsFromState() {
-      const sp = studioState.brandSpec;
-      if (ui.brandNameInput) ui.brandNameInput.value = sp.brand?.name || 'Briskli';
-      if (ui.brandTaglineInput) ui.brandTaglineInput.value = sp.brand?.tagline || '';
-      if (ui.brandBadgeInput) ui.brandBadgeInput.value = sp.brand?.badge_label || 'PRODUCTION SUITE';
-      if (ui.brandPrimaryInput && /^#[0-9a-f]{6}$/i.test(sp.colors?.primary || '')) ui.brandPrimaryInput.value = sp.colors.primary;
-      if (ui.brandAccentInput && /^#[0-9a-f]{6}$/i.test(sp.colors?.accent || '')) ui.brandAccentInput.value = sp.colors.accent;
-      if (ui.brandCanvasInput && /^#[0-9a-f]{6}$/i.test(sp.colors?.canvas_dark || '')) ui.brandCanvasInput.value = sp.colors.canvas_dark;
-      if (ui.brandRadiusInput) ui.brandRadiusInput.value = String(sp.geometry?.cornerRadius ?? 140);
-      if (ui.brandRadiusVal) ui.brandRadiusVal.textContent = String(sp.geometry?.cornerRadius ?? 140);
-      if (ui.brandGlowToggle) ui.brandGlowToggle.checked = sp.geometry?.glow !== false;
+    function syncBrandBriefToInputs() {
+      const b = studioState.brandBrief;
+      if (ui.brandNameInput) ui.brandNameInput.value = b.brandName || '';
+      if (ui.brandTaglineInput) ui.brandTaglineInput.value = b.tagline || '';
+      if (ui.brandBadgeInput) ui.brandBadgeInput.value = b.badge || '';
+      if (ui.brandDirectionInput) ui.brandDirectionInput.value = b.direction || '';
+      if (ui.brandCanvasInput && /^#[0-9a-f]{6}$/i.test(b.backgroundHex || '')) ui.brandCanvasInput.value = b.backgroundHex;
+      if (ui.brandPrimaryInput && /^#[0-9a-f]{6}$/i.test(b.primaryHex || '')) ui.brandPrimaryInput.value = b.primaryHex;
+      if (ui.brandAccentInput && /^#[0-9a-f]{6}$/i.test(b.accentHex || '')) ui.brandAccentInput.value = b.accentHex;
+      if (ui.brandSecondaryInput && /^#[0-9a-f]{6}$/i.test(b.secondaryHex || '')) ui.brandSecondaryInput.value = b.secondaryHex;
+      if (ui.brandSurfaceInput && /^#[0-9a-f]{6}$/i.test(b.surfaceHex || '')) ui.brandSurfaceInput.value = b.surfaceHex;
+      renderBrandContrastMatrix();
+      renderBrandSketchPreview();
     }
 
-    function pullBrandingStateFromInputs() {
-      studioState.brandingDirty = true;
-      studioState.brandSpec = {
-        ...studioState.brandSpec,
-        brand: {
-          name: ui.brandNameInput?.value || 'Briskli',
-          tagline: ui.brandTaglineInput?.value || 'VECTOR-TO-RASTER ASSET ENGINE',
-          badge_label: ui.brandBadgeInput?.value || 'PRODUCTION SUITE'
-        },
-        customSvg: sanitizeSvgFragment(ui.brandCustomInput?.value || ''),
-        colors: {
-          primary: ui.brandPrimaryInput?.value || '#6366f1',
-          accent: ui.brandAccentInput?.value || '#06b6d4',
-          canvas_dark: ui.brandCanvasInput?.value || '#090d16',
-          dark: ui.brandCanvasInput?.value || '#090d16',
-          light: '#ffffff'
-        },
-        geometry: {
-          ...studioState.brandSpec.geometry,
-          cornerRadius: Number(ui.brandRadiusInput?.value ?? 140),
-          glow: Boolean(ui.brandGlowToggle?.checked)
-        }
+    function pullBrandBriefFromInputs() {
+      studioState.brandBrief = {
+        ...studioState.brandBrief,
+        brandName: ui.brandNameInput?.value || 'Briskli',
+        tagline: ui.brandTaglineInput?.value || '',
+        badge: ui.brandBadgeInput?.value || '',
+        direction: ui.brandDirectionInput?.value || '',
+        backgroundHex: (ui.brandCanvasInput?.value || '#0A0D12').toUpperCase(),
+        primaryHex: (ui.brandPrimaryInput?.value || '#E5F2FF').toUpperCase(),
+        accentHex: (ui.brandAccentInput?.value || '#59D99B').toUpperCase(),
+        secondaryHex: (ui.brandSecondaryInput?.value || '#FFD166').toUpperCase(),
+        surfaceHex: (ui.brandSurfaceInput?.value || '#11161F').toUpperCase(),
+        outDir: studioState.brandingOutDir || 'branding'
       };
-      if (ui.brandRadiusVal) ui.brandRadiusVal.textContent = String(studioState.brandSpec.geometry.cornerRadius);
-      renderLiveBrandingBoard();
+      renderBrandContrastMatrix();
+      return studioState.brandBrief;
+    }
+
+    function applyBrandingVaultPayload(res) {
+      if (res?.brief) {
+        studioState.brandBrief = { ...studioState.brandBrief, ...res.brief };
+      }
+      if (Array.isArray(res?.brandingNotes)) {
+        studioState.brandingNotes = res.brandingNotes;
+      }
+      syncBrandBriefToInputs();
+      renderBrandNotesQueue();
+    }
+
+    let briefSaveTimer = null;
+    async function saveBrandBriefNow() {
+      if (briefSaveTimer) {
+        clearTimeout(briefSaveTimer);
+        briefSaveTimer = null;
+      }
+      const q = queryCtx();
+      const res = await apiPost(`/api/branding/brief?${q.toString()}`, pullBrandBriefFromInputs());
+      applyBrandingVaultPayload(res);
+      return res;
+    }
+
+    function scheduleBriefSave() {
+      pullBrandBriefFromInputs();
+      if (briefSaveTimer) clearTimeout(briefSaveTimer);
+      briefSaveTimer = setTimeout(() => {
+        saveBrandBriefNow().catch(() => {});
+      }, 450);
     }
 
     [
       ui.brandNameInput,
       ui.brandTaglineInput,
       ui.brandBadgeInput,
-      ui.brandCustomInput,
+      ui.brandDirectionInput,
+      ui.brandCanvasInput,
       ui.brandPrimaryInput,
       ui.brandAccentInput,
-      ui.brandCanvasInput,
-      ui.brandRadiusInput,
-      ui.brandGlowToggle
+      ui.brandSecondaryInput,
+      ui.brandSurfaceInput
     ].forEach((el) => {
-      el?.addEventListener('input', pullBrandingStateFromInputs);
-      el?.addEventListener('change', pullBrandingStateFromInputs);
+      el?.addEventListener('input', scheduleBriefSave);
+      el?.addEventListener('change', () => saveBrandBriefNow().catch(() => {}));
     });
 
-    ui.brandUploadSvgBtn?.addEventListener('click', () => ui.brandUploadSvgFile?.click());
-    ui.brandUploadSvgFile?.addEventListener('change', () => {
-      const f = ui.brandUploadSvgFile.files?.[0];
-      if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => {
-        if (typeof rd.result === 'string' && ui.brandCustomInput) {
-          ui.brandCustomInput.value = rd.result;
-          studioState.brandSpec.shape = 'custom';
-          pullBrandingStateFromInputs();
-          showToast(`Loaded custom vector ${f.name}`);
-        }
-      };
-      rd.readAsText(f);
-      ui.brandUploadSvgFile.value = '';
+    ui.brandSaveBriefBtn?.addEventListener('click', () => {
+      saveBrandBriefNow()
+        .then(() => showToast('Saved Brand Brief to SQLite vault'))
+        .catch((e) => showToast(e.message, true));
     });
 
-    ui.brandStageBtns.forEach((b) => {
-      b.addEventListener('click', () => {
-        studioState.brandStage = b.dataset.brandStage || 'board';
-        ui.brandStageBtns.forEach((x) => x.classList.toggle('active', x.dataset.brandStage === studioState.brandStage));
-        renderLiveBrandingBoard();
+    ui.brandSketchNewBtn?.addEventListener('click', () => {
+      engine.initBlank(800, 800);
+      engine.layer0Ctx.fillStyle = studioState.brandBrief.backgroundHex || '#0A0D12';
+      engine.layer0Ctx.fillRect(0, 0, 800, 800);
+      engine.render();
+      studioState.sourceType = 'brand-sketch';
+      studioState.sourceRel = '';
+      studioState.title = `${studioState.brandBrief.brandName || 'Brand'} Concept Sketch`;
+      studioState.brandRedlineMode = { active: true, kind: 'sketch', assetRel: '', assetLabel: 'Concept Sketch' };
+      syncBrandRedlineBanner();
+      switchSubtab('paint');
+      setActiveTool('brush');
+      refreshMetaAndHistogram('load');
+      showToast('Sketch concept in MiniPaint, then click Save Sketch to Brief');
+    });
+
+    ui.brandAttachCanvasBtn?.addEventListener('click', async () => {
+      try {
+        const bundle = engine.exportCompactDiffBundle();
+        const q = queryCtx();
+        const res = await apiPost(`/api/branding/brief?${q.toString()}`, {
+          ...pullBrandBriefFromInputs(),
+          sketchDataUrl: bundle.editedDataUrl
+        });
+        applyBrandingVaultPayload(res);
+        showToast('Attached Studio canvas as Brand Reference Sketch');
+      } catch (err) {
+        showToast(`Attach failed: ${err.message}`, true);
+      }
+    });
+
+    ui.brandClearSketchBtn?.addEventListener('click', async () => {
+      try {
+        const q = queryCtx();
+        const res = await apiPost(`/api/branding/brief?${q.toString()}`, {
+          ...pullBrandBriefFromInputs(),
+          clearSketch: true
+        });
+        applyBrandingVaultPayload(res);
+        showToast('Cleared reference sketch');
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    function setBrandNoteTarget(rel = '', label = 'Suite Overview') {
+      studioState.brandNoteTarget = { rel: String(rel || ''), label: String(label || 'Suite Overview') };
+      if (ui.brandNoteTargetLabel) ui.brandNoteTargetLabel.textContent = studioState.brandNoteTarget.label;
+      ui.brandCancelTargetBtn?.classList.toggle('hidden', !studioState.brandNoteTarget.rel);
+    }
+
+    ui.brandCancelTargetBtn?.addEventListener('click', () => setBrandNoteTarget('', 'Suite Overview'));
+
+    ui.brandAddNoteBtn?.addEventListener('click', async () => {
+      const comment = (ui.brandGeneralNoteInput?.value || '').trim();
+      if (!comment) {
+        showToast('Enter a revision comment first', true);
+        ui.brandGeneralNoteInput?.focus();
+        return;
+      }
+      try {
+        const q = queryCtx();
+        const res = await apiPost(`/api/branding/notes?${q.toString()}`, {
+          assetRel: studioState.brandNoteTarget.rel,
+          assetLabel: studioState.brandNoteTarget.label,
+          comment
+        });
+        if (ui.brandGeneralNoteInput) ui.brandGeneralNoteInput.value = '';
+        setBrandNoteTarget('', 'Suite Overview');
+        applyBrandingVaultPayload(res);
+        showToast('Added branding revision note');
+      } catch (err) {
+        showToast(`Failed adding note: ${err.message}`, true);
+      }
+    });
+
+    ui.brandNoteFilterBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        studioState.brandNoteFilter = btn.dataset.brandNoteFilter || 'open';
+        ui.brandNoteFilterBtns.forEach((b) => b.classList.toggle('active', b.dataset.brandNoteFilter === studioState.brandNoteFilter));
+        renderBrandNotesQueue();
       });
     });
+
+    function renderBrandNotesQueue() {
+      const all = Array.isArray(studioState.brandingNotes) ? studioState.brandingNotes : [];
+      const openNotes = all.filter((n) => n.status === 'open');
+      if (ui.brandSendOpenBtn) {
+        ui.brandSendOpenBtn.textContent = `Send Open Revisions (${openNotes.length})...`;
+        ui.brandSendOpenBtn.disabled = openNotes.length === 0;
+      }
+      const filtered =
+        studioState.brandNoteFilter === 'all' ? all : all.filter((n) => n.status === studioState.brandNoteFilter);
+      if (ui.brandNoteCount) ui.brandNoteCount.textContent = String(filtered.length);
+      if (!ui.brandNotesList) return;
+      if (!filtered.length) {
+        ui.brandNotesList.innerHTML = `<div class="notes-empty">No ${esc(studioState.brandNoteFilter)} branding revisions yet. Use <b>+ Comment</b> or <b>Redline in MiniPaint</b> on any asset below.</div>`;
+        return;
+      }
+      const q = queryCtx();
+      ui.brandNotesList.innerHTML = filtered
+        .map((n) => {
+          const thumbHtml = n.redlineHash
+            ? `<div class="rev-thumb-grid"><figure><figcaption>Redline Markup</figcaption><img src="/api/studio/blob?hash=${encodeURIComponent(n.redlineHash)}&${q.toString()}" alt="Redline"></figure></div>`
+            : '';
+          const toggleNext = n.status === 'open' ? 'resolved' : 'open';
+          const toggleLabel = n.status === 'open' ? 'Mark Resolved' : 'Reopen';
+          return (
+            `<div class="note-card" data-brand-note-id="${esc(n.id)}">` +
+            `<div class="note-head"><strong>${esc(n.assetLabel || 'Suite Overview')}</strong><span class="item-status-tag ${esc(n.status)}">${esc(n.status)}</span></div>` +
+            (n.assetRel ? `<div class="dropdown-hint">${esc(n.assetRel)}</div>` : '') +
+            `<div class="note-text">${esc(n.comment)}</div>` +
+            thumbHtml +
+            `<div class="action-cluster">` +
+            (n.assetRel ? `<button type="button" class="btn btn-sm" data-bn-redline="${esc(n.assetRel)}" data-bn-label="${esc(n.assetLabel)}">Redline</button>` : '') +
+            `<button type="button" class="btn btn-sm" data-bn-status="${esc(n.id)}" data-next="${toggleNext}">${toggleLabel}</button>` +
+            `<button type="button" class="btn btn-danger btn-sm" data-bn-del="${esc(n.id)}">Delete</button>` +
+            `</div></div>`
+          );
+        })
+        .join('');
+
+      ui.brandNotesList.querySelectorAll('[data-bn-redline]').forEach((b) => {
+        b.addEventListener('click', () => {
+          loadProjectAssetIntoMiniPaintForRedline(b.dataset.bnRedline, b.dataset.bnLabel).catch((e) => showToast(e.message, true));
+        });
+      });
+      ui.brandNotesList.querySelectorAll('[data-bn-status]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          try {
+            await apiPost(`/api/studio/status?${queryCtx().toString()}`, {
+              brandingNoteIds: [b.dataset.bnStatus],
+              status: b.dataset.next
+            });
+            await discoverBranding();
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      });
+      ui.brandNotesList.querySelectorAll('[data-bn-del]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          try {
+            const res = await apiPost(`/api/branding/notes-delete?${queryCtx().toString()}`, { id: b.dataset.bnDel });
+            applyBrandingVaultPayload(res);
+          } catch (err) {
+            showToast(err.message, true);
+          }
+        });
+      });
+    }
+
+    function buildBrandAgentPrompt({ openNotesOnly = false } = {}) {
+      const b = pullBrandBriefFromInputs();
+      const allNotes = Array.isArray(studioState.brandingNotes) ? studioState.brandingNotes : [];
+      const openNotes = allNotes.filter((n) => n.status === 'open');
+      const notesToInclude = openNotesOnly ? openNotes : openNotes;
+      const contrasts = computeBrandContrasts(b);
+
+      const lines = [
+        `# AgentMagick Bespoke Brand Suite Request — ${b.brandName || 'Project'}`,
+        '',
+        'Please author or refine `./branding/generate.py` (AgentMagick `BaseVectorBuilder` bespoke SVG mark + typography + ImageMagick/Resvg rasterizer) using the tokens and revision feedback below, then execute `python generate.py --config brand_tokens.json --output .` inside `./branding/`.',
+        '',
+        '## 1. Brand Identity & Tokens (`./branding/brand_tokens.json`)',
+        `- **Brand Name:** ${b.brandName || 'Briskli'}`,
+        `- **Tagline:** ${b.tagline || '(none)'}`,
+        `- **Badge Pill:** ${b.badge || 'PRODUCTION SUITE'}`,
+        `- **Output Directory:** \`./${studioState.brandingOutDir || 'branding'}/\``,
+        `- **Existing \`generate.py\`:** ${studioState.brandingHasGeneratePy ? 'YES (update existing builder)' : 'NO (create bespoke ./branding/generate.py)'}`,
+        '',
+        '```json',
+        JSON.stringify(
+          {
+            brand: { name: b.brandName, tagline: b.tagline, badge_label: b.badge },
+            colors: {
+              primary: b.primaryHex,
+              accent: b.accentHex,
+              secondary: b.secondaryHex,
+              canvas_dark: b.backgroundHex,
+              canvas_dark_secondary: b.surfaceHex,
+              light: '#FFFFFF'
+            }
+          },
+          null,
+          2
+        ),
+        '```',
+        '',
+        '## 2. WCAG 2.2 AAA Contrast Gate',
+        ...contrasts.map((c) => `- ${c.pair}: **${c.ratio.toFixed(1)}:1** (${c.ratio >= 7.0 ? 'AAA PASS' : 'WARN < 7:1'})`),
+        '',
+        '## 3. Creative Direction & Motif Brief',
+        b.direction?.trim() || '_No custom direction entered — derive bespoke domain mark from project context and palette above._'
+      ];
+
+      if (b.sketchPath) {
+        lines.push('', '## 4. MiniPaint Concept Sketch Reference', `- Inspect attached sketch PNG: \`${b.sketchPath}\``);
+      }
+
+      if (notesToInclude.length) {
+        lines.push('', `## 5. Open Per-Asset Revision Comments (${notesToInclude.length})`);
+        notesToInclude.forEach((n, idx) => {
+          const target = n.assetRel ? `\`${n.assetRel}\`` : n.assetLabel || 'Suite Overview';
+          lines.push(`${idx + 1}. **${target}**: ${n.comment}`);
+          if (n.redlinePath) {
+            lines.push(`   - Redline PNG: \`${n.redlinePath}\``);
+          }
+        });
+      }
+
+      return {
+        text: lines.join('\n'),
+        brandingNoteIds: notesToInclude.map((n) => n.id)
+      };
+    }
+
+    function renderBrandHeroPreview(svgMarkup) {
+      if (!ui.brandSvgPreview) return;
+      const b = studioState.brandBrief;
+      if (svgMarkup) {
+        ui.brandSvgPreview.innerHTML =
+          `<div class="note-head"><h4>Active Suite Vector Specimen</h4><span class="dropdown-hint">${esc(b.brandName)}</span></div>` +
+          `<div class="brand-spec-tile"><div class="brand-spec-canvas">${svgMarkup}</div></div>`;
+      } else {
+        ui.brandSvgPreview.innerHTML =
+          `<div class="notes-empty">No bespoke vector mark compiled yet. Fill out the Brand Brief, attach a MiniPaint sketch if desired, and click <b>Send Brand Prompt...</b> (or click <b>Re-Compile Rasters (ImageMagick)</b>).</div>`;
+      }
+    }
 
     ui.brandCatBtns.forEach((b) => {
       b.addEventListener('click', () => {
@@ -1422,7 +1873,8 @@
           : studioState.brandingAssets.filter((a) => a.category === studioState.brandCat || (a.rel && a.rel.includes(studioState.brandCat)));
       if (ui.brandAssetCount) ui.brandAssetCount.textContent = String(studioState.brandingAssets.length);
       if (!filtered.length) {
-        ui.brandAssetsGrid.innerHTML = '<div class="notes-empty">Click <b>Compile 39-Asset Suite</b> to generate SVGs, 300-DPI PNGs, ICO &amp; Trademark Dossier.</div>';
+        ui.brandAssetsGrid.innerHTML =
+          '<div class="notes-empty">No compiled assets match this filter yet. Send Brand Prompt to the main chat model or click <b>Re-Compile Rasters (ImageMagick)</b>.</div>';
         return;
       }
       const q = queryCtx();
@@ -1432,134 +1884,114 @@
           const imgUrl = `/api/studio/project-image?rel=${encodeURIComponent(a.rel)}&${q.toString()}`;
           return (
             `<div class="brand-asset-card">` +
-            `<img src="${imgUrl}" alt="${esc(a.rel)}">` +
-            `<div><strong>${esc(a.name)}</strong></div>` +
-            `<div class="dropdown-hint">${esc(a.rel)}</div>` +
-            `<button type="button" class="btn btn-sm" data-brand-edit="${esc(a.rel)}">Edit in Image Studio</button>` +
-            `</div>`
+            `<div class="brand-asset-thumb"><img src="${imgUrl}" alt="${esc(a.rel)}"></div>` +
+            `<div class="brand-asset-meta"><strong>${esc(a.name)}</strong><div class="dropdown-hint">${esc(a.rel)}</div></div>` +
+            `<div class="brand-asset-actions">` +
+            `<button type="button" class="btn btn-sm" data-brand-comment="${esc(a.rel)}" data-brand-label="${esc(a.name)}">+ Comment</button>` +
+            `<button type="button" class="btn btn-sm" data-brand-redline="${esc(a.rel)}" data-brand-label="${esc(a.name)}">Redline in MiniPaint</button>` +
+            `</div></div>`
           );
         })
         .join('');
-      ui.brandAssetsGrid.querySelectorAll('[data-brand-edit]').forEach((b) => {
+
+      ui.brandAssetsGrid.querySelectorAll('[data-brand-comment]').forEach((b) => {
         b.addEventListener('click', () => {
-          loadProjectImage(b.dataset.brandEdit).catch((e) => showToast(e.message, true));
+          setBrandNoteTarget(b.dataset.brandComment, b.dataset.brandLabel);
+          ui.brandGeneralNoteInput?.focus();
+          ui.brandGeneralNoteInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+      });
+      ui.brandAssetsGrid.querySelectorAll('[data-brand-redline]').forEach((b) => {
+        b.addEventListener('click', () => {
+          loadProjectAssetIntoMiniPaintForRedline(b.dataset.brandRedline, b.dataset.brandLabel).catch((e) => showToast(e.message, true));
         });
       });
     }
 
     async function discoverBranding() {
-      renderBrandPaletteGallery();
-      renderLiveBrandingBoard();
+      renderBrandPalettePresets();
       try {
         const q = queryCtx();
         const res = await apiGet(`/api/branding/discover?${q.toString()}`);
         studioState.brandingOutDir = res.brandRelDir || 'branding';
-        if (res.config && !studioState.brandingDirty) {
-          studioState.brandSpec = enrichedSpec(res.config);
-        }
+        studioState.brandingHasGeneratePy = Boolean(res.hasGeneratePy);
         studioState.brandingDossierDoc = res.dossierRel || '';
+        studioState.brandingPreviewSvg = res.found && res.assets?.length ? res.previewSvg || '' : '';
         if (ui.brandDirLabel) {
-          ui.brandDirLabel.textContent = res.found ? `./${studioState.brandingOutDir}/` : `./${studioState.brandingOutDir}/ (Ready)`;
+          ui.brandDirLabel.textContent = `./${studioState.brandingOutDir}/`;
         }
-        syncBrandingControlsFromState();
-        renderLiveBrandingBoard();
+        if (ui.brandGeneratorPill) {
+          ui.brandGeneratorPill.textContent = studioState.brandingHasGeneratePy ? 'generate.py active' : 'Prompt Composer';
+          ui.brandGeneratorPill.className = `item-status-tag ${studioState.brandingHasGeneratePy ? 'open' : 'sent'}`;
+        }
+        applyBrandingVaultPayload(res);
+        renderBrandHeroPreview(studioState.brandingPreviewSvg);
         if (ui.brandOpenDossierBtn) ui.brandOpenDossierBtn.disabled = !studioState.brandingDossierDoc;
         renderBrandGallery(res.assets || []);
       } catch (err) {
-        if (ui.brandDirLabel) ui.brandDirLabel.textContent = `Ready (offline): ${err.message}`;
+        if (ui.brandDirLabel) ui.brandDirLabel.textContent = `Offline (${err.message})`;
+        renderBrandContrastMatrix();
       }
     }
 
-    async function runBrandPrompt(cmd) {
-      if (!cmd) return;
+    ui.brandRefreshBtn?.addEventListener('click', () => {
+      discoverBranding().then(() => showToast('Refreshed branding suite'));
+    });
+
+    ui.brandSendPromptBtn?.addEventListener('click', async () => {
       try {
-        const q = queryCtx();
-        const res = await apiPost(`/api/branding/slm-command?${q.toString()}`, {
-          command: cmd,
-          config: enrichedSpec()
+        await saveBrandBriefNow();
+        const compiled = buildBrandAgentPrompt({ openNotesOnly: false });
+        openSendDrawer({
+          text: compiled.text,
+          label: 'AgentMagick Brand Prompt — review or edit before sending to Agent',
+          dispatchedIds: { brandingNoteIds: compiled.brandingNoteIds }
         });
-        if (res.config) {
-          studioState.brandSpec = enrichedSpec(res.config);
-          studioState.brandingDirty = true;
-          syncBrandingControlsFromState();
-          renderLiveBrandingBoard();
-        }
-        if (ui.brandSlmLog) {
-          ui.brandSlmLog.textContent += `\n> ${cmd}\n[${res.engine}] ${res.summary || 'Applied'}\n`;
-          ui.brandSlmLog.scrollTop = ui.brandSlmLog.scrollHeight;
-        }
-        if (ui.brandSlmInput) ui.brandSlmInput.value = '';
-        showToast('Updated brand design');
       } catch (err) {
-        showToast(`CLI error: ${err.message}`, true);
-      }
-    }
-
-    ui.brandSlmRunBtn?.addEventListener('click', () => runBrandPrompt((ui.brandSlmInput?.value || '').trim()));
-    ui.brandSlmInput?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        runBrandPrompt((ui.brandSlmInput?.value || '').trim());
+        showToast(err.message, true);
       }
     });
-    document.querySelectorAll('[data-brand-chip]').forEach((b) => {
-      b.addEventListener('click', () => runBrandPrompt(b.dataset.brandChip));
-    });
 
-    ui.brandToPaintBtn?.addEventListener('click', () => {
-      const svgMarkup = clientBadgeSvg(enrichedSpec(), 1024);
-      const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const img = new Image();
-      img.onload = async () => {
-        const c = document.createElement('canvas');
-        c.width = 1024;
-        c.height = 1024;
-        c.getContext('2d').drawImage(img, 0, 0, 1024, 1024);
-        URL.revokeObjectURL(url);
-        await loadExternalImage(c.toDataURL('image/png'), {
-          sourceType: 'branding-mark',
-          title: `${studioState.brandSpec.brand.name} (${studioState.brandSpec.shape})`,
-          focusComment: true
+    ui.brandSendOpenBtn?.addEventListener('click', async () => {
+      try {
+        await saveBrandBriefNow();
+        const compiled = buildBrandAgentPrompt({ openNotesOnly: true });
+        openSendDrawer({
+          text: compiled.text,
+          label: `Open Branding Revisions (${compiled.brandingNoteIds.length}) — review before sending`,
+          dispatchedIds: { brandingNoteIds: compiled.brandingNoteIds }
         });
-      };
-      img.onerror = () => {
-        URL.revokeObjectURL(url);
-        showToast('Failed rasterizing SVG into Image Studio', true);
-      };
-      img.src = url;
-    });
-
-    ui.brandDownloadSvgBtn?.addEventListener('click', () => {
-      const spec = enrichedSpec();
-      const svgMarkup = clientBadgeSvg(spec, 600);
-      const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${spec.brand.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_badge.svg`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 500);
-      showToast('Downloaded SVG vector badge');
+      } catch (err) {
+        showToast(err.message, true);
+      }
     });
 
     ui.brandCompileBtn?.addEventListener('click', async () => {
       try {
-        showToast('Compiling 39-asset AgentMagick suite...');
+        await saveBrandBriefNow();
+        showToast('Re-compiling rasters with ImageMagick...');
         const q = queryCtx();
+        const b = studioState.brandBrief;
         const res = await apiPost(`/api/branding/compile?${q.toString()}`, {
           brandDir: studioState.brandingOutDir,
-          config: enrichedSpec()
+          config: {
+            brand: { name: b.brandName, tagline: b.tagline, badge_label: b.badge },
+            colors: {
+              primary: b.primaryHex,
+              accent: b.accentHex,
+              secondary: b.secondaryHex,
+              canvas_dark: b.backgroundHex,
+              canvas_dark_secondary: b.surfaceHex,
+              light: '#FFFFFF'
+            }
+          }
         });
         studioState.brandingDossierDoc = res.dossierRel || '';
         if (ui.brandOpenDossierBtn) ui.brandOpenDossierBtn.disabled = !studioState.brandingDossierDoc;
+        renderBrandHeroPreview(res.previewSvg || '');
         renderBrandGallery(res.assets || []);
-        if (ui.brandSlmLog) {
-          ui.brandSlmLog.textContent += `\n[COMPILED] ${res.assetCount} assets -> ./${res.brandDir}/ (magick=${res.magickUsed})\n`;
-        }
-        showToast(`Compiled ${res.assetCount} AgentMagick assets`);
+        await discoverBranding();
+        showToast(`Compiled ${res.assetCount} assets (${res.generatorMode || 'ok'})`);
       } catch (err) {
         showToast(`Branding compile failed: ${err.message}`, true);
       }
@@ -1588,6 +2020,7 @@
       loadProjectImage,
       refreshProjectImages,
       refreshRevisions,
+      refreshBranding: discoverBranding,
       setActiveTool
     };
   };

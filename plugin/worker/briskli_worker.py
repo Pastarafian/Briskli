@@ -32,16 +32,6 @@ def dispatch(method: str, params: dict) -> dict:
             mode=params.get("mode", "solid"),
         )
 
-    if method == "slm_command":
-        import slm_cli
-
-        return slm_cli.run_slm_command(
-            command=params.get("command", ""),
-            config=params.get("config") or {},
-            use_local_slm=bool(params.get("useLocalSlm", False)),
-            endpoint=params.get("endpoint") or "",
-        )
-
     if method == "branding_compile":
         import branding_engine
 
