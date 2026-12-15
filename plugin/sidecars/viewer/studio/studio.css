@@ -632,62 +632,64 @@
   background: rgb(8, 11, 16);
 }
 
-/* Branding & SLM CLI Panel */
+/* Branding Suite: Section Tabs + Unified Single Scroll Body */
 .branding-view {
   flex: 1 1 auto;
   min-height: 0;
-  display: grid;
-  grid-template-columns: 360px minmax(0, 1fr);
-}
-
-@media (max-width: 900px) {
-  .branding-view {
-    grid-template-columns: 1fr;
-  }
-}
-
-.branding-sidebar {
-  border-right: 1px solid var(--brk-border);
-  padding: 10px 12px;
-  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  background: rgb(14, 18, 26);
+  background: rgb(10, 14, 22);
 }
 
-.branding-workspace {
-  padding: 12px;
+.branding-view.hidden,
+.branding-sec-pane.hidden {
+  display: none;
+}
+
+.branding-section-bar {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  background: rgb(14, 19, 28);
+  border-bottom: 1px solid var(--brk-border);
+}
+
+.branding-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.branding-sec-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.branding-brief-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+#brand-notes-list {
+  max-height: none;
+  overflow: visible;
 }
 
 .branding-preview-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
   gap: 10px;
-}
-
-.brand-asset-card {
-  background: rgb(18, 23, 32);
-  border: 1px solid var(--brk-border);
-  border-radius: 4px;
-  padding: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 10.5px;
-}
-
-.brand-asset-card img {
-  width: 100%;
-  height: 112px;
-  object-fit: contain;
-  background: rgb(8, 11, 16);
-  border: 1px solid var(--brk-border);
-  border-radius: 3px;
 }
 
 .slm-terminal-log {

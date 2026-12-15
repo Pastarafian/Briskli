@@ -280,6 +280,11 @@
       brandNotesList: $('brand-notes-list'),
       brandNoteCount: $('brand-note-count'),
       brandSvgPreview: $('brand-svg-preview'),
+      brandScrollBody: $('branding-scroll-body'),
+      brandSecBtns: document.querySelectorAll('[data-brand-sec]'),
+      brandSecPanes: document.querySelectorAll('[data-brand-sec-pane]'),
+      brandTabAssetCount: $('brand-tab-asset-count'),
+      brandTabNoteCount: $('brand-tab-note-count'),
       brandAssetsGrid: $('brand-assets-grid'),
       brandAssetCount: $('brand-asset-count'),
       brandCatBtns: document.querySelectorAll('[data-brand-cat]')
@@ -299,6 +304,7 @@
       projectImages: [],
       revisions: [],
       brandCat: 'all',
+      brandSection: 'brief',
       brandNoteFilter: 'open',
       brandNoteTarget: { rel: '', label: 'Suite Overview' },
       brandRedlineMode: { active: false, kind: '', assetRel: '', assetLabel: '' },
@@ -1432,6 +1438,25 @@
     // =========================================================================
     // Comments-Style AgentMagick Brand Brief & Per-Asset Revision Composer
     // =========================================================================
+    function switchBrandSection(sec) {
+      const next = ['brief', 'gallery', 'revisions', 'all'].includes(sec) ? sec : 'brief';
+      studioState.brandSection = next;
+      ui.brandSecBtns.forEach((b) => {
+        b.classList.toggle('active', b.dataset.brandSec === next);
+      });
+      ui.brandSecPanes.forEach((pane) => {
+        const hide = next !== 'all' && pane.dataset.brandSecPane !== next;
+        pane.classList.toggle('hidden', hide);
+      });
+      if (ui.brandScrollBody) {
+        ui.brandScrollBody.scrollTop = 0;
+      }
+    }
+
+    ui.brandSecBtns.forEach((b) => {
+      b.addEventListener('click', () => switchBrandSection(b.dataset.brandSec));
+    });
+
     function syncBrandRedlineBanner() {
       const rm = studioState.brandRedlineMode;
       const active = Boolean(rm && rm.active);
@@ -1510,6 +1535,9 @@
           syncBrandRedlineBanner();
           if (ui.commentInput) ui.commentInput.value = '';
           switchSubtab('branding');
+          if (studioState.brandSection !== 'all') {
+            switchBrandSection('revisions');
+          }
           renderBrandNotesQueue();
           showToast(`Saved redline note for ${rm.assetLabel}`);
         }
@@ -1914,6 +1942,7 @@
     function renderBrandNotesQueue() {
       const all = Array.isArray(studioState.brandingNotes) ? studioState.brandingNotes : [];
       const openNotes = all.filter((n) => n.status === 'open');
+      if (ui.brandTabNoteCount) ui.brandTabNoteCount.textContent = String(openNotes.length);
       if (ui.brandSendOpenBtn) {
         ui.brandSendOpenBtn.textContent = `Send Open Revisions (${openNotes.length})...`;
         ui.brandSendOpenBtn.disabled = openNotes.length === 0;
@@ -2085,6 +2114,7 @@
       const sliced = filtered.slice(0, 60);
       studioState.brandingFilteredAssets = sliced;
       if (ui.brandAssetCount) ui.brandAssetCount.textContent = String(studioState.brandingAssets.length);
+      if (ui.brandTabAssetCount) ui.brandTabAssetCount.textContent = String(studioState.brandingAssets.length);
       if (!sliced.length) {
         ui.brandAssetsGrid.innerHTML =
           '<div class="notes-empty">No compiled assets match this filter yet. Send Brand Prompt to the main chat model or click <b>Re-Compile Rasters (ImageMagick)</b>.</div>';
@@ -2121,6 +2151,9 @@
       ui.brandAssetsGrid.querySelectorAll('[data-brand-comment]').forEach((b) => {
         b.addEventListener('click', () => {
           setBrandNoteTarget(b.dataset.brandComment, b.dataset.brandLabel);
+          if (studioState.brandSection !== 'all') {
+            switchBrandSection('revisions');
+          }
           ui.brandGeneralNoteInput?.focus();
           ui.brandGeneralNoteInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         });
@@ -2215,6 +2248,9 @@
         renderBrandHeroPreview(res.previewSvg || '');
         renderBrandGallery(res.assets || []);
         await discoverBranding();
+        if (studioState.brandSection === 'brief') {
+          switchBrandSection('gallery');
+        }
         showToast(`Compiled ${res.assetCount} assets (${res.generatorMode || 'ok'})`);
       } catch (err) {
         showToast(`Branding compile failed: ${err.message}`, true);

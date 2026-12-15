@@ -469,116 +469,126 @@
       </div>
 
       <div id="studio-branding-pane" class="branding-view hidden">
-        <aside class="branding-sidebar" aria-label="Brand Brief and AAA Token Composer">
-          <div class="insp-card">
-            <div class="note-head">
-              <h4>1. Brand Brief &amp; Direction</h4>
-              <button id="btn-brand-save-brief" type="button" class="btn btn-sm">Save Brief</button>
-            </div>
-            <label class="field-label" for="brand-name-input">Brand / Product Name</label>
-            <input id="brand-name-input" type="text" class="ph-input" placeholder="e.g. Briskli">
-            <label class="field-label" for="brand-tagline-input">Tagline / Positioning</label>
-            <input id="brand-tagline-input" type="text" class="ph-input" placeholder="e.g. VECTOR-TO-RASTER WORKBENCH">
-            <label class="field-label" for="brand-badge-input">Header Badge Pill</label>
-            <input id="brand-badge-input" type="text" class="ph-input" placeholder="PRODUCTION SUITE">
-            <label class="field-label" for="brand-direction-input">Visual Motif &amp; AgentMagick Brief</label>
-            <textarea id="brand-direction-input" rows="4" class="studio-comment-input" placeholder="Describe silhouette, geometry, typography rules, negative space, or constraints for the main chat model to author ./branding/generate.py..."></textarea>
+        <div id="branding-section-bar" class="branding-section-bar">
+          <div class="studio-subtabs" role="tablist" aria-label="Branding Suite Sections">
+            <button type="button" class="tab-pill active" data-brand-sec="brief" role="tab">1. Brief &amp; Palette</button>
+            <button type="button" class="tab-pill" data-brand-sec="gallery" role="tab">2. Deliverables (<span id="brand-tab-asset-count">0</span>)</button>
+            <button type="button" class="tab-pill" data-brand-sec="revisions" role="tab">3. Revisions (<span id="brand-tab-note-count">0</span>)</button>
+            <button type="button" class="tab-pill" data-brand-sec="all" role="tab">All (One Scroll)</button>
           </div>
-
-          <div class="insp-card">
-            <div class="note-head">
-              <h4>2. AAA Palette &amp; Contrast Gate</h4>
-              <span id="brand-aaa-pill" class="item-status-tag open">AAA 7:1+</span>
-            </div>
-            <div id="brand-palette-presets" class="brand-palette-grid" role="group" aria-label="AAA Palette Presets"></div>
-            <label class="tool-options-row"><span>Background</span><input id="brand-canvas-color" type="color" value="#0a0d12"></label>
-            <label class="tool-options-row"><span>Primary Ink</span><input id="brand-primary-color" type="color" value="#e5f2ff"></label>
-            <label class="tool-options-row"><span>Accent Glow</span><input id="brand-accent-color" type="color" value="#59d99b"></label>
-            <label class="tool-options-row"><span>Secondary Highlight</span><input id="brand-secondary-color" type="color" value="#ffd166"></label>
-            <label class="tool-options-row"><span>Surface Card</span><input id="brand-surface-color" type="color" value="#11161f"></label>
-            <div id="brand-contrast-list" class="brand-contrast-list"></div>
+          <div class="action-cluster">
+            <span id="brand-discovered-dir" class="meta-pill">./branding/</span>
+            <span id="brand-generator-pill" class="item-status-tag open">Ready</span>
+            <button id="btn-brand-refresh" type="button" class="btn btn-sm">Refresh Suite</button>
+            <button id="btn-brand-send-open" type="button" class="btn btn-primary btn-sm">Send Open Revisions (0)...</button>
           </div>
+        </div>
 
-          <div class="insp-card">
-            <div class="note-head">
-              <h4>3. Reference Image or Sketch (Optional)</h4>
-              <button id="btn-brand-clear-sketch" type="button" class="btn btn-danger btn-sm hidden">Remove</button>
-            </div>
-            <p class="dropdown-hint brand-ref-help">Optional: upload an inspiration image or draw a rough idea for the AI to follow.</p>
-            <div class="action-cluster">
-              <input id="brand-upload-ref-file" type="file" accept="image/*" class="hidden">
-              <button id="btn-brand-upload-ref" type="button" class="btn btn-sm" title="Upload a PNG/JPG/SVG inspiration image">Upload Image...</button>
-              <button id="btn-brand-sketch-new" type="button" class="btn btn-sm" title="Draw a rough concept sketch in MiniPaint">Draw Sketch</button>
-              <button id="btn-brand-edit-sketch" type="button" class="btn btn-sm hidden" title="Edit attached reference image or sketch in MiniPaint">Edit Sketch</button>
-            </div>
-            <div id="brand-sketch-preview" class="brand-sketch-preview">
-              <div class="notes-empty">None attached &mdash; AI will design from your text brief &amp; palette.</div>
-            </div>
-          </div>
+        <div id="branding-scroll-body" class="branding-scroll-body">
+          <div class="branding-sec-pane" data-brand-sec-pane="brief">
+            <div class="branding-brief-grid">
+              <div class="insp-card">
+                <div class="note-head">
+                  <h4>1. Brand Brief &amp; Direction</h4>
+                  <button id="btn-brand-save-brief" type="button" class="btn btn-sm">Save Brief</button>
+                </div>
+                <label class="field-label" for="brand-name-input">Brand / Product Name</label>
+                <input id="brand-name-input" type="text" class="ph-input" placeholder="e.g. Briskli">
+                <label class="field-label" for="brand-tagline-input">Tagline / Positioning</label>
+                <input id="brand-tagline-input" type="text" class="ph-input" placeholder="e.g. VECTOR-TO-RASTER WORKBENCH">
+                <label class="field-label" for="brand-badge-input">Header Badge Pill</label>
+                <input id="brand-badge-input" type="text" class="ph-input" placeholder="PRODUCTION SUITE">
+                <label class="field-label" for="brand-direction-input">Visual Motif &amp; AgentMagick Brief</label>
+                <textarea id="brand-direction-input" rows="4" class="studio-comment-input" placeholder="Describe silhouette, geometry, typography rules, negative space, or constraints for the main chat model to author ./branding/generate.py..."></textarea>
+              </div>
 
-          <div class="insp-card">
-            <h4>4. Compose &amp; Compile</h4>
-            <div class="brand-actions-stack">
-              <button id="btn-brand-send-prompt" type="button" class="btn btn-primary">Send Brand Prompt...</button>
-              <button id="btn-brand-compile" type="button" class="btn" title="Run ImageMagick / ./branding/generate.py locally">Re-Compile Rasters (ImageMagick)</button>
-              <div class="action-cluster">
-                <button id="btn-brand-open-dossier" type="button" class="btn btn-sm" disabled>Open Dossier HTML</button>
-                <button id="btn-brand-free-vram" type="button" class="btn btn-danger btn-sm" title="Stop Python AI/Magick worker to release RAM/VRAM">Free VRAM</button>
+              <div class="insp-card">
+                <div class="note-head">
+                  <h4>2. AAA Palette &amp; Contrast Gate</h4>
+                  <span id="brand-aaa-pill" class="item-status-tag open">AAA 7:1+</span>
+                </div>
+                <div id="brand-palette-presets" class="brand-palette-grid" role="group" aria-label="AAA Palette Presets"></div>
+                <label class="tool-options-row"><span>Background</span><input id="brand-canvas-color" type="color" value="#0a0d12"></label>
+                <label class="tool-options-row"><span>Primary Ink</span><input id="brand-primary-color" type="color" value="#e5f2ff"></label>
+                <label class="tool-options-row"><span>Accent Glow</span><input id="brand-accent-color" type="color" value="#59d99b"></label>
+                <label class="tool-options-row"><span>Secondary Highlight</span><input id="brand-secondary-color" type="color" value="#ffd166"></label>
+                <label class="tool-options-row"><span>Surface Card</span><input id="brand-surface-color" type="color" value="#11161f"></label>
+                <div id="brand-contrast-list" class="brand-contrast-list"></div>
+              </div>
+
+              <div class="insp-card">
+                <div class="note-head">
+                  <h4>3. Reference Image or Sketch (Optional)</h4>
+                  <button id="btn-brand-clear-sketch" type="button" class="btn btn-danger btn-sm hidden">Remove</button>
+                </div>
+                <p class="dropdown-hint brand-ref-help">Optional: upload an inspiration image or draw a rough idea for the AI to follow.</p>
+                <div class="action-cluster">
+                  <input id="brand-upload-ref-file" type="file" accept="image/*" class="hidden">
+                  <button id="btn-brand-upload-ref" type="button" class="btn btn-sm" title="Upload a PNG/JPG/SVG inspiration image">Upload Image...</button>
+                  <button id="btn-brand-sketch-new" type="button" class="btn btn-sm" title="Draw a rough concept sketch in MiniPaint">Draw Sketch</button>
+                  <button id="btn-brand-edit-sketch" type="button" class="btn btn-sm hidden" title="Edit attached reference image or sketch in MiniPaint">Edit Sketch</button>
+                </div>
+                <div id="brand-sketch-preview" class="brand-sketch-preview">
+                  <div class="notes-empty">None attached &mdash; AI will design from your text brief &amp; palette.</div>
+                </div>
+              </div>
+
+              <div class="insp-card">
+                <h4>4. Compose &amp; Compile</h4>
+                <div class="brand-actions-stack">
+                  <button id="btn-brand-send-prompt" type="button" class="btn btn-primary">Send Brand Prompt...</button>
+                  <button id="btn-brand-compile" type="button" class="btn" title="Run ImageMagick / ./branding/generate.py locally">Re-Compile Rasters (ImageMagick)</button>
+                  <div class="action-cluster">
+                    <button id="btn-brand-open-dossier" type="button" class="btn btn-sm" disabled>Open Dossier HTML</button>
+                    <button id="btn-brand-free-vram" type="button" class="btn btn-danger btn-sm" title="Stop Python AI/Magick worker to release RAM/VRAM">Free VRAM</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
-        </aside>
 
-        <div class="branding-workspace">
-          <div class="branding-action-bar">
-            <div class="action-cluster">
-              <span id="brand-discovered-dir" class="meta-pill">./branding/</span>
-              <span id="brand-generator-pill" class="item-status-tag open">Ready</span>
-            </div>
-            <div class="action-cluster">
-              <button id="btn-brand-refresh" type="button" class="btn btn-sm">Refresh Suite</button>
-              <button id="btn-brand-send-open" type="button" class="btn btn-primary btn-sm">Send Open Revisions (0)...</button>
-            </div>
-          </div>
+          <div class="branding-sec-pane hidden" data-brand-sec-pane="gallery">
+            <div id="brand-svg-preview" class="branding-stage-card"></div>
 
-          <div class="insp-card">
-            <div class="note-head">
-              <h4>Branding Revision Queue (<span id="brand-note-count">0</span>)</h4>
-              <div class="action-cluster" role="group" aria-label="Filter branding revisions">
-                <button type="button" class="status-pill-btn active" data-brand-note-filter="open">Open</button>
-                <button type="button" class="status-pill-btn" data-brand-note-filter="sent">Sent</button>
-                <button type="button" class="status-pill-btn" data-brand-note-filter="all">All</button>
-              </div>
-            </div>
-            <div class="brand-note-composer">
+            <div class="insp-card">
               <div class="note-head">
-                <span class="dropdown-hint">Target: <strong id="brand-note-target-label">Suite Overview</strong></span>
-                <button id="btn-brand-cancel-target" type="button" class="btn btn-sm hidden">Reset Target</button>
+                <h4>Live Deliverables Gallery (<span id="brand-asset-count">0</span> Files)</h4>
+                <div class="action-cluster" role="group" aria-label="Filter compiled brand assets">
+                  <button type="button" class="status-pill-btn active" data-brand-cat="all">All</button>
+                  <button type="button" class="status-pill-btn" data-brand-cat="master">Masters</button>
+                  <button type="button" class="status-pill-btn" data-brand-cat="lockup">Lockups</button>
+                  <button type="button" class="status-pill-btn" data-brand-cat="nav">Nav UI</button>
+                  <button type="button" class="status-pill-btn" data-brand-cat="favicon">Favicons</button>
+                  <button type="button" class="status-pill-btn" data-brand-cat="monochrome">Mono</button>
+                  <button type="button" class="status-pill-btn" data-brand-cat="spec">Spec</button>
+                </div>
               </div>
-              <div class="studio-comment-row">
-                <textarea id="brand-general-note-input" rows="2" class="studio-comment-input" placeholder="Add revision comment for the selected asset or overall suite..."></textarea>
-                <button id="btn-brand-add-note" type="button" class="btn btn-primary">+ Add Comment</button>
-              </div>
+              <div id="brand-assets-grid" class="branding-preview-grid"></div>
             </div>
-            <div id="brand-notes-list" class="notes-list"></div>
           </div>
 
-          <div id="brand-svg-preview" class="branding-stage-card"></div>
-
-          <div class="insp-card">
-            <div class="note-head">
-              <h4>Live Deliverables Gallery (<span id="brand-asset-count">0</span> Files)</h4>
-              <div class="action-cluster" role="group" aria-label="Filter compiled brand assets">
-                <button type="button" class="status-pill-btn active" data-brand-cat="all">All</button>
-                <button type="button" class="status-pill-btn" data-brand-cat="master">Masters</button>
-                <button type="button" class="status-pill-btn" data-brand-cat="lockup">Lockups</button>
-                <button type="button" class="status-pill-btn" data-brand-cat="nav">Nav UI</button>
-                <button type="button" class="status-pill-btn" data-brand-cat="favicon">Favicons</button>
-                <button type="button" class="status-pill-btn" data-brand-cat="monochrome">Mono</button>
-                <button type="button" class="status-pill-btn" data-brand-cat="spec">Spec</button>
+          <div class="branding-sec-pane hidden" data-brand-sec-pane="revisions">
+            <div class="insp-card">
+              <div class="note-head">
+                <h4>Branding Revision Queue (<span id="brand-note-count">0</span>)</h4>
+                <div class="action-cluster" role="group" aria-label="Filter branding revisions">
+                  <button type="button" class="status-pill-btn active" data-brand-note-filter="open">Open</button>
+                  <button type="button" class="status-pill-btn" data-brand-note-filter="sent">Sent</button>
+                  <button type="button" class="status-pill-btn" data-brand-note-filter="all">All</button>
+                </div>
               </div>
+              <div class="brand-note-composer">
+                <div class="note-head">
+                  <span class="dropdown-hint">Target: <strong id="brand-note-target-label">Suite Overview</strong></span>
+                  <button id="btn-brand-cancel-target" type="button" class="btn btn-sm hidden">Reset Target</button>
+                </div>
+                <div class="studio-comment-row">
+                  <textarea id="brand-general-note-input" rows="2" class="studio-comment-input" placeholder="Add revision comment for the selected asset or overall suite..."></textarea>
+                  <button id="btn-brand-add-note" type="button" class="btn btn-primary">+ Add Comment</button>
+                </div>
+              </div>
+              <div id="brand-notes-list" class="notes-list"></div>
             </div>
-            <div id="brand-assets-grid" class="branding-preview-grid"></div>
           </div>
         </div>
       </div>
