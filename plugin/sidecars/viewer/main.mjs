@@ -30,6 +30,18 @@ import path, { dirname, join, posix } from 'node:path';
 import tls from 'node:tls';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Response, SidecarApp } from 'sidecar_sdk';
+import {
+  decodePngDataUrl,
+  listImageRevisions,
+  loadVaultState,
+  normalizeStatus,
+  readCasBlobBuffer,
+  saveImageRevision,
+  saveVaultState,
+  updateVaultItemsStatus
+} from './vault-db.mjs';
+import { captureLoopbackPageCdp, captureOsDesktopMonitor } from './screenshot.mjs';
+import { callPythonWorker, getPythonWorkerInfo, stopPythonWorker } from './py-worker.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -96,6 +108,9 @@ let cachedAuditModules = null;
 let activePortalPort = 47320;
 let browserPortalServer = null;
 const PORTAL_MAX_POST_BYTES = 1024 * 1024;
+const PORTAL_STUDIO_MAX_POST_BYTES = 16 * 1024 * 1024;
+const IMAGE_SCAN_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico', '.bmp']);
+const BRAND_SEARCH_DIRS = ['branding', 'brand', '_assets/brand', 'assets/brand'];
 const auxBridgeClients = new Map(); // clientId -> { conversationId, workspaceRoot, lastSeenMs, queue: [] }
 const AUX_BRIDGE_STALE_MS = 10000;
 const AUX_BRIDGE_ACTIVE_WINDOW_MS = 6000;
@@ -2020,24 +2035,30 @@ function notesDirForRoot(rootDir) {
 
 function loadPortalState(rootDir) {
   const dir = notesDirForRoot(rootDir);
-  const jsonPath = join(dir, 'portal-notes.json');
+  const slug = projectSlugForRoot(rootDir);
   try {
-    if (existsSync(jsonPath)) {
-      const parsed = JSON.parse(readFileSync(jsonPath, 'utf8'));
-      if (parsed && typeof parsed === 'object') {
-        return {
-          notes: Array.isArray(parsed.notes) ? parsed.notes : [],
-          quotes: Array.isArray(parsed.quotes) ? parsed.quotes : [],
-          placeholderValues:
-            parsed.placeholderValues && typeof parsed.placeholderValues === 'object' ? parsed.placeholderValues : {},
-          signOff: parsed.signOff || null
-        };
-      }
-    }
+    return loadVaultState(resolveBriskliDataDir(), dir, slug);
   } catch {
-    // default empty state
+    const jsonPath = join(dir, 'portal-notes.json');
+    try {
+      if (existsSync(jsonPath)) {
+        const parsed = JSON.parse(readFileSync(jsonPath, 'utf8'));
+        if (parsed && typeof parsed === 'object') {
+          return {
+            notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+            quotes: Array.isArray(parsed.quotes) ? parsed.quotes : [],
+            placeholderValues:
+              parsed.placeholderValues && typeof parsed.placeholderValues === 'object' ? parsed.placeholderValues : {},
+            signOff: parsed.signOff || null,
+            imageRevisions: []
+          };
+        }
+      }
+    } catch {
+      // default empty state
+    }
   }
-  return { notes: [], quotes: [], placeholderValues: {}, signOff: null };
+  return { notes: [], quotes: [], placeholderValues: {}, signOff: null, imageRevisions: [] };
 }
 
 function renderNotesHtmlReport(stateObj, rootDir) {
@@ -2098,20 +2119,21 @@ function renderNotesHtmlReport(stateObj, rootDir) {
 
 function savePortalState(rootDir, nextState) {
   const dir = notesDirForRoot(rootDir);
+  const slug = projectSlugForRoot(rootDir);
   mkdirSync(dir, { recursive: true });
+  const savedVault = saveVaultState(resolveBriskliDataDir(), dir, slug, nextState);
   const cleanState = {
-    notes: Array.isArray(nextState.notes) ? nextState.notes : [],
-    quotes: Array.isArray(nextState.quotes) ? nextState.quotes : [],
-    placeholderValues:
-      nextState.placeholderValues && typeof nextState.placeholderValues === 'object' ? nextState.placeholderValues : {},
-    signOff: nextState.signOff || null,
+    notes: savedVault.notes,
+    quotes: savedVault.quotes,
+    placeholderValues: savedVault.placeholderValues,
+    signOff: savedVault.signOff,
+    imageRevisions: savedVault.imageRevisions,
+    counts: savedVault.counts,
     updatedAt: new Date().toISOString()
   };
-  const jsonPath = join(dir, 'portal-notes.json');
   const htmlPath = join(dir, 'portal-notes.html');
-  writeFileSync(jsonPath, JSON.stringify(cleanState, null, 2) + '\n', 'utf8');
   writeFileSync(htmlPath, renderNotesHtmlReport(cleanState, rootDir), 'utf8');
-  return { state: cleanState, jsonPath, htmlPath };
+  return { state: cleanState, dbPath: savedVault.dbPath, htmlPath };
 }
 
 function isValidConversationId(convId) {
@@ -2532,7 +2554,7 @@ async function handlePostNotes(data) {
 }
 
 async function handleDispatchReview(data) {
-  const { matchedSession } = resolveMatchedSession({
+  const { matchedSession, effectiveRoot } = resolveMatchedSession({
     workspaceUri: data.workspaceUri || data.root || '',
     conversationId: data.conversationId || data.conv || '',
     portParam: data.port
@@ -2578,6 +2600,21 @@ async function handleDispatchReview(data) {
     };
   }
 
+  const markDispatchedSent = () => {
+    const ids = data.dispatchedIds;
+    if (!effectiveRoot || !ids || typeof ids !== 'object') return;
+    try {
+      updateVaultItemsStatus(resolveBriskliDataDir(), notesDirForRoot(effectiveRoot), projectSlugForRoot(effectiveRoot), {
+        noteIds: Array.isArray(ids.noteIds) ? ids.noteIds : [],
+        quoteIds: Array.isArray(ids.quoteIds) ? ids.quoteIds : [],
+        revisionIds: Array.isArray(ids.revisionIds) ? ids.revisionIds : [],
+        status: 'sent'
+      });
+    } catch {
+      // non-fatal status transition failure
+    }
+  };
+
   const exe = process.env.ANTIGRAVITY_AGENTAPI_EXE;
   const file = exe || 'agentapi';
   const baseArgs = exe ? ['agentapi'] : [];
@@ -2593,6 +2630,7 @@ async function handleDispatchReview(data) {
       windowsHide: true,
       timeout: 10000
     });
+    markDispatchedSent();
     return {
       ok: true,
       mode: 'as-user',
@@ -2606,6 +2644,7 @@ async function handleDispatchReview(data) {
         title: 'Briskli 2.0 Review',
         ...(projectId ? { projectId } : {})
       });
+      markDispatchedSent();
       return {
         ok: true,
         mode: 'send-message-fallback',
@@ -2790,6 +2829,463 @@ async function handleCopyClipboard(data) {
   return { ok: true, bytes: Buffer.byteLength(text, 'utf8') };
 }
 
+function resolveWorkspaceContextOrError(data = {}) {
+  const convId = data.conversationId || data.conv || getDefaultConvId();
+  const res = resolveMatchedSession({
+    workspaceUri: data.workspaceUri || data.root || '',
+    conversationId: convId,
+    portParam: data.port
+  });
+  if (!res.effectiveRoot) {
+    return {
+      error: new Response(JSON.stringify({ ok: false, error: 'No workspace root resolved' }), {
+        status: 400,
+        contentType: 'application/json'
+      })
+    };
+  }
+  return {
+    ...res,
+    convId,
+    slug: projectSlugForRoot(res.effectiveRoot),
+    legacyDir: notesDirForRoot(res.effectiveRoot),
+    dataDir: resolveBriskliDataDir()
+  };
+}
+
+function sanitizeRelativeWorkspacePath(rawRel) {
+  const clean = String(rawRel || '')
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/^\/+/, '');
+  if (!clean || clean.includes('\0') || /^[A-Za-z]:/.test(clean)) return '';
+  const segs = clean.split('/').filter(Boolean);
+  if (!segs.length || segs.some((s) => s === '.' || s === '..')) return '';
+  const first = segs[0].toLowerCase();
+  const last = segs[segs.length - 1].toLowerCase();
+  if (first === '.git' || first === '.briskli' || last.endsWith('policy.txt')) return '';
+  return segs.join('/');
+}
+
+function assertContainedRealPath(rootDir, targetPath, { allowMissingLeaf = false } = {}) {
+  const realRoot = realpathSync(rootDir);
+  if (allowMissingLeaf && !existsSync(targetPath)) {
+    let checkDir = dirname(targetPath);
+    while (!existsSync(checkDir) && checkDir !== dirname(checkDir)) {
+      checkDir = dirname(checkDir);
+    }
+    const realParent = realpathSync(checkDir);
+    if (realParent !== realRoot && !realParent.startsWith(realRoot + path.sep)) {
+      throw new Error('Target path escapes workspace root');
+    }
+    const resolvedTarget = path.resolve(targetPath);
+    if (!resolvedTarget.startsWith(path.resolve(rootDir) + path.sep)) {
+      throw new Error('Target path escapes workspace boundary');
+    }
+    return resolvedTarget;
+  }
+  const realTarget = realpathSync(targetPath);
+  if (realTarget !== realRoot && !realTarget.startsWith(realRoot + path.sep)) {
+    throw new Error('Path escapes workspace root');
+  }
+  return realTarget;
+}
+
+function scanWorkspaceImages(rootDir, limit = 400) {
+  const out = [];
+  const realRoot = realpathSync(rootDir);
+  function walk(dir, relPrefix) {
+    if (out.length >= limit) return;
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const ent of entries) {
+      if (out.length >= limit) break;
+      const full = join(dir, ent.name);
+      if (ent.isSymbolicLink()) continue;
+      if (ent.isDirectory()) {
+        if (SKIP_SCAN_DIRS.has(ent.name)) continue;
+        walk(full, relPrefix ? `${relPrefix}/${ent.name}` : ent.name);
+        continue;
+      }
+      if (!ent.isFile()) continue;
+      const ext = path.extname(ent.name).toLowerCase();
+      if (!IMAGE_SCAN_EXTS.has(ext)) continue;
+      try {
+        const realFile = realpathSync(full);
+        if (!realFile.startsWith(realRoot + path.sep)) continue;
+        const st = statSync(realFile);
+        const rel = relPrefix ? `${relPrefix}/${ent.name}` : ent.name;
+        out.push({
+          rel,
+          folder: relPrefix || '.',
+          name: ent.name,
+          ext,
+          size: st.size,
+          mtimeMs: Math.round(st.mtimeMs)
+        });
+      } catch {
+        // skip unreadable file
+      }
+    }
+  }
+  walk(realRoot, '');
+  return out;
+}
+
+function mimeForImageExt(ext) {
+  switch (String(ext || '').toLowerCase()) {
+    case '.png':
+      return 'image/png';
+    case '.jpg':
+    case '.jpeg':
+      return 'image/jpeg';
+    case '.webp':
+      return 'image/webp';
+    case '.gif':
+      return 'image/gif';
+    case '.svg':
+      return 'image/svg+xml; charset=utf-8';
+    case '.ico':
+      return 'image/x-icon';
+    case '.bmp':
+      return 'image/bmp';
+    default:
+      return 'application/octet-stream';
+  }
+}
+
+function handleGetProjectImages(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  const images = scanWorkspaceImages(ctx.effectiveRoot, 400);
+  return { ok: true, workspaceRoot: ctx.effectiveRoot, images };
+}
+
+function handleGetProjectImage(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  const rel = sanitizeRelativeWorkspacePath(data.rel || data.path || '');
+  if (!rel) {
+    return new Response(JSON.stringify({ ok: false, error: 'Invalid relative image path' }), {
+      status: 400,
+      contentType: 'application/json'
+    });
+  }
+  const ext = path.extname(rel).toLowerCase();
+  if (!IMAGE_SCAN_EXTS.has(ext)) {
+    return new Response(JSON.stringify({ ok: false, error: 'Unsupported image extension' }), {
+      status: 400,
+      contentType: 'application/json'
+    });
+  }
+  const candidate = path.resolve(ctx.effectiveRoot, ...rel.split('/'));
+  if (!existsSync(candidate)) {
+    return new Response('Image not found', { status: 404, contentType: 'text/plain; charset=utf-8' });
+  }
+  try {
+    const safeFile = assertContainedRealPath(ctx.effectiveRoot, candidate);
+    const bytes = readFileSync(safeFile);
+    return new Response(bytes, {
+      status: 200,
+      contentType: mimeForImageExt(ext),
+      headers: {
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        ...(ext === '.svg' ? { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline';" } : {})
+      }
+    });
+  } catch (err) {
+    return new Response(err.message, { status: 403, contentType: 'text/plain; charset=utf-8' });
+  }
+}
+
+function handleGetStudioRevisions(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  const statusFilter = String(data.status || 'all').trim().toLowerCase();
+  const revisions = listImageRevisions(ctx.dataDir, ctx.legacyDir, ctx.slug, statusFilter);
+  return { ok: true, revisions };
+}
+
+function handleGetStudioBlob(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  try {
+    const buf = readCasBlobBuffer(ctx.dataDir, ctx.slug, data.hash || '');
+    return new Response(buf, {
+      status: 200,
+      contentType: 'image/png',
+      headers: {
+        'Cache-Control': 'private, max-age=3600',
+        'X-Content-Type-Options': 'nosniff'
+      }
+    });
+  } catch (err) {
+    return new Response(err.message, { status: 404, contentType: 'text/plain; charset=utf-8' });
+  }
+}
+
+function handlePostStudioRevision(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  const revision = saveImageRevision(ctx.dataDir, ctx.legacyDir, ctx.slug, data);
+  return { ok: true, revision };
+}
+
+function handlePostStudioStatus(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  const updated = updateVaultItemsStatus(ctx.dataDir, ctx.legacyDir, ctx.slug, {
+    noteIds: Array.isArray(data.noteIds) ? data.noteIds : [],
+    quoteIds: Array.isArray(data.quoteIds) ? data.quoteIds : [],
+    revisionIds: Array.isArray(data.revisionIds) ? data.revisionIds : [],
+    status: normalizeStatus(data.status || 'open')
+  });
+  return { ok: true, ...updated };
+}
+
+function handlePostStudioExportToProject(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  const rel = sanitizeRelativeWorkspacePath(data.targetRel || data.relPath || '');
+  if (!rel || !rel.toLowerCase().endsWith('.png')) {
+    return new Response(JSON.stringify({ ok: false, error: 'Target export path must be a relative .png file' }), {
+      status: 400,
+      contentType: 'application/json'
+    });
+  }
+  const pngBuf = decodePngDataUrl(data.editedDataUrl || data.dataUrl || '');
+  const absTarget = path.resolve(ctx.effectiveRoot, ...rel.split('/'));
+  const safeTarget = assertContainedRealPath(ctx.effectiveRoot, absTarget, { allowMissingLeaf: true });
+  mkdirSync(dirname(safeTarget), { recursive: true });
+  const tmpTarget = `${safeTarget}.${process.pid}.tmp`;
+  writeFileSync(tmpTarget, pngBuf);
+  renameSync(tmpTarget, safeTarget);
+  return { ok: true, relPath: rel, bytes: pngBuf.length };
+}
+
+async function handlePostStudioScreenshot(data) {
+  const mode = String(data.mode || 'viewport').trim().toLowerCase();
+  if (mode === 'desktop') {
+    const shot = captureOsDesktopMonitor();
+    return { ok: true, mode, dataUrl: shot.dataUrl, width: shot.width, height: shot.height };
+  }
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  const port = Number.parseInt(String(data.port || ctx.matchedSession?.port || 0), 10);
+  const doc = sanitizeDocPath(data.doc || ctx.matchedSession?.entry || 'README.html');
+  const q = new URLSearchParams();
+  if (port) q.set('port', String(port));
+  if (doc) q.set('doc', doc);
+  q.set('workspaceUri', ctx.effectiveRoot);
+  const targetUrl = `http://127.0.0.1:${activePortalPort}/__doc?${q.toString()}`;
+  const shot = await captureLoopbackPageCdp({
+    targetUrl,
+    fullPage: mode === 'fullpage',
+    viewportWidth: Number(data.viewportWidth) || 1440,
+    viewportHeight: Number(data.viewportHeight) || 900
+  });
+  return { ok: true, mode, dataUrl: shot.dataUrl, width: shot.width, height: shot.height };
+}
+
+function handleGetStudioWorkerStatus() {
+  return { ok: true, ...getPythonWorkerInfo() };
+}
+
+function handlePostStudioWorkerStop() {
+  return { ...stopPythonWorker(), ...getPythonWorkerInfo() };
+}
+
+async function handlePostStudioCensorAuto(data) {
+  const imageDataUrl = String(data.imageDataUrl || '');
+  if (!imageDataUrl.startsWith('data:image/')) {
+    return new Response(JSON.stringify({ ok: false, error: 'Missing imageDataUrl' }), {
+      status: 400,
+      contentType: 'application/json'
+    });
+  }
+  return callPythonWorker(
+    'auto_censor',
+    {
+      imageDataUrl,
+      mode: String(data.mode || 'solid'),
+      sensitivity: String(data.sensitivity || 'standard')
+    },
+    45000
+  );
+}
+
+async function handlePostStudioCensorPoint(data) {
+  const imageDataUrl = String(data.imageDataUrl || '');
+  if (!imageDataUrl.startsWith('data:image/')) {
+    return new Response(JSON.stringify({ ok: false, error: 'Missing imageDataUrl' }), {
+      status: 400,
+      contentType: 'application/json'
+    });
+  }
+  return callPythonWorker(
+    'point_censor',
+    {
+      imageDataUrl,
+      x: Math.round(Number(data.x) || 0),
+      y: Math.round(Number(data.y) || 0),
+      mode: String(data.mode || 'solid')
+    },
+    20000
+  );
+}
+
+function defaultBrandSpecForRoot(rootDir) {
+  const baseName = path.basename(rootDir || 'Project').replace(/[_-]+/g, ' ').trim() || 'Briskli Brand';
+  return {
+    brand: {
+      name: baseName,
+      tagline: 'TRADEMARK SPECIMEN'
+    },
+    shape: 'shield',
+    colors: {
+      primary: '#38e2f8',
+      accent: '#4ade80',
+      dark: '#0e1117',
+      light: '#ffffff'
+    },
+    geometry: {
+      strokeWidth: 4,
+      cornerRadius: 12,
+      gridStep: 8
+    }
+  };
+}
+
+function buildQuickBrandPreviewSvg(cfg) {
+  const name = escHtml(cfg?.brand?.name || 'Brand');
+  const primary = /^#[0-9a-f]{6}$/i.test(cfg?.colors?.primary || '') ? cfg.colors.primary : '#38e2f8';
+  const accent = /^#[0-9a-f]{6}$/i.test(cfg?.colors?.accent || '') ? cfg.colors.accent : '#4ade80';
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120" width="180" height="120" role="img" aria-label="${name}">` +
+    `<rect x="4" y="4" width="172" height="112" rx="10" fill="#0e1117" stroke="${primary}" stroke-width="2"/>` +
+    `<circle cx="90" cy="50" r="24" fill="none" stroke="${primary}" stroke-width="4"/>` +
+    `<polygon points="90,32 106,58 74,58" fill="${accent}"/>` +
+    `<text x="90" y="96" fill="#f2f5fa" font-size="11" font-family="monospace" font-weight="700" text-anchor="middle">${name}</text>` +
+    `</svg>`
+  );
+}
+
+function handleGetBrandingDiscover(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  let found = false;
+  let brandRelDir = 'branding';
+  for (const rel of BRAND_SEARCH_DIRS) {
+    const abs = path.resolve(ctx.effectiveRoot, ...rel.split('/'));
+    if (existsSync(abs) && statSync(abs).isDirectory()) {
+      found = true;
+      brandRelDir = rel;
+      break;
+    }
+  }
+  const brandAbs = path.resolve(ctx.effectiveRoot, ...brandRelDir.split('/'));
+  let config = defaultBrandSpecForRoot(ctx.effectiveRoot);
+  const specPath = join(brandAbs, 'brand_spec.json');
+  if (existsSync(specPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(specPath, 'utf8'));
+      if (parsed && typeof parsed === 'object') {
+        config = { ...config, ...parsed };
+      }
+    } catch {
+      // keep default spec
+    }
+  }
+  let dossierRel = '';
+  const dossierPath = join(brandAbs, 'trademark_dossier.html');
+  if (existsSync(dossierPath)) {
+    dossierRel = `${brandRelDir}/trademark_dossier.html`;
+  }
+  const assets = existsSync(brandAbs)
+    ? scanWorkspaceImages(brandAbs, 80).map((a) => ({
+        ...a,
+        rel: `${brandRelDir}/${a.rel}`
+      }))
+    : [];
+  const primarySvgRel = assets.find((a) => a.ext === '.svg');
+  let previewSvg = buildQuickBrandPreviewSvg(config);
+  if (primarySvgRel) {
+    try {
+      const svgFile = assertContainedRealPath(
+        ctx.effectiveRoot,
+        path.resolve(ctx.effectiveRoot, ...primarySvgRel.rel.split('/'))
+      );
+      previewSvg = readFileSync(svgFile, 'utf8');
+    } catch {
+      // keep fallback preview svg
+    }
+  }
+  return {
+    ok: true,
+    found,
+    brandRelDir,
+    dossierRel,
+    config,
+    previewSvg,
+    assets
+  };
+}
+
+async function handlePostBrandingSlmCommand(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  return callPythonWorker(
+    'slm_command',
+    {
+      command: String(data.command || ''),
+      config: data.config || defaultBrandSpecForRoot(ctx.effectiveRoot),
+      useLocalSlm: Boolean(data.useLocalSlm),
+      endpoint: data.endpoint ? String(data.endpoint) : ''
+    },
+    30000
+  );
+}
+
+async function handlePostBrandingCompile(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  const relDir = sanitizeRelativeWorkspacePath(data.brandDir || 'branding') || 'branding';
+  const absOutDir = assertContainedRealPath(
+    ctx.effectiveRoot,
+    path.resolve(ctx.effectiveRoot, ...relDir.split('/')),
+    { allowMissingLeaf: true }
+  );
+  return callPythonWorker(
+    'branding_compile',
+    {
+      projectRoot: ctx.effectiveRoot,
+      brandDir: relDir,
+      outputDir: absOutDir,
+      config: data.config || defaultBrandSpecForRoot(ctx.effectiveRoot)
+    },
+    60000
+  );
+}
+
+function readStudioAsset(relName, contentType) {
+  const clean = String(relName || '').replace(/[^A-Za-z0-9_.-]/g, '');
+  const fp = join(__dirname, 'studio', clean);
+  if (!clean || !existsSync(fp)) {
+    return new Response('Studio asset not found', { status: 404, contentType: 'text/plain; charset=utf-8' });
+  }
+  return new Response(readFileSync(fp, 'utf8'), {
+    status: 200,
+    contentType,
+    headers: { 'Cache-Control': 'no-store' }
+  });
+}
+
 if (app) {
   app.page('/', () => readFileSync(join(__dirname, 'index.html'), 'utf-8'));
 
@@ -2800,6 +3296,11 @@ if (app) {
   app.api('/app.js', () => new Response(readFileSync(join(__dirname, 'app.js'), 'utf-8'), {
     contentType: 'application/javascript; charset=utf-8'
   }), 'GET');
+
+  app.api('/studio/studio.css', () => readStudioAsset('studio.css', 'text/css; charset=utf-8'), 'GET');
+  app.api('/studio/filters.js', () => readStudioAsset('filters.js', 'application/javascript; charset=utf-8'), 'GET');
+  app.api('/studio/engine.js', () => readStudioAsset('engine.js', 'application/javascript; charset=utf-8'), 'GET');
+  app.api('/studio/studio-ui.js', () => readStudioAsset('studio-ui.js', 'application/javascript; charset=utf-8'), 'GET');
 
   app.api('/api/sessions', () => handleGetSessions(), 'GET');
   app.api('/api/conversations', (data) => handleGetConversations(data), 'GET');
@@ -2812,6 +3313,22 @@ if (app) {
   app.api('/api/aux-bridge/poll', (data) => handleAuxBridgePoll(data), 'POST');
   app.api('/api/stage-to-chat', (data) => handleStageToChat(data), 'POST');
   app.api('/api/copy-clipboard', (data) => handleCopyClipboard(data), 'POST');
+
+  app.api('/api/studio/project-images', (data) => handleGetProjectImages(data), 'GET');
+  app.api('/api/studio/project-image', (data) => handleGetProjectImage(data), 'GET');
+  app.api('/api/studio/revisions', (data) => handleGetStudioRevisions(data), 'GET');
+  app.api('/api/studio/blob', (data) => handleGetStudioBlob(data), 'GET');
+  app.api('/api/studio/worker-status', () => handleGetStudioWorkerStatus(), 'GET');
+  app.api('/api/studio/revisions', (data) => handlePostStudioRevision(data), 'POST');
+  app.api('/api/studio/status', (data) => handlePostStudioStatus(data), 'POST');
+  app.api('/api/studio/export-to-project', (data) => handlePostStudioExportToProject(data), 'POST');
+  app.api('/api/studio/screenshot', (data) => handlePostStudioScreenshot(data), 'POST');
+  app.api('/api/studio/worker-stop', () => handlePostStudioWorkerStop(), 'POST');
+  app.api('/api/studio/censor/auto', (data) => handlePostStudioCensorAuto(data), 'POST');
+  app.api('/api/studio/censor/point', (data) => handlePostStudioCensorPoint(data), 'POST');
+  app.api('/api/branding/discover', (data) => handleGetBrandingDiscover(data), 'GET');
+  app.api('/api/branding/slm-command', (data) => handlePostBrandingSlmCommand(data), 'POST');
+  app.api('/api/branding/compile', (data) => handlePostBrandingCompile(data), 'POST');
 }
 
 function sendPortalResult(res, result) {
@@ -2918,7 +3435,7 @@ function createPortalHttpHandler() {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-store',
           'Content-Security-Policy':
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; connect-src 'self'; img-src 'self'; font-src 'none'; object-src 'none'; frame-ancestors 'self';"
+            "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; connect-src 'self'; img-src 'self' data: blob:; font-src 'none'; object-src 'none'; frame-ancestors 'self';"
         });
         res.end(html);
         return;
@@ -2933,6 +3450,23 @@ function createPortalHttpHandler() {
       if (req.method === 'GET' && url.pathname === '/app.js') {
         res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
         res.end(readFileSync(join(__dirname, 'app.js'), 'utf-8'));
+        return;
+      }
+
+      if (req.method === 'GET' && url.pathname === '/studio/studio.css') {
+        sendPortalResult(res, readStudioAsset('studio.css', 'text/css; charset=utf-8'));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/studio/filters.js') {
+        sendPortalResult(res, readStudioAsset('filters.js', 'application/javascript; charset=utf-8'));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/studio/engine.js') {
+        sendPortalResult(res, readStudioAsset('engine.js', 'application/javascript; charset=utf-8'));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/studio/studio-ui.js') {
+        sendPortalResult(res, readStudioAsset('studio-ui.js', 'application/javascript; charset=utf-8'));
         return;
       }
 
@@ -2962,9 +3496,37 @@ function createPortalHttpHandler() {
         sendPortalResult(res, await handleGetNotes(queryObj));
         return;
       }
+      if (req.method === 'GET' && url.pathname === '/api/studio/project-images') {
+        sendPortalResult(res, handleGetProjectImages(queryObj));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/studio/project-image') {
+        sendPortalResult(res, handleGetProjectImage(queryObj));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/studio/revisions') {
+        sendPortalResult(res, handleGetStudioRevisions(queryObj));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/studio/blob') {
+        sendPortalResult(res, handleGetStudioBlob(queryObj));
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/studio/worker-status') {
+        sendPortalResult(res, handleGetStudioWorkerStatus());
+        return;
+      }
+      if (req.method === 'GET' && url.pathname === '/api/branding/discover') {
+        sendPortalResult(res, handleGetBrandingDiscover(queryObj));
+        return;
+      }
 
       if (req.method === 'POST') {
-        const bodyData = await readJsonBodyLimited(req, PORTAL_MAX_POST_BYTES);
+        const capBytes =
+          url.pathname.startsWith('/api/studio/') || url.pathname.startsWith('/api/branding/')
+            ? PORTAL_STUDIO_MAX_POST_BYTES
+            : PORTAL_MAX_POST_BYTES;
+        const bodyData = await readJsonBodyLimited(req, capBytes);
         const merged = { ...queryObj, ...bodyData };
         if (url.pathname === '/api/notes') {
           sendPortalResult(res, await handlePostNotes(merged));
@@ -2988,6 +3550,42 @@ function createPortalHttpHandler() {
         }
         if (url.pathname === '/api/copy-clipboard') {
           sendPortalResult(res, await handleCopyClipboard(merged));
+          return;
+        }
+        if (url.pathname === '/api/studio/revisions') {
+          sendPortalResult(res, handlePostStudioRevision(merged));
+          return;
+        }
+        if (url.pathname === '/api/studio/status') {
+          sendPortalResult(res, handlePostStudioStatus(merged));
+          return;
+        }
+        if (url.pathname === '/api/studio/export-to-project') {
+          sendPortalResult(res, handlePostStudioExportToProject(merged));
+          return;
+        }
+        if (url.pathname === '/api/studio/screenshot') {
+          sendPortalResult(res, await handlePostStudioScreenshot(merged));
+          return;
+        }
+        if (url.pathname === '/api/studio/worker-stop') {
+          sendPortalResult(res, handlePostStudioWorkerStop());
+          return;
+        }
+        if (url.pathname === '/api/studio/censor/auto') {
+          sendPortalResult(res, await handlePostStudioCensorAuto(merged));
+          return;
+        }
+        if (url.pathname === '/api/studio/censor/point') {
+          sendPortalResult(res, await handlePostStudioCensorPoint(merged));
+          return;
+        }
+        if (url.pathname === '/api/branding/slm-command') {
+          sendPortalResult(res, await handlePostBrandingSlmCommand(merged));
+          return;
+        }
+        if (url.pathname === '/api/branding/compile') {
+          sendPortalResult(res, await handlePostBrandingCompile(merged));
           return;
         }
       }

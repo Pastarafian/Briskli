@@ -275,45 +275,141 @@ body {
 .doc-tabs {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 4px;
+  align-items: center;
+  gap: 5px;
   padding: 0 12px 7px;
 }
 
-.doc-tab {
-  font-family: var(--brk-font);
-  font-size: 11px;
-  white-space: nowrap;
-  padding: 5px 9px;
+.doc-tab-wrap {
+  display: inline-flex;
+  align-items: stretch;
   border: 1px solid var(--brk-border);
   border-top-width: 3px;
   border-radius: 3px;
   background: var(--brk-surface);
+  overflow: hidden;
+}
+
+.doc-tab-wrap:hover,
+.doc-tab-wrap:focus-within {
+  background: var(--brk-surface-alt);
+  border-color: var(--brk-blue);
+}
+
+.doc-tab-wrap.active {
+  background: var(--brk-surface-alt);
+  border-color: var(--brk-text);
+}
+
+.doc-tab-wrap.tab-accent-0 { border-top-color: rgb(220, 56, 56); }
+.doc-tab-wrap.tab-accent-1 { border-top-color: rgb(234, 179, 8); }
+.doc-tab-wrap.tab-accent-2 { border-top-color: rgb(34, 197, 94); }
+.doc-tab-wrap.tab-accent-3 { border-top-color: rgb(59, 130, 246); }
+.doc-tab-wrap.tab-accent-4 { border-top-color: rgb(99, 102, 241); }
+.doc-tab-wrap.tab-accent-5 { border-top-color: rgb(249, 115, 22); }
+.doc-tab-wrap.tab-accent-6 { border-top-color: rgb(168, 85, 247); }
+
+.doc-tab-btn {
+  font-family: var(--brk-font);
+  font-size: 11px;
+  white-space: nowrap;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
   color: var(--brk-muted);
   cursor: pointer;
 }
 
-.doc-tab:hover,
-.doc-tab:focus-visible {
+.doc-tab-btn:hover,
+.doc-tab-btn:focus-visible {
   color: var(--brk-text);
+  outline: none;
+}
+
+.doc-tab-wrap.active .doc-tab-btn {
+  color: rgb(255, 255, 255);
+  font-weight: 700;
+}
+
+.doc-tab-close {
+  font-family: var(--brk-font);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 0 7px 0 4px;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: var(--brk-muted);
+  cursor: pointer;
+}
+
+.doc-tab-close:hover:not(:disabled),
+.doc-tab-close:focus-visible:not(:disabled) {
+  color: var(--brk-red);
+  background: rgba(255, 158, 158, 0.14);
+  outline: none;
+}
+
+.doc-tab-close:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.doc-tabs-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.doc-tab-util {
+  font-family: var(--brk-font);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 3px;
+  border: 1px solid var(--brk-border);
+  background: var(--brk-bg);
+  color: var(--brk-text);
+  cursor: pointer;
+}
+
+.doc-tab-util:hover,
+.doc-tab-util:focus-visible {
+  border-color: var(--brk-blue);
   background: var(--brk-surface-alt);
   outline: 2px solid var(--brk-blue);
   outline-offset: 1px;
 }
 
-.doc-tab.active {
-  color: var(--brk-text);
-  background: var(--brk-surface-alt);
-  font-weight: 700;
+.closed-tabs-wrap {
+  position: relative;
+  display: inline-flex;
 }
 
-.tab-accent-0 { border-top-color: rgb(220, 56, 56); }
-.tab-accent-1 { border-top-color: rgb(234, 179, 8); }
-.tab-accent-2 { border-top-color: rgb(34, 197, 94); }
-.tab-accent-3 { border-top-color: rgb(59, 130, 246); }
-.tab-accent-4 { border-top-color: rgb(99, 102, 241); }
-.tab-accent-5 { border-top-color: rgb(249, 115, 22); }
-.tab-accent-6 { border-top-color: rgb(168, 85, 247); }
+.closed-tabs-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 240px;
+  max-height: 280px;
+  overflow-y: auto;
+  z-index: 90;
+  background: rgb(16, 21, 30);
+  border: 1px solid var(--brk-blue);
+  border-radius: 4px;
+  padding: 4px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.btn.tabs-collapsed-active {
+  border-color: var(--brk-amber);
+  color: var(--brk-amber);
+}
 
 /* Docked Comments & Placeholders Panel */
 .notes-panel {

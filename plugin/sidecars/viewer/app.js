@@ -54,6 +54,13 @@
     stagedCommentIds: new Set(),
     conversations: [],
     sendingToAgent: false,
+    notesFilter: 'open',
+    quotesFilter: 'open',
+    tabsCollapsed: false,
+    closedDocs: [],
+    tabsUiLoadedKey: '',
+    pendingDispatchIds: null,
+    dragCropActive: false,
     auxClientId: `aux-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
   };
 
@@ -70,6 +77,9 @@
     btnSendQuotesTop: $('btn-send-quotes-top'),
     btnSendTop: $('btn-send-top'),
     btnSignoff: $('btn-signoff'),
+    btnImageMenu: $('btn-image-menu'),
+    imageMenuDropdown: $('image-menu-dropdown'),
+    btnToggleTabs: $('btn-toggle-tabs'),
     btnReload: $('btn-reload'),
     btnOpenBrowser: $('btn-open-browser'),
     btnSource: $('btn-source'),
@@ -126,6 +136,8 @@
     linkDonatePrimary: $('link-donate-primary'),
     btnCopyDonate: $('btn-copy-donate'),
     btnCloseDonate: $('btn-close-donate'),
+    dragCropOverlay: $('drag-crop-overlay'),
+    dragCropRect: $('drag-crop-rect'),
     toast: $('toast')
   };
 
@@ -521,20 +533,254 @@
     updateSelectionPreview();
   }
 
+  function tabsStorageKey() {
+    const scope = state.workspaceRoot || state.workspaceUri || state.port || 'default';
+    return `briskli_tabs_ui_v1::${scope}`;
+  }
+
+  function loadTabsUiState() {
+    const key = tabsStorageKey();
+    if (state.tabsUiLoadedKey === key) return;
+    state.tabsUiLoadedKey = key;
+    try {
+      const raw = window.localStorage?.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state.tabsCollapsed = Boolean(parsed.collapsed);
+          state.closedDocs = Array.isArray(parsed.closedDocs) ? parsed.closedDocs.map(String) : [];
+          return;
+        }
+      }
+    } catch {
+      // ignore storage failures
+    }
+    state.tabsCollapsed = false;
+    state.closedDocs = [];
+  }
+
+  function saveTabsUiState() {
+    try {
+      window.localStorage?.setItem(
+        tabsStorageKey(),
+        JSON.stringify({ collapsed: Boolean(state.tabsCollapsed), closedDocs: state.closedDocs })
+      );
+    } catch {
+      // ignore storage failures
+    }
+  }
+
+  function ensureDocOpenInTabs(docPath) {
+    if (!docPath) return;
+    loadTabsUiState();
+    if (state.closedDocs.includes(docPath)) {
+      state.closedDocs = state.closedDocs.filter((d) => d !== docPath);
+      saveTabsUiState();
+    }
+  }
+
+  function getOpenAndClosedDocs() {
+    loadTabsUiState();
+    const docSet = new Set(state.docs);
+    state.closedDocs = state.closedDocs.filter((d) => docSet.has(d) && d !== state.doc);
+    const closedSet = new Set(state.closedDocs);
+    let openDocs = state.docs.filter((d) => !closedSet.has(d));
+    if (!openDocs.length && state.docs.length > 0) {
+      openDocs = [state.docs[0]];
+      state.closedDocs = state.docs.slice(1);
+    }
+    const finalClosedSet = new Set(state.closedDocs);
+    const closedDocs = state.docs.filter((d) => finalClosedSet.has(d));
+    return { openDocs, closedDocs };
+  }
+
+  function closeTabDoc(docPath) {
+    const { openDocs } = getOpenAndClosedDocs();
+    if (openDocs.length <= 1) {
+      showToast('Keep at least one tab open, or click Tabs to hide the tab bar.');
+      return;
+    }
+    const idx = openDocs.indexOf(docPath);
+    if (!state.closedDocs.includes(docPath)) {
+      state.closedDocs.push(docPath);
+    }
+    if (docPath === state.doc) {
+      const nextDoc = openDocs[idx + 1] || openDocs[idx - 1] || openDocs.find((d) => d !== docPath);
+      if (nextDoc) {
+        state.closedDocs = state.closedDocs.filter((d) => d !== nextDoc);
+        saveTabsUiState();
+        loadDocument(nextDoc, '');
+        return;
+      }
+    }
+    saveTabsUiState();
+    renderTabs();
+  }
+
+  function closeOtherTabDocs() {
+    if (!state.doc) return;
+    state.closedDocs = state.docs.filter((d) => d !== state.doc);
+    saveTabsUiState();
+    renderTabs();
+    showToast(`Closed ${state.closedDocs.length} unused tab(s)`);
+  }
+
+  function reopenTabDoc(docPath, openAll = false) {
+    if (openAll) {
+      state.closedDocs = [];
+      saveTabsUiState();
+      ensureDocOpenInTabs(state.doc);
+      renderTabs();
+      showToast('Restored all HTML tabs');
+      return;
+    }
+    state.closedDocs = state.closedDocs.filter((d) => d !== docPath);
+    saveTabsUiState();
+    if (docPath && docPath !== state.doc) {
+      loadDocument(docPath, '');
+    } else {
+      ensureDocOpenInTabs(state.doc);
+      renderTabs();
+    }
+  }
+
   function renderTabs() {
+    const { openDocs, closedDocs } = getOpenAndClosedDocs();
+    const total = state.docs.length;
+    if (els.btnToggleTabs) {
+      const countText = closedDocs.length > 0 ? `${openDocs.length}/${total}` : `${total}`;
+      els.btnToggleTabs.textContent = state.tabsCollapsed
+        ? `Show Tabs (${countText}) \u25B8`
+        : `Tabs (${countText}) \u25BE`;
+      els.btnToggleTabs.setAttribute('aria-expanded', state.tabsCollapsed ? 'false' : 'true');
+      els.btnToggleTabs.classList.toggle('tabs-collapsed-active', Boolean(state.tabsCollapsed));
+    }
+
+    els.docTabs.classList.toggle('hidden', Boolean(state.tabsCollapsed) || total === 0);
     els.docTabs.innerHTML = '';
-    state.docs.forEach((docPath, idx) => {
+    if (state.tabsCollapsed || total === 0) return;
+
+    openDocs.forEach((docPath) => {
+      const origIdx = Math.max(0, state.docs.indexOf(docPath));
+      const isActive = docPath === state.doc;
+      const shortName = docPath.split('/').pop() || docPath;
+
+      const wrap = document.createElement('div');
+      wrap.className = `doc-tab-wrap tab-accent-${origIdx % 7}${isActive ? ' active' : ''}`;
+      wrap.title = docPath;
+
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.role = 'tab';
-      const isActive = docPath === state.doc;
-      btn.className = `doc-tab tab-accent-${idx % 7}${isActive ? ' active' : ''}`;
+      btn.className = 'doc-tab-btn';
       btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
-      btn.textContent = docPath.split('/').pop() || docPath;
-      btn.title = docPath;
+      btn.textContent = shortName;
       btn.addEventListener('click', () => loadDocument(docPath, ''));
-      els.docTabs.appendChild(btn);
+      btn.addEventListener('auxclick', (e) => {
+        if (e.button === 1) {
+          e.preventDefault();
+          closeTabDoc(docPath);
+        }
+      });
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'doc-tab-close';
+      closeBtn.innerHTML = '&times;';
+      closeBtn.disabled = openDocs.length <= 1;
+      closeBtn.setAttribute('aria-label', `Close ${shortName} tab`);
+      closeBtn.title = openDocs.length <= 1 ? 'Keep at least one tab open (or click Hide/Tabs)' : `Close ${shortName} tab`;
+      closeBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeTabDoc(docPath);
+      });
+
+      wrap.appendChild(btn);
+      wrap.appendChild(closeBtn);
+      els.docTabs.appendChild(wrap);
     });
+
+    const controls = document.createElement('div');
+    controls.className = 'doc-tabs-controls';
+
+    if (openDocs.length > 1) {
+      const closeOthersBtn = document.createElement('button');
+      closeOthersBtn.id = 'btn-close-other-tabs';
+      closeOthersBtn.type = 'button';
+      closeOthersBtn.className = 'doc-tab-util';
+      closeOthersBtn.textContent = 'Close Others';
+      closeOthersBtn.title = 'Close all tabs except the active document';
+      closeOthersBtn.addEventListener('click', closeOtherTabDocs);
+      controls.appendChild(closeOthersBtn);
+    }
+
+    if (closedDocs.length > 0) {
+      const reopenWrap = document.createElement('div');
+      reopenWrap.className = 'closed-tabs-wrap';
+
+      const reopenBtn = document.createElement('button');
+      reopenBtn.id = 'btn-reopen-tabs';
+      reopenBtn.type = 'button';
+      reopenBtn.className = 'doc-tab-util';
+      reopenBtn.setAttribute('aria-expanded', 'false');
+      reopenBtn.setAttribute('aria-controls', 'closed-tabs-menu');
+      reopenBtn.textContent = `+ Closed (${closedDocs.length}) \u25BE`;
+
+      const menu = document.createElement('div');
+      menu.id = 'closed-tabs-menu';
+      menu.className = 'closed-tabs-menu hidden';
+      menu.setAttribute('role', 'menu');
+
+      const showAllBtn = document.createElement('button');
+      showAllBtn.type = 'button';
+      showAllBtn.className = 'dropdown-item';
+      showAllBtn.setAttribute('role', 'menuitem');
+      showAllBtn.innerHTML = `<span>Show All Tabs</span><span class="dropdown-hint">${closedDocs.length} closed</span>`;
+      showAllBtn.addEventListener('click', () => reopenTabDoc('', true));
+      menu.appendChild(showAllBtn);
+
+      const sep = document.createElement('div');
+      sep.className = 'dropdown-sep';
+      menu.appendChild(sep);
+
+      closedDocs.forEach((cDoc) => {
+        const itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        itemBtn.className = 'dropdown-item';
+        itemBtn.setAttribute('role', 'menuitem');
+        const cName = cDoc.split('/').pop() || cDoc;
+        itemBtn.innerHTML = `<span>${esc(cName)}</span><span class="dropdown-hint">Reopen</span>`;
+        itemBtn.title = cDoc;
+        itemBtn.addEventListener('click', () => reopenTabDoc(cDoc, false));
+        menu.appendChild(itemBtn);
+      });
+
+      reopenBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isHidden = menu.classList.toggle('hidden');
+        reopenBtn.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+      });
+
+      reopenWrap.appendChild(reopenBtn);
+      reopenWrap.appendChild(menu);
+      controls.appendChild(reopenWrap);
+    }
+
+    const hideBtn = document.createElement('button');
+    hideBtn.id = 'btn-hide-tabs-inline';
+    hideBtn.type = 'button';
+    hideBtn.className = 'doc-tab-util';
+    hideBtn.textContent = 'Hide \u25B4';
+    hideBtn.title = 'Collapse and hide the tab bar';
+    hideBtn.addEventListener('click', () => {
+      state.tabsCollapsed = true;
+      saveTabsUiState();
+      ensureDocOpenInTabs(state.doc);
+      renderTabs();
+    });
+    controls.appendChild(hideBtn);
+
+    els.docTabs.appendChild(controls);
   }
 
   function updateSelectionPreview() {
@@ -830,19 +1076,29 @@
     return true;
   }
 
+  function itemStatus(it) {
+    const s = String(it?.status || 'open').trim().toLowerCase();
+    return s === 'sent' || s === 'resolved' ? s : 'open';
+  }
+
+  function filterByStatus(list, filterMode) {
+    if (filterMode === 'all') return list;
+    return list.filter((it) => itemStatus(it) === filterMode);
+  }
+
   function updateCounts() {
     const filledPh = Object.values(state.placeholderValues || {}).filter((v) => String(v || '').trim()).length;
-    const notesTotal = state.notes.length + filledPh;
-    const quotesCount = state.quotes.length;
-    const grandTotal = notesTotal + quotesCount;
-    els.btnNotes.textContent = `Comments (${notesTotal})`;
+    const openNotesCount = state.notes.filter((n) => itemStatus(n) === 'open').length + filledPh;
+    const openQuotesCount = state.quotes.filter((q) => itemStatus(q) === 'open').length;
+    const grandOpenTotal = openNotesCount + openQuotesCount;
+    els.btnNotes.textContent = `Comments (${openNotesCount})`;
     els.ptabNotes.textContent = `Quotes & Comments (${state.notes.length})`;
     els.ptabPlaceholders.textContent = `Brief Placeholders (${state.placeholders.length})`;
-    els.btnQuotes.textContent = `Quotes (${quotesCount}) \u25BE`;
-    els.quotesPanelTitle.textContent = `Saved Quotes (${quotesCount})`;
-    els.btnSendQuotesTop.classList.toggle('hidden', quotesCount === 0);
-    els.btnQuotes.classList.toggle('has-send', quotesCount > 0);
-    els.btnSendTop.textContent = grandTotal > 0 ? `Send to Agent (${grandTotal})` : 'Send to Agent';
+    els.btnQuotes.textContent = `Quotes (${openQuotesCount}) \u25BE`;
+    els.quotesPanelTitle.textContent = `Saved Quotes (${state.quotes.length})`;
+    els.btnSendQuotesTop.classList.toggle('hidden', openQuotesCount === 0);
+    els.btnQuotes.classList.toggle('has-send', openQuotesCount > 0);
+    els.btnSendTop.textContent = grandOpenTotal > 0 ? `Send to Agent (${grandOpenTotal})` : 'Send to Agent';
   }
 
   async function jumpToAnchoredItem(item, { openPopover = false } = {}) {
@@ -887,20 +1143,30 @@
 
   function renderQuotesPanel() {
     updateCounts();
-    if (!state.quotes.length) {
+    document.querySelectorAll('[data-quotes-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.quotesFilter === state.quotesFilter);
+    });
+    const visibleQuotes = filterByStatus(state.quotes, state.quotesFilter);
+    if (!visibleQuotes.length) {
       els.quotesList.innerHTML =
-        '<div class="notes-empty">No quotes saved yet. Highlight any passage on the page and click <b>Quote</b>.</div>';
+        state.quotes.length === 0
+          ? '<div class="notes-empty">No quotes saved yet. Highlight any passage on the page and click <b>Quote</b>.</div>'
+          : `<div class="notes-empty">No ${esc(state.quotesFilter)} quotes. Switch filter to <b>All</b> to inspect archived items.</div>`;
       return;
     }
-    els.quotesList.innerHTML = state.quotes
-      .map((q, i) => {
+    els.quotesList.innerHTML = visibleQuotes
+      .map((q) => {
+        const origIdx = state.quotes.indexOf(q);
         const sec = q.section ? ` · ${esc(q.section)}` : '';
+        const st = itemStatus(q);
+        const nextSt = st === 'resolved' ? 'open' : 'resolved';
         return (
           `<div class="note-card note-card-clickable" data-qcard-id="${esc(q.id)}">` +
           `<div class="note-head">` +
-          `<span class="note-loc">#${i + 1} · ${esc(q.doc)}${sec}</span>` +
+          `<span class="note-loc">#${origIdx + 1} · ${esc(q.doc)}${sec} <span class="item-status-tag ${st}">${st}</span></span>` +
           `<div class="note-actions">` +
           `<button type="button" class="btn btn-sm" data-qjump-id="${esc(q.id)}">Locate</button>` +
+          `<button type="button" class="btn btn-sm" data-qstatus-id="${esc(q.id)}" data-next-st="${nextSt}">${st === 'resolved' ? 'Reopen' : 'Resolve'}</button>` +
           `<button type="button" class="btn btn-sm btn-primary" data-qsend-id="${esc(q.id)}">Send</button>` +
           `<button type="button" class="btn btn-sm btn-danger" data-qdel-id="${esc(q.id)}">Delete</button>` +
           `</div>` +
@@ -927,6 +1193,16 @@
       });
     });
 
+    els.quotesList.querySelectorAll('[data-qstatus-id]').forEach((btn) => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const q = state.quotes.find((x) => x.id === btn.dataset.qstatusId);
+        if (!q) return;
+        q.status = btn.dataset.nextSt;
+        await saveNotesToBackend();
+      });
+    });
+
     els.quotesList.querySelectorAll('[data-qsend-id]').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -935,7 +1211,8 @@
           const q = state.quotes[idx];
           openSendDrawer({
             text: compileSingleQuotePrompt(q, idx),
-            label: `Quote #${idx + 1} (${q.doc}) — read or edit before sending`
+            label: `Quote #${idx + 1} (${q.doc}) — read or edit before sending`,
+            dispatchedIds: { quoteIds: [q.id] }
           });
         }
       });
@@ -954,13 +1231,22 @@
 
   function renderNotesPanel() {
     updateCounts();
-    if (!state.notes.length) {
+    document.querySelectorAll('[data-notes-filter]').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.notesFilter === state.notesFilter);
+    });
+    const visibleNotes = filterByStatus(state.notes, state.notesFilter);
+    if (!visibleNotes.length) {
       els.notesList.innerHTML =
-        '<div class="notes-empty">No comments queued yet. Highlight any passage on the page or click <b>+ Comment</b>.</div>';
+        state.notes.length === 0
+          ? '<div class="notes-empty">No comments queued yet. Highlight any passage on the page or click <b>+ Comment</b>.</div>'
+          : `<div class="notes-empty">No ${esc(state.notesFilter)} comments. Switch filter to <b>All</b> to inspect sent/resolved history.</div>`;
     } else {
-      els.notesList.innerHTML = state.notes
-        .map((n, i) => {
+      els.notesList.innerHTML = visibleNotes
+        .map((n) => {
+          const i = state.notes.indexOf(n);
           const sec = n.section ? ` · ${esc(n.section)}` : '';
+          const st = itemStatus(n);
+          const nextSt = st === 'resolved' ? 'open' : 'resolved';
           const isEditing = state.editingNoteId === n.id;
           const isActive = state.activeCommentId === n.id;
           const hasAnchor = Boolean(n.selector || n.quote);
@@ -980,9 +1266,10 @@
           return (
             `<div class="note-card${hasAnchor ? ' note-card-clickable' : ''}${isActive ? ' active' : ''}" data-note-id="${esc(n.id)}" data-jump-id="${esc(n.id)}">` +
             `<div class="note-head">` +
-            `<span class="note-loc">#${i + 1} · ${esc(n.doc)}${sec}</span>` +
+            `<span class="note-loc">#${i + 1} · ${esc(n.doc)}${sec} <span class="item-status-tag ${st}">${st}</span></span>` +
             `<div class="note-actions">` +
             (hasAnchor ? `<button type="button" class="btn btn-sm" data-jump-btn="${esc(n.id)}">Locate</button>` : '') +
+            `<button type="button" class="btn btn-sm" data-nstatus-id="${esc(n.id)}" data-next-st="${nextSt}">${st === 'resolved' ? 'Reopen' : 'Resolve'}</button>` +
             `<button type="button" class="btn btn-sm" data-edit-id="${esc(n.id)}">Edit</button>` +
             `<button type="button" class="btn btn-sm btn-primary" data-send-id="${esc(n.id)}">Send</button>` +
             `<button type="button" class="btn btn-sm btn-danger" data-del-id="${esc(n.id)}">Delete</button>` +
@@ -1014,6 +1301,17 @@
           e.stopPropagation();
           const n = state.notes.find((x) => x.id === btn.dataset.jumpBtn);
           if (n) jumpToComment(n);
+        });
+      });
+
+      els.notesList.querySelectorAll('[data-nstatus-id]').forEach((btn) => {
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const n = state.notes.find((x) => x.id === btn.dataset.nstatusId);
+          if (!n) return;
+          n.status = btn.dataset.nextSt;
+          n.updatedAt = new Date().toISOString();
+          await saveNotesToBackend();
         });
       });
 
@@ -1086,7 +1384,8 @@
             const n = state.notes[idx];
             openSendDrawer({
               text: compileSingleCommentPrompt(n, idx),
-              label: `Comment #${idx + 1} (${n.doc}) — read or edit before sending`
+              label: `Comment #${idx + 1} (${n.doc}) — read or edit before sending`,
+              dispatchedIds: { noteIds: [n.id] }
             });
           }
         });
@@ -1385,10 +1684,20 @@
   function closeSendDrawer({ restoreFocus = false } = {}) {
     els.sendDrawer.classList.add('hidden');
     els.btnSendTop.setAttribute('aria-expanded', 'false');
+    state.pendingDispatchIds = null;
     if (restoreFocus) els.btnSendTop.focus();
   }
 
-  function openSendDrawer({ text = '', label = '', append = false } = {}) {
+  function mergeDispatchIds(a, b) {
+    const uniq = (arr) => Array.from(new Set(arr.filter(Boolean)));
+    return {
+      noteIds: uniq([...(a?.noteIds || []), ...(b?.noteIds || [])]),
+      quoteIds: uniq([...(a?.quoteIds || []), ...(b?.quoteIds || [])]),
+      revisionIds: uniq([...(a?.revisionIds || []), ...(b?.revisionIds || [])])
+    };
+  }
+
+  function openSendDrawer({ text = '', label = '', append = false, dispatchedIds = null } = {}) {
     hideSelectionBar();
     closeCommentPopover();
     setPickMode(false);
@@ -1402,8 +1711,10 @@
 
     if (append && !wasHidden && els.sendInput.value.trim()) {
       els.sendInput.value = `${els.sendInput.value.replace(/\s+$/, '')}\n\n${text || ''}`;
+      state.pendingDispatchIds = mergeDispatchIds(state.pendingDispatchIds, dispatchedIds);
     } else {
       els.sendInput.value = text || '';
+      state.pendingDispatchIds = dispatchedIds || null;
     }
     autoResizeTextarea(els.sendInput, 96, 280);
     els.sendInput.focus();
@@ -1429,16 +1740,39 @@
     state.sendingToAgent = true;
     els.btnConfirmSend.disabled = true;
     els.btnConfirmSend.textContent = 'Sending...';
+    const pendingIds = state.pendingDispatchIds;
     try {
       const res = await apiPost('/api/dispatch-review', {
         conversationId: targetConv,
         workspaceUri: state.workspaceUri || state.workspaceRoot,
         port: state.port,
         prompt: trimmed,
+        ...(pendingIds ? { dispatchedIds: pendingIds } : {}),
         ...(dryRun ? { dryRun: true } : {})
       });
       if (res.conversationId) {
         state.conversationId = res.conversationId;
+      }
+      if (!dryRun && pendingIds) {
+        const sentNoteSet = new Set(pendingIds.noteIds || []);
+        const sentQuoteSet = new Set(pendingIds.quoteIds || []);
+        const nowIso = new Date().toISOString();
+        state.notes.forEach((n) => {
+          if (sentNoteSet.has(n.id) && itemStatus(n) === 'open') {
+            n.status = 'sent';
+            n.updatedAt = nowIso;
+          }
+        });
+        state.quotes.forEach((q) => {
+          if (sentQuoteSet.has(q.id) && itemStatus(q) === 'open') {
+            q.status = 'sent';
+          }
+        });
+        renderNotesPanel();
+        renderQuotesPanel();
+        if (window.__briskliStudio?.refreshRevisions) {
+          window.__briskliStudio.refreshRevisions();
+        }
       }
       closeSendDrawer();
       els.sendInput.value = '';
@@ -1769,6 +2103,7 @@
         els.btnOpenBrowser.classList.add('hidden');
       }
 
+      ensureDocOpenInTabs(state.doc);
       renderTabs();
       if (isBrowserPortal) {
         const docQ = new URLSearchParams();
@@ -1820,6 +2155,147 @@
     }
   }
 
+  function getOpenNoteIds() {
+    return state.notes.filter((n) => itemStatus(n) === 'open').map((n) => n.id);
+  }
+
+  function getOpenQuoteIds() {
+    return state.quotes.filter((q) => itemStatus(q) === 'open').map((q) => q.id);
+  }
+
+  function closeImageMenu() {
+    els.imageMenuDropdown?.classList.add('hidden');
+    els.btnImageMenu?.setAttribute('aria-expanded', 'false');
+  }
+
+  let dragCropCleanup = null;
+  function cancelDragCrop() {
+    state.dragCropActive = false;
+    els.dragCropOverlay?.classList.add('hidden');
+    els.dragCropRect?.classList.add('hidden');
+    if (dragCropCleanup) {
+      dragCropCleanup();
+      dragCropCleanup = null;
+    }
+  }
+
+  const studio = typeof window.createBriskliStudio === 'function'
+    ? window.createBriskliStudio({
+        apiGet,
+        apiPost,
+        showToast,
+        openSendDrawer,
+        loadDocument,
+        getContextState: () => ({
+          workspaceUri: state.workspaceUri,
+          workspaceRoot: state.workspaceRoot,
+          convId: effectiveConvId(),
+          port: state.port
+        })
+      })
+    : null;
+  if (studio) {
+    window.__briskliStudio = studio;
+  }
+
+  async function runStudioScreenshot(mode) {
+    if (!studio) return;
+    showToast(`Capturing ${mode} screenshot...`);
+    const q = queryParamsWithContext();
+    const res = await apiPost(`/api/studio/screenshot?${q.toString()}`, {
+      mode: mode === 'drag' ? 'viewport' : mode,
+      doc: state.doc,
+      port: state.port,
+      viewportWidth: Math.max(800, window.innerWidth || 1440),
+      viewportHeight: Math.max(600, window.innerHeight || 900)
+    });
+    if (mode !== 'drag') {
+      await studio.loadExternalImage(res.dataUrl, {
+        sourceType: `screenshot-${mode}`,
+        sourceRel: state.doc,
+        title: `${mode.toUpperCase()} Capture (${state.doc || 'Desktop'})`,
+        focusComment: true
+      });
+      return;
+    }
+    if (!els.dragCropOverlay || !els.dragCropRect) return;
+    cancelDragCrop();
+    state.dragCropActive = true;
+    els.dragCropOverlay.classList.remove('hidden');
+    els.dragCropRect.classList.add('hidden');
+
+    let startX = 0;
+    let startY = 0;
+    let dragging = false;
+
+    const onDown = (ev) => {
+      if (ev.button !== 0) return;
+      dragging = true;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      els.dragCropRect.style.left = `${startX}px`;
+      els.dragCropRect.style.top = `${startY}px`;
+      els.dragCropRect.style.width = '0px';
+      els.dragCropRect.style.height = '0px';
+      els.dragCropRect.classList.remove('hidden');
+    };
+
+    const onMove = (ev) => {
+      if (!dragging) return;
+      const rx = Math.min(startX, ev.clientX);
+      const ry = Math.min(startY, ev.clientY);
+      const rw = Math.abs(ev.clientX - startX);
+      const rh = Math.abs(ev.clientY - startY);
+      els.dragCropRect.style.left = `${rx}px`;
+      els.dragCropRect.style.top = `${ry}px`;
+      els.dragCropRect.style.width = `${rw}px`;
+      els.dragCropRect.style.height = `${rh}px`;
+    };
+
+    const onUp = (ev) => {
+      if (!dragging) return;
+      dragging = false;
+      const rx = Math.min(startX, ev.clientX);
+      const ry = Math.min(startY, ev.clientY);
+      const rw = Math.abs(ev.clientX - startX);
+      const rh = Math.abs(ev.clientY - startY);
+      cancelDragCrop();
+      if (rw < 12 || rh < 12) {
+        showToast('Region too small — drag a box >= 12px', true);
+        return;
+      }
+      const img = new Image();
+      img.onload = async () => {
+        const scaleX = (img.naturalWidth || res.width || window.innerWidth) / Math.max(1, window.innerWidth);
+        const scaleY = (img.naturalHeight || res.height || window.innerHeight) / Math.max(1, window.innerHeight);
+        const sx = Math.max(0, Math.round(rx * scaleX));
+        const sy = Math.max(0, Math.round(ry * scaleY));
+        const sw = Math.max(16, Math.min((img.naturalWidth || res.width) - sx, Math.round(rw * scaleX)));
+        const sh = Math.max(16, Math.min((img.naturalHeight || res.height) - sy, Math.round(rh * scaleY)));
+        const c = document.createElement('canvas');
+        c.width = sw;
+        c.height = sh;
+        c.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        await studio.loadExternalImage(c.toDataURL('image/png'), {
+          sourceType: 'screenshot-drag',
+          sourceRel: state.doc,
+          title: `Region Crop (${sw}x${sh})`,
+          focusComment: true
+        });
+      };
+      img.src = res.dataUrl;
+    };
+
+    els.dragCropOverlay.addEventListener('pointerdown', onDown);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    dragCropCleanup = () => {
+      els.dragCropOverlay?.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+  }
+
   async function handleSubmitNewComment({ stageAfter = false } = {}) {
     const rawVal = els.commentInput.value;
     const trimmed = rawVal.trim();
@@ -1827,7 +2303,8 @@
       closeQuoteDrawer();
       openSendDrawer({
         text: compileStructuredPrompt(),
-        label: `Review & edit feedback (${state.notes.length} comment${state.notes.length === 1 ? '' : 's'}) before sending`
+        label: `Review & edit feedback (${state.notes.length} comment${state.notes.length === 1 ? '' : 's'}) before sending`,
+        dispatchedIds: { noteIds: getOpenNoteIds(), quoteIds: getOpenQuoteIds() }
       });
       return;
     }
@@ -1846,7 +2323,8 @@
     if (stageAfter) {
       openSendDrawer({
         text: compileStructuredPrompt(),
-        label: 'Saved comment — review & confirm send to Agent'
+        label: 'Saved comment — review & confirm send to Agent',
+        dispatchedIds: { noteIds: [created.id, ...getOpenNoteIds()], quoteIds: getOpenQuoteIds() }
       });
     } else {
       showToast(`Added comment #${state.notes.length} to queue`);
@@ -1854,6 +2332,21 @@
   }
 
   function handleGlobalEscape() {
+    if (state.dragCropActive && els.dragCropOverlay && !els.dragCropOverlay.classList.contains('hidden')) {
+      cancelDragCrop();
+      return;
+    }
+    if (els.imageMenuDropdown && !els.imageMenuDropdown.classList.contains('hidden')) {
+      closeImageMenu();
+      els.btnImageMenu?.focus();
+      return;
+    }
+    const closedTabsMenu = document.getElementById('closed-tabs-menu');
+    if (closedTabsMenu && !closedTabsMenu.classList.contains('hidden')) {
+      closedTabsMenu.classList.add('hidden');
+      document.getElementById('btn-reopen-tabs')?.setAttribute('aria-expanded', 'false');
+      return;
+    }
     if (els.donateBg && !els.donateBg.classList.contains('hidden')) {
       closeDonateModal({ restoreFocus: true });
       return;
@@ -1890,6 +2383,10 @@
       if (state.selectionSource === 'block') {
         clearCurrentAnchorState();
       }
+      return;
+    }
+    if (studio?.isOpen?.()) {
+      studio.closeStudio();
       return;
     }
     if (state.quotesOpen) {
@@ -2063,9 +2560,59 @@
     }
     openSendDrawer({
       text: compileAllQuotesPrompt(),
-      label: `All saved quotes (${state.quotes.length}) — read or edit before sending`
+      label: `All saved quotes (${state.quotes.length}) — read or edit before sending`,
+      dispatchedIds: { quoteIds: getOpenQuoteIds() }
     });
   }
+
+  document.querySelectorAll('[data-notes-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.notesFilter = btn.dataset.notesFilter || 'open';
+      renderNotesPanel();
+    });
+  });
+
+  document.querySelectorAll('[data-quotes-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.quotesFilter = btn.dataset.quotesFilter || 'open';
+      renderQuotesPanel();
+    });
+  });
+
+  els.btnToggleTabs?.addEventListener('click', () => {
+    state.tabsCollapsed = !state.tabsCollapsed;
+    saveTabsUiState();
+    renderTabs();
+  });
+
+  els.btnImageMenu?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = els.imageMenuDropdown?.classList.toggle('hidden');
+    els.btnImageMenu.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
+  });
+
+  document.querySelectorAll('[data-studio-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const act = btn.dataset.studioAction;
+      closeImageMenu();
+      if (!studio) return;
+      if (act === 'open-studio') {
+        studio.openStudio({ subtab: 'paint' });
+      } else if (act === 'project-images') {
+        studio.openStudio({ subtab: 'paint', inspectorTab: 'images' });
+      } else if (act === 'branding') {
+        studio.openStudio({ subtab: 'branding' });
+      } else if (act === 'shot-drag') {
+        runStudioScreenshot('drag').catch((err) => showToast(`Screenshot failed: ${err.message}`, true));
+      } else if (act === 'shot-viewport') {
+        runStudioScreenshot('viewport').catch((err) => showToast(`Screenshot failed: ${err.message}`, true));
+      } else if (act === 'shot-fullpage') {
+        runStudioScreenshot('fullpage').catch((err) => showToast(`Screenshot failed: ${err.message}`, true));
+      } else if (act === 'shot-desktop') {
+        runStudioScreenshot('desktop').catch((err) => showToast(`Screenshot failed: ${err.message}`, true));
+      }
+    });
+  });
 
   els.btnSendQuotesTop.addEventListener('click', openAllQuotesInSendDrawer);
   els.btnSendAllQuotes.addEventListener('click', openAllQuotesInSendDrawer);
@@ -2106,14 +2653,16 @@
     const itemCount = state.notes.length + state.quotes.length;
     openSendDrawer({
       text: compileStructuredPrompt(),
-      label: `Review & edit feedback (${itemCount} item${itemCount === 1 ? '' : 's'}) before sending`
+      label: `Review & edit feedback (${itemCount} item${itemCount === 1 ? '' : 's'}) before sending`,
+      dispatchedIds: { noteIds: getOpenNoteIds(), quoteIds: getOpenQuoteIds() }
     });
   });
 
   els.btnSendAgent.addEventListener('click', () => {
     openSendDrawer({
       text: compileCommentsAndMetaPrompt(),
-      label: `Review all ${state.notes.length} comment(s) before sending to Agent`
+      label: `Review all ${state.notes.length} comment(s) before sending to Agent`,
+      dispatchedIds: { noteIds: getOpenNoteIds() }
     });
   });
 
@@ -2209,6 +2758,18 @@
   });
 
   document.addEventListener('pointerdown', (e) => {
+    if (els.imageMenuDropdown && !els.imageMenuDropdown.classList.contains('hidden')) {
+      if (!e.target.closest('.menu-dropdown-wrap')) {
+        closeImageMenu();
+      }
+    }
+    const closedMenu = document.getElementById('closed-tabs-menu');
+    if (closedMenu && !closedMenu.classList.contains('hidden')) {
+      if (!e.target.closest('.closed-tabs-wrap')) {
+        closedMenu.classList.add('hidden');
+        document.getElementById('btn-reopen-tabs')?.setAttribute('aria-expanded', 'false');
+      }
+    }
     if (els.commentPopover.classList.contains('hidden')) return;
     if (state.popoverEditing) return;
     if (
@@ -2219,6 +2780,46 @@
       return;
     }
     closeCommentPopover();
+  });
+
+  // Global Smart Ctrl+V: image -> Studio Layer 0 + comment focus; text (outside inputs) -> Comment Drawer
+  window.addEventListener('paste', (e) => {
+    const cd = e.clipboardData;
+    if (!cd) return;
+    const imgItem = Array.from(cd.items || []).find((it) => it.type && it.type.startsWith('image/'));
+    if (imgItem && studio) {
+      const file = imgItem.getAsFile();
+      if (!file) return;
+      e.preventDefault();
+      const rd = new FileReader();
+      rd.onload = async () => {
+        if (typeof rd.result === 'string') {
+          await studio.loadExternalImage(rd.result, {
+            sourceType: 'paste',
+            title: file.name || 'Pasted Image',
+            focusComment: true
+          });
+        }
+      };
+      rd.readAsDataURL(file);
+      return;
+    }
+    const activeEl = document.activeElement;
+    const isTypingTarget =
+      activeEl &&
+      (activeEl.tagName === 'TEXTAREA' ||
+        activeEl.tagName === 'INPUT' ||
+        activeEl.isContentEditable);
+    if (!isTypingTarget && !studio?.isOpen?.()) {
+      const pastedText = cd.getData('text/plain');
+      if (pastedText && pastedText.trim()) {
+        e.preventDefault();
+        openQuoteDrawer();
+        els.commentInput.value = pastedText.trim();
+        autoResizeTextarea(els.commentInput);
+        els.commentInput.focus();
+      }
+    }
   });
 
   window.addEventListener('resize', () => {

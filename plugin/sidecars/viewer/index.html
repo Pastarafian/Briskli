@@ -6,6 +6,7 @@
   <title>Briskli 2.0</title>
   <script src="/preload.js"></script>
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/studio/studio.css">
 </head>
 <body>
   <div class="shell">
@@ -30,6 +31,21 @@
           </div>
           <button id="btn-send-top" type="button" class="btn btn-primary" aria-expanded="false" aria-controls="send-drawer" title="Review, edit, and send feedback to the Agent">Send to Agent</button>
           <button id="btn-signoff" type="button" class="btn" title="Approve Stage or Request Changes">Sign-Off</button>
+          <div class="menu-dropdown-wrap">
+            <button id="btn-image-menu" type="button" class="btn" aria-expanded="false" aria-haspopup="menu" aria-controls="image-menu-dropdown" title="Open 2-Layer Image Studio, Captures, Project Images, or Branding Suite">Image Editing &#9662;</button>
+            <div id="image-menu-dropdown" class="dropdown-menu hidden" role="menu" aria-label="Image Editing and Branding">
+              <button type="button" class="dropdown-item" role="menuitem" data-studio-action="open-studio"><span>Open Image Studio</span><span class="dropdown-hint">2-Layer Editor</span></button>
+              <div class="dropdown-sep" role="separator"></div>
+              <button type="button" class="dropdown-item" role="menuitem" data-studio-action="shot-drag"><span>Screenshot: Drag Box</span><span class="dropdown-hint">Region Crop</span></button>
+              <button type="button" class="dropdown-item" role="menuitem" data-studio-action="shot-viewport"><span>Screenshot: Visible Viewport</span><span class="dropdown-hint">127.0.0.1 CDP</span></button>
+              <button type="button" class="dropdown-item" role="menuitem" data-studio-action="shot-fullpage"><span>Screenshot: Full Scrollable Page</span><span class="dropdown-hint">Full Document</span></button>
+              <button type="button" class="dropdown-item" role="menuitem" data-studio-action="shot-desktop"><span>Screenshot: Full OS Desktop</span><span class="dropdown-hint">Virtual Screen</span></button>
+              <div class="dropdown-sep" role="separator"></div>
+              <button type="button" class="dropdown-item" role="menuitem" data-studio-action="project-images"><span>Project Image Browser</span><span class="dropdown-hint">Workspace Assets</span></button>
+              <button type="button" class="dropdown-item" role="menuitem" data-studio-action="branding"><span>Branding Suite &amp; SLM CLI</span><span class="dropdown-hint">Trademark Dossier</span></button>
+            </div>
+          </div>
+          <button id="btn-toggle-tabs" type="button" class="btn" aria-expanded="true" aria-controls="doc-tabs" title="Collapse or expand HTML document tabs">Tabs (0) &#9662;</button>
           <button id="btn-reload" type="button" class="btn" title="Reload document from Briskli 2.0">Reload</button>
           <a id="btn-open-browser" class="btn hidden" href="http://127.0.0.1:47320/" target="_blank" rel="noopener" title="Open in selected browser">Browser &#8599;</a>
           <button id="btn-source" type="button" class="btn hidden" title="Open raw HTML in code viewer" disabled>Source</button>
@@ -91,9 +107,16 @@
 
     <section id="notes-panel" class="notes-panel hidden" aria-label="Queued Comments and Brief Placeholders">
       <div class="notes-head">
-        <div class="notes-tabs" role="tablist">
-          <button id="ptab-notes" type="button" role="tab" aria-selected="true" class="tab-pill active" data-ptab="notes">Quotes &amp; Comments (0)</button>
-          <button id="ptab-placeholders" type="button" role="tab" aria-selected="false" class="tab-pill" data-ptab="placeholders">Brief Placeholders (0)</button>
+        <div class="action-cluster">
+          <div class="notes-tabs" role="tablist">
+            <button id="ptab-notes" type="button" role="tab" aria-selected="true" class="tab-pill active" data-ptab="notes">Quotes &amp; Comments (0)</button>
+            <button id="ptab-placeholders" type="button" role="tab" aria-selected="false" class="tab-pill" data-ptab="placeholders">Brief Placeholders (0)</button>
+          </div>
+          <div id="notes-status-filters" class="status-filter-group" role="group" aria-label="Filter comments by status">
+            <button type="button" class="status-pill-btn active" data-notes-filter="open">Open</button>
+            <button type="button" class="status-pill-btn" data-notes-filter="sent">Sent</button>
+            <button type="button" class="status-pill-btn" data-notes-filter="all">All</button>
+          </div>
         </div>
         <div class="action-cluster">
           <button id="btn-send-agent" type="button" class="btn btn-primary" title="Stage all queued comments into chat input without submitting">Send All to Agent</button>
@@ -108,7 +131,14 @@
 
     <section id="quotes-panel" class="notes-panel quotes-panel hidden" aria-label="Saved Quotes">
       <div class="notes-head">
-        <span id="quotes-panel-title" class="quotes-panel-title">Saved Quotes (0)</span>
+        <div class="action-cluster">
+          <span id="quotes-panel-title" class="quotes-panel-title">Saved Quotes (0)</span>
+          <div id="quotes-status-filters" class="status-filter-group" role="group" aria-label="Filter quotes by status">
+            <button type="button" class="status-pill-btn active" data-quotes-filter="open">Open</button>
+            <button type="button" class="status-pill-btn" data-quotes-filter="sent">Sent</button>
+            <button type="button" class="status-pill-btn" data-quotes-filter="all">All</button>
+          </div>
+        </div>
         <div class="action-cluster">
           <button id="btn-send-all-quotes" type="button" class="btn btn-primary" title="Open all saved quotes in Send to Agent editor">Send All Quotes</button>
           <button id="btn-copy-quotes" type="button" class="btn">Copy All</button>
@@ -130,6 +160,257 @@
       </div>
       <div id="comment-popover" class="comment-popover hidden" role="dialog" aria-modal="false" aria-label="Comment details"></div>
     </div>
+
+    <section id="studio-view" class="studio-view hidden" aria-label="Briskli 2.0 Image Editing and Branding Studio">
+      <div class="studio-header">
+        <div class="studio-header-left">
+          <button id="btn-studio-back" type="button" class="btn btn-primary">&#8592; Back to Document</button>
+          <div class="studio-subtabs" role="tablist" aria-label="Studio Workspace Modes">
+            <button id="studio-subtab-paint" type="button" class="tab-pill active" role="tab">2-Layer MiniPaint</button>
+            <button id="studio-subtab-branding" type="button" class="tab-pill" role="tab">Branding &amp; SLM CLI</button>
+          </div>
+          <span id="studio-source-title" class="meta-pill">Canvas Layer 0</span>
+          <span id="studio-dim-pill" class="meta-pill">960x540px</span>
+        </div>
+        <div class="studio-header-right">
+          <input id="studio-upload-file" type="file" accept="image/*" class="hidden">
+          <button id="btn-studio-load-file" type="button" class="btn" title="Load a local image onto Locked Layer 0">Load File</button>
+          <button id="btn-peek-original" type="button" class="btn" title="Hold down to inspect immutable Layer 0 Original">Hold to Peek Original</button>
+          <button id="btn-studio-undo" type="button" class="btn">Undo</button>
+          <button id="btn-studio-redo" type="button" class="btn">Redo</button>
+          <button id="btn-studio-grid" type="button" class="btn">Grid</button>
+          <select id="studio-zoom" class="send-conv-select" aria-label="Canvas Zoom">
+            <option value="0.5">50%</option>
+            <option value="0.75">75%</option>
+            <option value="1" selected>100%</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
+          </select>
+          <button id="btn-clear-layer1" type="button" class="btn">Clear Layer 1</button>
+          <button id="btn-delete-selected" type="button" class="btn btn-danger">Delete Obj</button>
+        </div>
+      </div>
+
+      <div id="studio-paint-pane" class="studio-main">
+        <aside class="studio-tools-rail" aria-label="MiniPaint Tool Groups">
+          <div>
+            <div class="tool-group-label">1. Annotation &amp; Shapes</div>
+            <div class="tool-grid">
+              <button type="button" class="tool-btn" data-studio-tool="select">Select</button>
+              <button type="button" class="tool-btn active" data-studio-tool="arrow">Arrow</button>
+              <button type="button" class="tool-btn" data-studio-tool="line">Line</button>
+              <button type="button" class="tool-btn" data-studio-tool="rect">Rect</button>
+              <button type="button" class="tool-btn" data-studio-tool="circle">Circle</button>
+              <button type="button" class="tool-btn" data-studio-tool="polygon">Polygon</button>
+              <button type="button" class="tool-btn" data-studio-tool="brush">Brush</button>
+              <button type="button" class="tool-btn" data-studio-tool="pencil">Pencil</button>
+              <button type="button" class="tool-btn" data-studio-tool="eraser">Eraser</button>
+              <button type="button" class="tool-btn" data-studio-tool="text">Text</button>
+              <button type="button" class="tool-btn" data-studio-tool="eyedropper">Eyedrop</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="tool-group-label">4. Fill &amp; Geometry</div>
+            <div class="tool-grid">
+              <button type="button" class="tool-btn" data-studio-tool="fill">Flood Fill</button>
+              <button type="button" class="tool-btn" data-studio-tool="gradient">Gradient</button>
+              <button type="button" class="tool-btn" data-studio-tool="crop">Crop Box</button>
+              <button type="button" class="tool-btn" data-studio-tool="magic_wand">Magic Wand</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="tool-group-label">5. Retouch &amp; Redact</div>
+            <div class="tool-grid">
+              <button type="button" class="tool-btn" data-studio-tool="clone">Clone</button>
+              <button type="button" class="tool-btn" data-studio-tool="change_color">Swap Color</button>
+              <button type="button" class="tool-btn" data-studio-tool="retouch_blur">Blur Brush</button>
+              <button type="button" class="tool-btn" data-studio-tool="retouch_sharpen">Sharpen</button>
+              <button type="button" class="tool-btn" data-studio-tool="retouch_desat">Desaturate</button>
+              <button type="button" class="tool-btn censor-btn" data-studio-tool="censor">Censor Box</button>
+              <button type="button" class="tool-btn censor-btn" data-studio-tool="point_censor">Point Censor</button>
+              <button id="btn-auto-censor" type="button" class="tool-btn censor-btn" title="Detect PII, secrets &amp; faces offline">Auto Censor</button>
+            </div>
+          </div>
+
+          <div class="tool-options-box">
+            <div class="tool-group-label">Tool Options</div>
+            <label class="tool-options-row"><span>Stroke</span><input id="studio-color-primary" type="color" value="#ff3b3b"></label>
+            <label class="tool-options-row"><span>Fill <input id="studio-fill-toggle" type="checkbox"></span><input id="studio-color-fill" type="color" value="#22c55e"></label>
+            <label class="tool-options-row"><span>Size <b id="studio-stroke-size-val">4px</b></span><input id="studio-stroke-size" type="range" min="1" max="32" value="4"></label>
+            <label class="tool-options-row"><span>Tol <b id="studio-tolerance-val">24</b></span><input id="studio-tolerance" type="range" min="2" max="120" value="24"></label>
+            <label class="tool-options-row"><span>Font px</span><input id="studio-font-size" type="range" min="10" max="64" value="18"></label>
+            <label class="tool-options-row">
+              <span>Censor</span>
+              <select id="studio-censor-mode" class="send-conv-select">
+                <option value="solid">Solid Black</option>
+                <option value="pixelate">Pixelate</option>
+              </select>
+            </label>
+            <div id="studio-clone-hint" class="composer-hint hidden">Alt+Click on canvas to set Clone Stamp source.</div>
+            <button id="btn-apply-crop" type="button" class="btn btn-primary btn-sm hidden">Apply Crop Selection</button>
+          </div>
+        </aside>
+
+        <div class="studio-center">
+          <div class="studio-layer-bar">
+            <div class="action-cluster">
+              <span class="layer-chip locked">Layer 0: Original (Locked)</span>
+              <span class="layer-chip editable">Layer 1: Editable Raster + Vectors</span>
+            </div>
+            <div id="studio-text-prompt-wrap" class="action-cluster hidden">
+              <input id="studio-text-prompt-input" type="text" class="ph-input" style="width:180px;margin-top:0" placeholder="Enter annotation text...">
+              <button id="btn-text-prompt-ok" type="button" class="btn btn-primary btn-sm">Place Text</button>
+              <button id="btn-text-prompt-cancel" type="button" class="btn btn-sm">Cancel</button>
+            </div>
+          </div>
+
+          <div class="studio-canvas-stage">
+            <canvas id="studio-canvas" class="studio-canvas" width="960" height="540"></canvas>
+          </div>
+
+          <div class="studio-comment-bar">
+            <div id="studio-censor-warn" class="studio-censor-warning hidden">
+              <span>Rule 5 Notice: Layer 1 includes Censor redaction blocks. Verify sensitive PII/IP is covered before sharing outside 127.0.0.1.</span>
+            </div>
+            <div class="studio-comment-row">
+              <textarea id="studio-comment-input" rows="2" class="studio-comment-input" placeholder="Comment below Layer 0 (attached with compact 2-image Original + Edited bundle)..."></textarea>
+              <div class="composer-actions">
+                <button id="btn-save-revision" type="button" class="btn">Save Revision</button>
+                <button id="btn-send-image-agent" type="button" class="btn btn-primary" title="Save Original + Edited PNG bundle &amp; review before sending">Save &amp; Send Diff...</button>
+                <button id="btn-export-project-img" type="button" class="btn" title="Explicitly write edited PNG into relative project ./exports/images/">Commit to Project</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="studio-inspector" aria-label="Color Grading, Filters, Project Images &amp; Revisions">
+          <div class="inspector-tabs" role="tablist">
+            <button type="button" class="tab-pill active" data-insp-tab="grade">6/7 Grade</button>
+            <button type="button" class="tab-pill" data-insp-tab="geom">4 Geom</button>
+            <button type="button" class="tab-pill" data-insp-tab="images">Images</button>
+            <button type="button" class="tab-pill" data-insp-tab="revisions">Vault</button>
+          </div>
+
+          <div class="inspector-pane" data-insp-pane="grade">
+            <div class="insp-card">
+              <h4>Histogram &amp; Color Adjustments (6)</h4>
+              <canvas id="studio-histogram" class="histogram-canvas" width="270" height="74"></canvas>
+              <label class="tool-options-row"><span>Brightness</span><input id="grade-brightness" type="range" min="-100" max="100" value="0"></label>
+              <label class="tool-options-row"><span>Contrast</span><input id="grade-contrast" type="range" min="-100" max="100" value="0"></label>
+              <label class="tool-options-row"><span>Hue</span><input id="grade-hue" type="range" min="-180" max="180" value="0"></label>
+              <label class="tool-options-row"><span>Saturation</span><input id="grade-saturation" type="range" min="-100" max="100" value="0"></label>
+              <label class="tool-options-row"><span>Gamma</span><input id="grade-gamma" type="range" min="0.2" max="3" step="0.1" value="1"></label>
+              <label class="tool-options-row"><span>Invert</span><input id="grade-invert" type="checkbox"></label>
+              <button id="btn-apply-grading" type="button" class="btn btn-primary btn-sm">Apply Grading to Layer 1</button>
+            </div>
+            <div class="insp-card">
+              <h4>Artistic Filters &amp; Presets (7)</h4>
+              <div class="preset-grid">
+                <button type="button" class="btn btn-sm" data-studio-filter="clarendon">Clarendon</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="gingham">Gingham</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="inkwell">Inkwell</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="lofi">Lo-Fi</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="1977">1977</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="vintage">Vintage</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="sepia">Sepia</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="grayscale">Grayscale</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="sharpen">Sharpen</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="gaussian_blur">Blur</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="oil_paint">Oil Paint</button>
+                <button type="button" class="btn btn-sm" data-studio-filter="vignette">Vignette</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="inspector-pane hidden" data-insp-pane="geom">
+            <div class="insp-card">
+              <h4>Canvas Dimensions &amp; Transforms (4)</h4>
+              <div class="tool-options-row"><span>Width</span><input id="geom-width" type="number" class="ph-input" style="width:90px;margin-top:0" value="960"></div>
+              <div class="tool-options-row"><span>Height</span><input id="geom-height" type="number" class="ph-input" style="width:90px;margin-top:0" value="540"></div>
+              <button id="btn-geom-resize" type="button" class="btn btn-primary btn-sm">Resize Canvas</button>
+              <div class="tool-options-row"><span>Border px</span><input id="geom-border-px" type="number" class="ph-input" style="width:72px;margin-top:0" value="12"><button id="btn-geom-border" type="button" class="btn btn-sm">Add Border</button></div>
+              <div class="preset-grid">
+                <button id="btn-geom-rot-cw" type="button" class="btn btn-sm">Rotate 90 CW</button>
+                <button id="btn-geom-rot-ccw" type="button" class="btn btn-sm">Rotate 90 CCW</button>
+                <button id="btn-geom-flip-h" type="button" class="btn btn-sm">Flip Horiz</button>
+                <button id="btn-geom-flip-v" type="button" class="btn btn-sm">Flip Vert</button>
+              </div>
+              <button id="btn-geom-trim" type="button" class="btn btn-sm">Trim Uniform Edges</button>
+            </div>
+          </div>
+
+          <div class="inspector-pane hidden" data-insp-pane="images">
+            <div class="insp-card">
+              <div class="note-head">
+                <h4>Project Images (Relative Paths)</h4>
+                <button id="btn-refresh-proj-images" type="button" class="btn btn-sm">Refresh</button>
+              </div>
+              <div id="studio-project-images-list" class="notes-list"></div>
+            </div>
+          </div>
+
+          <div class="inspector-pane hidden" data-insp-pane="revisions">
+            <div class="insp-card">
+              <h4>SQLite CAS Vault Revisions</h4>
+              <div class="action-cluster">
+                <button type="button" class="status-pill-btn active" data-rev-filter="open">Open</button>
+                <button type="button" class="status-pill-btn" data-rev-filter="sent">Sent</button>
+                <button type="button" class="status-pill-btn" data-rev-filter="all">All</button>
+              </div>
+              <div id="studio-revisions-list" class="notes-list"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <div id="studio-branding-pane" class="branding-view hidden">
+        <aside class="branding-sidebar">
+          <div class="insp-card">
+            <h4>AgentMagick &amp; Branding Folder</h4>
+            <div id="brand-discovered-dir" class="dropdown-hint">Scanning workspace...</div>
+            <label class="field-label" for="brand-name-input">Brand Name</label>
+            <input id="brand-name-input" type="text" class="ph-input" value="Briskli Brand">
+            <label class="field-label" for="brand-tagline-input">Specimen Tagline</label>
+            <input id="brand-tagline-input" type="text" class="ph-input" value="TRADEMARK SPECIMEN">
+            <label class="tool-options-row"><span>Primary Color</span><input id="brand-primary-color" type="color" value="#38e2f8"></label>
+            <label class="tool-options-row"><span>Accent Color</span><input id="brand-accent-color" type="color" value="#4ade80"></label>
+            <div class="action-cluster">
+              <button id="btn-brand-compile" type="button" class="btn btn-primary btn-sm">Compile Trademark Dossier</button>
+              <button id="btn-brand-open-dossier" type="button" class="btn btn-sm" disabled>Open Dossier HTML</button>
+              <button id="btn-brand-free-vram" type="button" class="btn btn-sm btn-danger" title="Stop Python AI/Magick worker to release RAM/VRAM">Free VRAM</button>
+            </div>
+          </div>
+
+          <div class="insp-card">
+            <h4>Local Offline SLM CLI (127.0.0.1 Only)</h4>
+            <div class="composer-hint">Examples: <code>shape hex</code>, <code>brand "Nova" tagline "OPEN SPEC"</code>, <code>palette #0e1117 #38e2f8 #4ade80</code></div>
+            <div class="studio-comment-row">
+              <input id="brand-slm-input" type="text" class="ph-input" style="flex:1 1 auto;margin-top:0" placeholder="Enter local brand CLI command...">
+              <button id="btn-brand-slm-run" type="button" class="btn btn-primary btn-sm">Run</button>
+            </div>
+            <pre id="brand-slm-log" class="slm-terminal-log">Briskli Offline Branding CLI ready (100% loopback / zero external API).</pre>
+          </div>
+        </aside>
+
+        <div class="branding-workspace">
+          <div class="insp-card">
+            <h4>Live Vector Specimen Preview</h4>
+            <div id="brand-svg-preview"></div>
+          </div>
+          <div class="insp-card">
+            <h4>Compiled Branding &amp; Trademark Assets</h4>
+            <div id="brand-assets-grid" class="branding-preview-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="drag-crop-overlay" class="drag-crop-overlay hidden" role="dialog" aria-modal="true" aria-label="Drag box to capture region">
+    <div class="drag-crop-hud">Click and drag to select a screenshot region &middot; Esc to cancel</div>
+    <div id="drag-crop-rect" class="drag-crop-rect hidden"></div>
   </div>
 
   <!-- Minimal Stage-Gate Sign-Off Modal -->
@@ -171,6 +452,9 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
+  <script src="/studio/filters.js"></script>
+  <script src="/studio/engine.js"></script>
+  <script src="/studio/studio-ui.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
