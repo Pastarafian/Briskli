@@ -225,6 +225,7 @@
       revisions: [],
       brandStage: 'board',
       brandCat: 'all',
+      brandingDirty: false,
       brandingOutDir: 'branding',
       brandingDossierDoc: '',
       brandingAssets: [],
@@ -1240,6 +1241,7 @@
       ui.brandTemplateGrid.querySelectorAll('[data-brand-tpl]').forEach((btn) => {
         btn.addEventListener('click', () => {
           studioState.brandSpec.shape = btn.dataset.brandTpl;
+          studioState.brandingDirty = true;
           ui.brandCustomBox?.classList.toggle('hidden', studioState.brandSpec.shape !== 'custom');
           syncBrandingControlsFromState();
           renderLiveBrandingBoard();
@@ -1267,6 +1269,7 @@
             canvas_dark: pal.dark,
             dark: pal.dark
           };
+          studioState.brandingDirty = true;
           syncBrandingControlsFromState();
           renderLiveBrandingBoard();
         });
@@ -1336,6 +1339,7 @@
     }
 
     function pullBrandingStateFromInputs() {
+      studioState.brandingDirty = true;
       studioState.brandSpec = {
         ...studioState.brandSpec,
         brand: {
@@ -1450,7 +1454,7 @@
         const q = queryCtx();
         const res = await apiGet(`/api/branding/discover?${q.toString()}`);
         studioState.brandingOutDir = res.brandRelDir || 'branding';
-        if (res.config) {
+        if (res.config && !studioState.brandingDirty) {
           studioState.brandSpec = enrichedSpec(res.config);
         }
         studioState.brandingDossierDoc = res.dossierRel || '';
@@ -1476,6 +1480,7 @@
         });
         if (res.config) {
           studioState.brandSpec = enrichedSpec(res.config);
+          studioState.brandingDirty = true;
           syncBrandingControlsFromState();
           renderLiveBrandingBoard();
         }
