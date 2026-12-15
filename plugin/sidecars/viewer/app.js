@@ -54,6 +54,7 @@
     stagedCommentIds: new Set(),
     conversations: [],
     sendingToAgent: false,
+    restartingServer: false,
     notesFilter: 'open',
     quotesFilter: 'open',
     tabsCollapsed: false,
@@ -81,6 +82,7 @@
     imageMenuDropdown: $('image-menu-dropdown'),
     btnToggleTabs: $('btn-toggle-tabs'),
     btnReload: $('btn-reload'),
+    btnRestartServer: $('btn-restart-server'),
     btnOpenBrowser: $('btn-open-browser'),
     btnSource: $('btn-source'),
     linkPastarafian: $('link-pastarafian'),
@@ -346,18 +348,56 @@
     });
   }
 
+  const LAST_ROOT_STORAGE_KEY = 'briskli_last_root_v1';
+
+  function rememberLastWorkspaceRoot(rootDir) {
+    if (!rootDir) return;
+    try {
+      window.localStorage?.setItem(LAST_ROOT_STORAGE_KEY, rootDir);
+    } catch {
+      // ignore storage errors
+    }
+  }
+
+  function getRememberedWorkspaceRoot() {
+    try {
+      return window.localStorage?.getItem(LAST_ROOT_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+
   function setBanner(text, isError = false) {
     if (!text) {
       els.banner.classList.add('hidden');
+      els.banner.innerHTML = '';
       return;
     }
-    els.banner.textContent = text;
     els.banner.classList.toggle('error', isError);
     els.banner.classList.remove('hidden');
+    if (isError) {
+      els.banner.innerHTML = '';
+      const row = document.createElement('div');
+      row.className = 'banner-row';
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = text;
+      const retryBtn = document.createElement('button');
+      retryBtn.type = 'button';
+      retryBtn.className = 'btn btn-sm btn-restart-needed';
+      retryBtn.textContent = state.restartingServer ? 'Restarting...' : 'Restart Server';
+      retryBtn.disabled = Boolean(state.restartingServer);
+      retryBtn.addEventListener('click', () => handleRestartServer());
+      row.appendChild(msgSpan);
+      row.appendChild(retryBtn);
+      els.banner.appendChild(row);
+    } else {
+      els.banner.textContent = text;
+    }
   }
 
   function setLamp(mode) {
     els.lamp.className = 'lamp ' + (mode === 'ok' ? 'lamp-ok' : mode === 'err' ? 'lamp-err' : 'lamp-idle');
+    els.btnRestartServer?.classList.toggle('btn-restart-needed', mode === 'err');
   }
 
   function effectiveConvId() {
@@ -2075,6 +2115,7 @@
       state.title = data.title || data.doc;
       state.docs = Array.isArray(data.docs) ? data.docs : [data.doc];
       state.workspaceRoot = data.workspaceRoot || state.workspaceRoot;
+      rememberLastWorkspaceRoot(state.workspaceRoot);
       state.fileUri = data.fileUri || '';
       state.sessionConversationId = data.sessionConversationId || state.sessionConversationId;
       state.portalPort = data.portalPort || state.portalPort;
@@ -2740,9 +2781,84 @@
     }
   });
 
+  async function waitForPortalGateway(maxAttempts = 6) {
+    for (let i = 0; i < maxAttempts; i += 1) {
+      try {
+        const res = await fetch('/api/sessions', { method: 'GET' });
+        if (res.ok) return true;
+      } catch {
+        // gateway restarting
+      }
+      await new Promise((r) => setTimeout(r, 900));
+    }
+    return false;
+  }
+
+  async function handleRestartServer() {
+    if (state.restartingServer) return;
+    state.restartingServer = true;
+    if (els.btnRestartServer) {
+      els.btnRestartServer.disabled = true;
+      els.btnRestartServer.textContent = 'Restarting...';
+    }
+    setLamp('idle');
+    setBanner('Restarting Briskli 2.0 loopback server...');
+
+    try {
+      const targetRoot = state.workspaceUri || state.workspaceRoot || getRememberedWorkspaceRoot();
+      const payload = {
+        workspaceUri: targetRoot,
+        port: state.port,
+        doc: state.doc,
+        conversationId: effectiveConvId()
+      };
+
+      let res;
+      try {
+        res = await apiPost('/api/restart-server', payload);
+      } catch (err) {
+        if (err && /failed to fetch|networkerror|load failed/i.test(String(err.message || err))) {
+          const back = await waitForPortalGateway(6);
+          if (!back) {
+            throw new Error('Briskli Portal gateway unreachable. Check that the Briskli sidecar is enabled.');
+          }
+          res = await apiPost('/api/restart-server', payload);
+        } else {
+          throw err;
+        }
+      }
+
+      if (res.port) state.port = String(res.port);
+      state.pin = '';
+      if (res.workspaceRoot) {
+        state.workspaceRoot = res.workspaceRoot;
+        rememberLastWorkspaceRoot(state.workspaceRoot);
+      }
+      const nextDoc = res.doc || state.doc;
+      state.loading = false;
+      await loadDocument(nextDoc, state.hash, true);
+      runBackendAudit();
+      showToast(`Server restarted on 127.0.0.1:${state.port}`);
+    } catch (err) {
+      setLamp('err');
+      setBanner(`Server restart failed: ${err.message}`, true);
+      showToast(`Restart failed: ${err.message}`, true);
+    } finally {
+      state.restartingServer = false;
+      if (els.btnRestartServer) {
+        els.btnRestartServer.disabled = false;
+        els.btnRestartServer.textContent = 'Restart Server';
+      }
+    }
+  }
+
   els.btnReload.addEventListener('click', () => {
     loadDocument(state.doc, state.hash, true);
     runBackendAudit();
+  });
+
+  els.btnRestartServer?.addEventListener('click', () => {
+    handleRestartServer();
   });
 
   els.btnSource.addEventListener('click', () => {

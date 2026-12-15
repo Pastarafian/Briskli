@@ -635,13 +635,14 @@ watchFile(__filename, { interval: 1500 }, (curr) => {
   }
 });
 
-function resolveMatchedSession({ workspaceUri, conversationId, portParam }) {
+function resolveMatchedSession({ workspaceUri, conversationId, portParam, requestedDoc = '' }) {
   const workspaceDir = resolveWorkspaceDir(workspaceUri);
   const normWs = workspaceDir ? normalizeRoot(workspaceDir) : '';
   const store = readSessionsStore();
   const allSessions = Object.values(store.sessions || {}).sort((a, b) =>
     String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''))
   );
+  const cleanReqDoc = sanitizeDocPath(requestedDoc);
 
   let matchedSession = null;
   if (normWs && store.sessions[normWs]) {
@@ -651,6 +652,14 @@ function resolveMatchedSession({ workspaceUri, conversationId, portParam }) {
     if (Number.isInteger(p) && p >= 1024 && p <= 65535) {
       matchedSession = allSessions.find((s) => Number(s.port) === p) || null;
     }
+  }
+  if (!matchedSession && cleanReqDoc && !normWs) {
+    matchedSession =
+      allSessions.find((s) => {
+        if (!s?.rootRaw || !existsSync(s.rootRaw)) return false;
+        const cand = path.resolve(s.rootRaw, ...cleanReqDoc.split('/'));
+        return existsSync(cand);
+      }) || null;
   }
   if (!matchedSession && conversationId) {
     matchedSession = allSessions.find((s) => s.conversationId === conversationId) || null;
@@ -664,10 +673,16 @@ function resolveMatchedSession({ workspaceUri, conversationId, portParam }) {
 }
 
 async function resolveOrStartSession({ portParam, pinParam, workspaceUri, conversationId, requestedDoc }) {
-  const { normWs, matchedSession, effectiveRoot } = resolveMatchedSession({ workspaceUri, conversationId, portParam });
-  const docs = effectiveRoot ? discoverWorkspaceHtmlDocs(effectiveRoot) : [];
   const cleanReqDoc = sanitizeDocPath(requestedDoc);
-  const fallbackEntry = cleanReqDoc || sanitizeDocPath(matchedSession?.entry) || docs[0] || 'README.html';
+  const { normWs, matchedSession, effectiveRoot } = resolveMatchedSession({
+    workspaceUri,
+    conversationId,
+    portParam,
+    requestedDoc: cleanReqDoc
+  });
+  const docs = effectiveRoot ? discoverWorkspaceHtmlDocs(effectiveRoot) : [];
+  const docFromReq = cleanReqDoc && (!docs.length || docs.includes(cleanReqDoc)) ? cleanReqDoc : '';
+  const fallbackEntry = docFromReq || sanitizeDocPath(matchedSession?.entry) || docs[0] || 'README.html';
 
   if (portParam) {
     const p = Number.parseInt(String(portParam), 10);
@@ -744,7 +759,7 @@ async function resolveOrStartSession({ portParam, pinParam, workspaceUri, conver
   }
 
   if (effectiveRoot && docs.length > 0) {
-    const targetDoc = cleanReqDoc || docs[0];
+    const targetDoc = (cleanReqDoc && docs.includes(cleanReqDoc)) ? cleanReqDoc : docs[0];
     const started = await spawnBriskliServer(effectiveRoot, targetDoc);
     const res = await fetchBriskliHttps({
       port: started.port,
@@ -3277,6 +3292,57 @@ async function handlePostBrandingCompile(data) {
   );
 }
 
+async function handleRestartServer(data = {}) {
+  const convId = String(data.conversationId || data.conv || getDefaultConvId() || '').trim();
+  const requestedRaw = typeof data.doc === 'string' ? data.doc.split('#')[0] : '';
+  const cleanReqDoc = sanitizeDocPath(requestedRaw);
+  const { matchedSession, effectiveRoot } = resolveMatchedSession({
+    workspaceUri: data.workspaceUri || data.root || '',
+    conversationId: convId,
+    portParam: data.port,
+    requestedDoc: cleanReqDoc
+  });
+
+  if (!effectiveRoot) {
+    return new Response(JSON.stringify({ ok: false, error: 'No workspace root resolved to restart server' }), {
+      status: 400,
+      contentType: 'application/json'
+    });
+  }
+
+  const normRoot = normalizeRoot(effectiveRoot);
+  if (managedServers.has(normRoot)) {
+    const existing = managedServers.get(normRoot);
+    managedServers.delete(normRoot);
+    try {
+      existing?.child?.kill();
+    } catch {
+      // ignore if already exited
+    }
+  }
+  removeSessionRecord(normRoot);
+
+  const docs = discoverWorkspaceHtmlDocs(effectiveRoot);
+  const prevEntry = sanitizeDocPath(matchedSession?.entry);
+  const targetDoc =
+    (cleanReqDoc && (!docs.length || docs.includes(cleanReqDoc)) ? cleanReqDoc : '') ||
+    (prevEntry && (!docs.length || docs.includes(prevEntry)) ? prevEntry : '') ||
+    docs[0] ||
+    'README.html';
+
+  const started = await spawnBriskliServer(effectiveRoot, targetDoc);
+  persistConversationOnSession(started, convId);
+  return {
+    ok: true,
+    port: started.port,
+    doc: targetDoc,
+    docs: docs.length ? docs : [targetDoc],
+    workspaceRoot: started.rootRaw || effectiveRoot,
+    portalPort: activePortalPort,
+    portalUrl: buildPortalUrl(started.port, targetDoc, convId || started.conversationId || '')
+  };
+}
+
 function readStudioAsset(relName, contentType) {
   const clean = String(relName || '').replace(/[^A-Za-z0-9_.-]/g, '');
   const fp = join(__dirname, 'studio', clean);
@@ -3312,6 +3378,7 @@ if (app) {
   app.api('/api/audit', (data) => handleGetAudit(data), 'GET');
   app.api('/api/notes', (data) => handleGetNotes(data), 'GET');
   app.api('/api/notes', (data) => handlePostNotes(data), 'POST');
+  app.api('/api/restart-server', (data) => handleRestartServer(data), 'POST');
   app.api('/api/dispatch-review', (data) => handleDispatchReview(data), 'POST');
   app.api('/api/stage-comment-anchor', (data) => handleStageCommentAnchor(data), 'POST');
   app.api('/api/aux-bridge/poll', (data) => handleAuxBridgePoll(data), 'POST');
@@ -3534,6 +3601,10 @@ function createPortalHttpHandler() {
         const merged = { ...queryObj, ...bodyData };
         if (url.pathname === '/api/notes') {
           sendPortalResult(res, await handlePostNotes(merged));
+          return;
+        }
+        if (url.pathname === '/api/restart-server') {
+          sendPortalResult(res, await handleRestartServer(merged));
           return;
         }
         if (url.pathname === '/api/dispatch-review') {

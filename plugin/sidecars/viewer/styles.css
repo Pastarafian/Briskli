@@ -599,6 +599,27 @@ body {
   font-size: 11px;
 }
 
+.btn.btn-restart-needed {
+  border-color: var(--brk-amber);
+  color: var(--brk-amber);
+  background: rgb(34, 24, 6);
+}
+
+.btn.btn-restart-needed:hover:not(:disabled),
+.btn.btn-restart-needed:focus-visible:not(:disabled) {
+  border-color: rgb(254, 240, 138);
+  color: rgb(254, 240, 138);
+  background: rgb(52, 36, 8);
+}
+
+.banner-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .status-banner {
   padding: 16px;
   color: var(--brk-text);
