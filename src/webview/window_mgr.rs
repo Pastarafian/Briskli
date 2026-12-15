@@ -26,7 +26,7 @@ const EXPANDED_HEIGHT: f64 = 600.0;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum GuiUserEvent {
     SetExpanded(bool),
-    RefreshPillbar,
+    RefreshPillbar { force: bool },
     SelfTestNav(&'static str),
     AutoExit,
 }
@@ -36,6 +36,7 @@ struct GuiState {
     visible_tabs: u8,
     idle_ttl_secs: u64,
     light_theme: bool,
+    static_dir_mode: bool,
     expanded: bool,
     selected_entry: Option<String>,
     banner: String,
@@ -114,16 +115,51 @@ fn record_gui_nav(fleet: &TabFleetManager, tab_id: u8, uri: &str, status: u16, b
     });
 }
 
+fn fallback_ai_risk_policy_html() -> &'static str {
+    r##"<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; script-src 'none';">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <title>AI Risk Assessment Policy v1.1</title>
+  <link rel="stylesheet" href="/_assets/tkg.css">
+</head>
+<body>
+  <p><a href="/logs">[&larr; Back to Log Stream]</a> | <a href="/pillbar">[Pillbar Workbench]</a></p>
+  <h1>AI Risk Assessment Policy v1.1 (Fallback Custody Copy)</h1>
+  <p>Global Directive: Never upload PII, participant data, proprietary IP, or unpublished research to public platforms.</p>
+  <ul>
+    <li id="tier-1"><strong>Tier 1 (Low Risk):</strong> Permitted assistive use (polishing, formatting, deduplication).</li>
+    <li id="tier-2"><strong>Tier 2 (Medium Risk):</strong> Evaluative/code generation permitted with human oversight, disclosure, and 5-year audit trail.</li>
+    <li id="tier-3"><strong>Tier 3 (High Risk):</strong> Opaque or unaccountable AI use is not permitted.</li>
+    <li id="tier-4"><strong>Tier 4 (Critical Risk):</strong> Fabrication, falsification, or confidentiality breach is misconduct.</li>
+  </ul>
+</body>
+</html>"##
+}
+
 pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Result<(), String> {
     let vault = scan_git_vault(workspace_root)?;
+    let init_banner = if vault.html_files.is_empty() {
+        format!(
+            "No HTML nodes found under {}. Launch with --root <workspace> or select an entry.",
+            workspace_root.display()
+        )
+    } else {
+        "Click any file or Tab to arm its 127.0.0.1 Hybrid-PQC TLS 1.3 ReverseProxy.".to_string()
+    };
     let gui_state = Arc::new(Mutex::new(GuiState {
         active_tab: 1,
         visible_tabs: 1,
         idle_ttl_secs: 1800,
         light_theme: false,
+        static_dir_mode: false,
         expanded: false,
         selected_entry: None,
-        banner: "Click any file or Tab to arm its 127.0.0.1 Hybrid-PQC TLS 1.3 ReverseProxy.".to_string(),
+        banner: init_banner,
         vault,
         loading_tabs: [false; 8],
     }));
@@ -184,15 +220,32 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                 return build_response(StatusCode::OK, "text/css; charset=utf-8", css);
             }
 
+            if uri == "/_assets/ai_risk_policy.html" {
+                let bytes = std::fs::read(root_proto.join("_assets").join("ai_risk_policy.html"))
+                    .unwrap_or_else(|_| fallback_ai_risk_policy_html().as_bytes().to_vec());
+                record_gui_nav(&fleet_proto, 1, full_uri, 200, bytes.len(), "Served AI Risk Policy HTML");
+                return build_response(StatusCode::OK, "text/html; charset=utf-8", bytes);
+            }
+
             if uri == "/logs" {
+                let active_tab_id = state_proto.lock().map(|g| g.active_tab).unwrap_or(1);
                 if let Ok(mut g) = state_proto.lock() {
                     g.expanded = true;
                 }
                 let _ = proxy_proto.send_event(GuiUserEvent::SetExpanded(true));
                 let raw_html = fleet_proto.logs().render_tkg_log_html(None, "/_assets/tkg.css");
+                let logs_url_info = fleet_proto
+                    .list_summaries()
+                    .into_iter()
+                    .find(|s| s.tab_id == active_tab_id)
+                    .and_then(|s| s.state)
+                    .map(|st| format!(" | Live URL: <code>https://127.0.0.1:{}/__briskli/logs</code> <a href=\"/copy_logs_url?tab={}\">[Copy Logs URL]</a>", st.proxy_port, active_tab_id))
+                    .unwrap_or_default();
                 let html = raw_html.replacen(
                     "<a class=\"skip-link\" href=\"#main-content\">Skip to main content</a>",
-                    "<a class=\"skip-link\" href=\"#main-content\">Skip to main content</a>\n  <p><a href=\"/pillbar\">[&larr; Back to Pillbar Workbench]</a></p>",
+                    &format!(
+                        "<a class=\"skip-link\" href=\"#main-content\">Skip to main content</a>\n  <p><a href=\"/pillbar\">[&larr; Back to Pillbar Workbench]</a>{logs_url_info}</p>"
+                    ),
                     1,
                 );
                 let bytes = html.into_bytes();
@@ -243,6 +296,7 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                     | "/load"
                     | "/copy_prompt"
                     | "/copy_error"
+                    | "/copy_logs_url"
                     | "/deadman"
                     | "/close"
                     | "/close_all"
@@ -307,7 +361,11 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                         g.banner = format!("Invalid tab {t}; expected 1..=7");
                     } else if let Some(entry) = parse_query_str(query, "entry") {
                         let decoded = url_decode(&entry);
+                        let static_dir_req = parse_query_str(query, "static_dir")
+                            .map(|v| v == "1" || v.eq_ignore_ascii_case("true") || v.eq_ignore_ascii_case("on"))
+                            .unwrap_or(false);
                         g.active_tab = t;
+                        g.static_dir_mode = static_dir_req;
                         if t > g.visible_tabs {
                             g.visible_tabs = t;
                         }
@@ -320,8 +378,9 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                             );
                         } else {
                             g.loading_tabs[t as usize] = true;
+                            let mode_lbl = if static_dir_req { "static-dir" } else { "DAG" };
                             g.banner = format!(
-                                "Arming Tab {t} ({decoded}) on 127.0.0.1 in background..."
+                                "Arming Tab {t} ({decoded}, {mode_lbl}) on 127.0.0.1 in background..."
                             );
                             let fleet_bg = Arc::clone(&fleet_proto);
                             let state_bg = Arc::clone(&state_proto);
@@ -329,7 +388,11 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                             let decoded_bg = decoded;
                             let idle_ttl = g.idle_ttl_secs;
                             std::thread::spawn(move || {
-                                let res = fleet_bg.open_tab(t, &decoded_bg, 0, idle_ttl);
+                                let res = if static_dir_req {
+                                    fleet_bg.open_static_dir_tab(t, Some(&decoded_bg), 0, idle_ttl, 0)
+                                } else {
+                                    fleet_bg.open_tab(t, &decoded_bg, 0, idle_ttl)
+                                };
                                 if let Ok(mut guard) = state_bg.lock() {
                                     guard.loading_tabs[t as usize] = false;
                                     match res {
@@ -338,8 +401,8 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                                                 let _ = copy_to_clipboard(&prompt);
                                             }
                                             guard.banner = format!(
-                                                "Armed Tab {} on https://127.0.0.1:{} (copied pinned prompt)",
-                                                t, st.proxy_port
+                                                "Armed Tab {} ({}) on https://127.0.0.1:{} (copied pinned prompt)",
+                                                t, mode_lbl, st.proxy_port
                                             );
                                         }
                                         Err(e) => {
@@ -347,7 +410,7 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                                         }
                                     }
                                 }
-                                let _ = proxy_bg.send_event(GuiUserEvent::RefreshPillbar);
+                                let _ = proxy_bg.send_event(GuiUserEvent::RefreshPillbar { force: true });
                             });
                         }
                     }
@@ -356,6 +419,20 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                     if let Some(prompt) = fleet_proto.prompt_for_tab(t) {
                         let _ = copy_to_clipboard(&prompt);
                         g.banner = format!("Copied pinned HTTPS prompt for Tab {t}");
+                    } else {
+                        g.banner = format!("Tab {t} is not armed yet");
+                    }
+                } else if uri == "/copy_logs_url" {
+                    let t = parse_query_u8(query, "tab").unwrap_or(g.active_tab);
+                    if let Some(st) = fleet_proto
+                        .list_summaries()
+                        .into_iter()
+                        .find(|s| s.tab_id == t)
+                        .and_then(|s| s.state)
+                    {
+                        let url = format!("https://127.0.0.1:{}/__briskli/logs", st.proxy_port);
+                        let _ = copy_to_clipboard(&url);
+                        g.banner = format!("Copied Logs URL for Tab {t}: {url}");
                     } else {
                         g.banner = format!("Tab {t} is not armed yet");
                     }
@@ -403,6 +480,7 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                     visible_tabs: g.visible_tabs,
                     idle_ttl_secs: g.idle_ttl_secs,
                     light_theme: g.light_theme,
+                    static_dir_mode: g.static_dir_mode,
                 };
                 let body = render_workbench_ssr(
                     &fleet_proto,
@@ -482,7 +560,7 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                     let next = compute_fleet_digest(&fleet_watch);
                     if next != prev {
                         prev = next;
-                        let _ = proxy_watch.send_event(GuiUserEvent::RefreshPillbar);
+                        let _ = proxy_watch.send_event(GuiUserEvent::RefreshPillbar { force: false });
                     }
                 }
             });
@@ -506,10 +584,12 @@ pub fn run_desktop_gui(workspace_root: &Path, fleet: Arc<TabFleetManager>) -> Re
                     window.set_inner_size(sz);
                 }
             }
-            Event::UserEvent(GuiUserEvent::RefreshPillbar) => {
+            Event::UserEvent(GuiUserEvent::RefreshPillbar { force }) => {
                 if let Some(ref wv) = webview_opt {
                     let cur = wv.url().unwrap_or_default();
-                    if !cur.contains("/logs") && !cur.contains("/preview") {
+                    let drawer_active = gui_state.lock().map(|g| g.expanded).unwrap_or(false);
+                    let skip_for_drawer = !force && drawer_active;
+                    if !skip_for_drawer && !cur.contains("/logs") && !cur.contains("/preview") {
                         let _ = wv.load_url(&webview_custom_url("/pillbar"));
                     }
                 }

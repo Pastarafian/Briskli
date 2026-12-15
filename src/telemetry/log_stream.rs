@@ -9,6 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 const MAX_RING_EVENTS: usize = 2000;
+const MAX_LOG_FILE_BYTES: u64 = 10 * 1024 * 1024;
 
 pub fn rainbow_color_name(tab_id: u8) -> &'static str {
     match tab_id {
@@ -203,9 +204,7 @@ impl LogStreamHub {
                 println!("{}", ev.format_stream_line());
             }
             if let Some(ref sp) = self.stream_path {
-                if let Ok(mut fh) = OpenOptions::new().create(true).append(true).open(sp) {
-                    let _ = writeln!(fh, "{json_line}");
-                }
+                append_jsonl_with_rotation(sp, &json_line, MAX_LOG_FILE_BYTES);
             }
             let is_alert = ev.status >= 400
                 || ev.category == "BREACH_ALERT"
@@ -213,9 +212,7 @@ impl LogStreamHub {
                 || ev.category == "SHAMIR_QUORUM";
             if is_alert {
                 if let Some(ref ep) = self.events_path {
-                    if let Ok(mut fh) = OpenOptions::new().create(true).append(true).open(ep) {
-                        let _ = writeln!(fh, "{json_line}");
-                    }
+                    append_jsonl_with_rotation(ep, &json_line, MAX_LOG_FILE_BYTES);
                 }
             }
         }
@@ -344,6 +341,22 @@ impl LogStreamHub {
     }
 }
 
+pub fn append_jsonl_with_rotation(path: &Path, line: &str, max_bytes: u64) {
+    let incoming = line.len() as u64 + 1;
+    if let Ok(meta) = fs::metadata(path) {
+        if meta.len().saturating_add(incoming) > max_bytes {
+            let rotated = PathBuf::from(format!("{}.1", path.display()));
+            if rotated.exists() {
+                let _ = fs::remove_file(&rotated);
+            }
+            let _ = fs::rename(path, &rotated);
+        }
+    }
+    if let Ok(mut fh) = OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(fh, "{line}");
+    }
+}
+
 pub fn html_escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for ch in s.chars() {
@@ -357,4 +370,31 @@ pub fn html_escape(s: &str) -> String {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rotates_jsonl_file_to_dot_1_when_size_exceeds_cap() {
+        let uniq = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let base = std::env::temp_dir().join(format!("briskli_log_rot_{uniq}"));
+        fs::create_dir_all(&base).unwrap();
+        let p = base.join("http_stream.jsonl");
+        let rotated = base.join("http_stream.jsonl.1");
+
+        let line = "{\"seq\":1,\"msg\":\"0123456789abcdef\"}";
+        append_jsonl_with_rotation(&p, line, 60);
+        append_jsonl_with_rotation(&p, line, 60);
+        assert!(rotated.is_file());
+        assert!(p.is_file());
+        assert_eq!(fs::read_to_string(&rotated).unwrap().lines().count(), 1);
+        assert_eq!(fs::read_to_string(&p).unwrap().lines().count(), 1);
+
+        let _ = fs::remove_dir_all(&base);
+    }
 }

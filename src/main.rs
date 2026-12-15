@@ -257,7 +257,7 @@ fn print_usage() {
     println!("  briskli gui [--root .] [--suite 1|2]");
     println!("  briskli serve [--entry <rel_html>] [--root .] [--telemetry-root <dir>] [--static-dir] [--port 0] [--rate-limit N] [--ttl 1800] [--deadman-cycle N] [--suite 1|2] [--tab 1..7] [--log-stream] [--copy]");
     println!("  briskli sign --file <rel_html> [--root .] [--suite 1|2]");
-    println!("  briskli fetch --url https://127.0.0.1:<port>/<path> --pin sha256//... [--suite 1|2] [--method GET] [--host H] [--header K:V]");
+    println!("  briskli fetch --url https://127.0.0.1:<port>/<path> --pin sha256//... [--suite 1|2] [--method GET] [--body <text>] [--host H] [--header K:V]");
     println!("  briskli logs [--root .] [--limit 50]");
     println!("  briskli build:dev [--root .]");
     println!("  briskli selftest [--log-stream]");
@@ -278,6 +278,24 @@ fn has_flag(args: &[String], name: &str) -> bool {
     args.iter().any(|a| a == name)
 }
 
+fn parse_flag_num<T: std::str::FromStr>(args: &[String], name: &str) -> Result<Option<T>, String> {
+    let mut i = 0usize;
+    while i < args.len() {
+        if args[i] == name {
+            if i + 1 >= args.len() {
+                return Err(format!("Missing value for {name}"));
+            }
+            let raw = &args[i + 1];
+            let parsed = raw
+                .parse::<T>()
+                .map_err(|_| format!("Invalid numeric value for {name}: '{raw}'"))?;
+            return Ok(Some(parsed));
+        }
+        i += 1;
+    }
+    Ok(None)
+}
+
 fn parse_suite(args: &[String]) -> Result<SuiteId, String> {
     match get_flag(args, "--suite").as_deref() {
         None | Some("1") => Ok(SuiteId::Suite01AgileHybridPqc),
@@ -287,8 +305,17 @@ fn parse_suite(args: &[String]) -> Result<SuiteId, String> {
 }
 
 fn cmd_gui(args: &[String]) -> i32 {
-    let root = resolve_workspace_root(get_flag(args, "--root"));
+    let explicit_root = get_flag(args, "--root");
+    let root = resolve_workspace_root(explicit_root.clone());
     set_diagnostic_workspace_root(&root);
+    if explicit_root.is_none() && !is_workspace_root(&root) {
+        let msg = format!(
+            "No Briskli workspace root detected at {} (missing _assets/tkg.css, boilerplates/, README.html, or .git). Pass --root <dir> or place binary inside <workspace>/bin/.",
+            root.display()
+        );
+        log_crash_diagnostic(&root, "workspace_warning", "gui", None, &msg);
+        eprintln!("WARNING: {msg}");
+    }
     let suite = match parse_suite(args) {
         Ok(s) => s,
         Err(e) => {
@@ -327,12 +354,8 @@ fn cmd_serve(args: &[String]) -> i32 {
         .unwrap_or_else(|| root.clone());
     set_diagnostic_workspace_root(&telemetry_root);
 
-    let static_dir_mode = has_flag(args, "--static-dir") || get_flag(args, "--entry").is_none();
     let explicit_entry = get_flag(args, "--entry");
-    if !static_dir_mode && explicit_entry.is_none() {
-        eprintln!("ERROR: Missing --entry <rel_html> (or pass --static-dir)");
-        return 2;
-    }
+    let static_dir_mode = has_flag(args, "--static-dir") || explicit_entry.is_none();
 
     let suite = match parse_suite(args) {
         Ok(s) => s,
@@ -341,21 +364,45 @@ fn cmd_serve(args: &[String]) -> i32 {
             return 2;
         }
     };
-    let port: u16 = get_flag(args, "--port")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
-    let tab_id: u8 = get_flag(args, "--tab")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(1);
-    let ttl_secs: u64 = get_flag(args, "--ttl")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(1800);
-    let deadman_cycle_secs: u64 = get_flag(args, "--deadman-cycle")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(0);
-    let rate_limit_max_req: usize = get_flag(args, "--rate-limit")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(if static_dir_mode { 0 } else { 120 });
+    let port: u16 = match parse_flag_num(args, "--port") {
+        Ok(v) => v.unwrap_or(0),
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return 2;
+        }
+    };
+    let tab_id: u8 = match parse_flag_num(args, "--tab") {
+        Ok(Some(t)) if !(1..=7).contains(&t) => {
+            eprintln!("ERROR: --tab must be in 1..=7, got {t}");
+            return 2;
+        }
+        Ok(v) => v.unwrap_or(1),
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return 2;
+        }
+    };
+    let ttl_secs: u64 = match parse_flag_num(args, "--ttl") {
+        Ok(v) => v.unwrap_or(1800),
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return 2;
+        }
+    };
+    let deadman_cycle_secs: u64 = match parse_flag_num(args, "--deadman-cycle") {
+        Ok(v) => v.unwrap_or(0),
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return 2;
+        }
+    };
+    let rate_limit_max_req: usize = match parse_flag_num(args, "--rate-limit") {
+        Ok(v) => v.unwrap_or(if static_dir_mode { 0 } else { 120 }),
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return 2;
+        }
+    };
     let stream_stdout = has_flag(args, "--log-stream");
     let stop_file = get_flag(args, "--stop-file").map(PathBuf::from);
     let stop_on_stdin = has_flag(args, "--stop-on-stdin");
@@ -550,6 +597,32 @@ fn cmd_sign(args: &[String]) -> i32 {
     }
 }
 
+fn parse_loopback_fetch_url(url: &str) -> Result<(u16, String, Option<String>), String> {
+    let (host_label, rest) = if let Some(r) = url.strip_prefix("https://127.0.0.1:") {
+        ("127.0.0.1", r)
+    } else if let Some(r) = url.strip_prefix("https://localhost:") {
+        ("localhost", r)
+    } else {
+        return Err(
+            "Only https://127.0.0.1:<port>/<path> or https://localhost:<port>/<path> URLs allowed (Rule 21)"
+                .to_string(),
+        );
+    };
+    let (port_str, path) = match rest.split_once('/') {
+        Some((p, r)) => (p, format!("/{r}")),
+        None => (rest, "/".to_string()),
+    };
+    let port = port_str
+        .parse::<u16>()
+        .map_err(|_| "Invalid port in URL".to_string())?;
+    let inferred_host = if host_label == "localhost" {
+        Some(format!("localhost:{port}"))
+    } else {
+        None
+    };
+    Ok((port, path, inferred_host))
+}
+
 fn cmd_fetch(args: &[String]) -> i32 {
     let url = match get_flag(args, "--url") {
         Some(u) => u,
@@ -574,19 +647,16 @@ fn cmd_fetch(args: &[String]) -> i32 {
     };
     let method = get_flag(args, "--method").unwrap_or_else(|| "GET".to_string());
     let host_override = get_flag(args, "--host");
+    let body_opt = get_flag(args, "--body");
 
-    let Some(rest) = url.strip_prefix("https://127.0.0.1:") else {
-        eprintln!("ERROR: Only https://127.0.0.1:<port>/<path> URLs allowed (Rule 21)");
-        return 2;
+    let (port, path, inferred_host) = match parse_loopback_fetch_url(&url) {
+        Ok(v) => v,
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return 2;
+        }
     };
-    let (port_str, path) = match rest.split_once('/') {
-        Some((p, r)) => (p, format!("/{r}")),
-        None => (rest, "/".to_string()),
-    };
-    let Ok(port) = port_str.parse::<u16>() else {
-        eprintln!("ERROR: Invalid port in URL");
-        return 2;
-    };
+    let effective_host = host_override.or(inferred_host);
 
     let mut hdr_pairs: Vec<(String, String)> = Vec::new();
     let mut i = 0usize;
@@ -603,15 +673,30 @@ fn cmd_fetch(args: &[String]) -> i32 {
         .map(|(k, v)| (k.as_str(), v.as_str()))
         .collect();
 
-    match fetch_pinned_https(
-        suite,
-        port,
-        &pin,
-        &method,
-        &path,
-        host_override.as_deref(),
-        &hdr_refs,
-    ) {
+    let res = if let Some(ref b) = body_opt {
+        fetch_pinned_https_with_body(
+            suite,
+            port,
+            &pin,
+            &method,
+            &path,
+            effective_host.as_deref(),
+            &hdr_refs,
+            b.as_bytes(),
+        )
+    } else {
+        fetch_pinned_https(
+            suite,
+            port,
+            &pin,
+            &method,
+            &path,
+            effective_host.as_deref(),
+            &hdr_refs,
+        )
+    };
+
+    match res {
         Ok((status, kem, head, body)) => {
             println!("STATUS={status} KEM={kem} PIN_VERIFIED=true BODY_BYTES={}", body.len());
             for line in head.lines().take(12) {
@@ -633,9 +718,13 @@ fn cmd_fetch(args: &[String]) -> i32 {
 fn cmd_logs(args: &[String]) -> i32 {
     let root = resolve_workspace_root(get_flag(args, "--root"));
     set_diagnostic_workspace_root(&root);
-    let limit: usize = get_flag(args, "--limit")
-        .and_then(|s| s.parse().ok())
-        .unwrap_or(50);
+    let limit: usize = match parse_flag_num(args, "--limit") {
+        Ok(v) => v.unwrap_or(50),
+        Err(e) => {
+            eprintln!("ERROR: {e}");
+            return 2;
+        }
+    };
     let stream_path = root.join(".briskli").join("http_stream.jsonl");
     if !stream_path.is_file() {
         println!("No HTTP log stream recorded yet at {}", stream_path.display());
@@ -1433,5 +1522,26 @@ mod tests {
         assert_eq!(parsed_fb["message"], "simulated panic fallback");
 
         let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn cli_numeric_validation_and_loopback_fetch_url_parsing() {
+        let bad_port = vec!["--port".to_string(), "abc".to_string()];
+        assert!(parse_flag_num::<u16>(&bad_port, "--port").is_err());
+
+        let ok_port = vec!["--port".to_string(), "8443".to_string()];
+        assert_eq!(parse_flag_num::<u16>(&ok_port, "--port").unwrap(), Some(8443));
+
+        let (p1, path1, h1) = parse_loopback_fetch_url("https://127.0.0.1:49152/hero.html?a=1").unwrap();
+        assert_eq!(p1, 49152);
+        assert_eq!(path1, "/hero.html?a=1");
+        assert_eq!(h1, None);
+
+        let (p2, path2, h2) = parse_loopback_fetch_url("https://localhost:49152/index.html").unwrap();
+        assert_eq!(p2, 49152);
+        assert_eq!(path2, "/index.html");
+        assert_eq!(h2.as_deref(), Some("localhost:49152"));
+
+        assert!(parse_loopback_fetch_url("https://example.com:443/").is_err());
     }
 }

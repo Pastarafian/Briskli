@@ -85,7 +85,14 @@
   function contrastRatio(hexA, hexB) {
     const a = relLum(hexA);
     const b = relLum(hexB);
-    return ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(1);
+    return ((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toFixed(2);
+  }
+
+  function inferAssetSurface(relPath) {
+    const r = String(relPath || '');
+    if (/transparent|light|mono[-_]black/i.test(r) && !/dark|white/i.test(r)) return 'light';
+    if (/dark|white/i.test(r)) return 'dark';
+    return 'checker';
   }
 
   function esc(s) {
@@ -121,6 +128,7 @@
 
     const ui = {
       studioView: $('studio-view'),
+      studioHeaderRight: document.querySelector('.studio-header-right'),
       btnStudioBack: $('btn-studio-back'),
       subtabPaint: $('studio-subtab-paint'),
       subtabBranding: $('studio-subtab-branding'),
@@ -187,6 +195,7 @@
       ctxPolyCloseBtn: $('btn-ctx-poly-close'),
       ctxPolyCancelBtn: $('btn-ctx-poly-cancel'),
       ctxCensorMode: $('ctx-censor-mode'),
+      ctxCensorSensitivity: $('ctx-censor-sensitivity'),
       ctxAutoCensorBtn: $('btn-ctx-auto-censor'),
       ctxFontSize: $('ctx-font-size'),
       ctxFontSizeVal: $('ctx-font-size-val'),
@@ -226,6 +235,7 @@
       projTree: $('studio-project-images-list'),
       refreshProjBtn: $('btn-refresh-proj-images'),
       revList: $('studio-revisions-list'),
+      pruneBlobsBtn: $('btn-prune-vault-blobs'),
       revFilterBtns: document.querySelectorAll('[data-rev-filter]'),
       inspTabs: document.querySelectorAll('[data-insp-tab]'),
       inspPanes: document.querySelectorAll('[data-insp-pane]'),
@@ -267,6 +277,11 @@
       lightboxAddCommentBtn: $('btn-lightbox-add-comment'),
       lightboxRedlineBtn: $('btn-lightbox-redline'),
       lightboxDownloadLink: $('link-lightbox-download'),
+      lightboxNotesThread: $('lightbox-notes-thread'),
+      brandFallbackControls: $('brand-fallback-controls'),
+      brandFallbackShape: $('brand-fallback-shape'),
+      brandFallbackRadius: $('brand-fallback-radius'),
+      brandFallbackRadiusVal: $('brand-fallback-radius-val'),
       brandSendPromptBtn: $('btn-brand-send-prompt'),
       brandCompileBtn: $('btn-brand-compile'),
       brandFreeVramBtn: $('btn-brand-free-vram'),
@@ -318,7 +333,10 @@
       lightboxIndex: 0,
       lightboxBg: 'checker',
       lightboxZoom: 'fit',
+      activeLightboxBlobUrl: '',
       brandingNotes: [],
+      brandFallbackShape: 'prism',
+      brandFallbackRadius: 140,
       brandBrief: {
         brandName: 'Briskli',
         tagline: 'VECTOR-TO-RASTER WORKBENCH',
@@ -359,14 +377,40 @@
       }
     }
 
+    function syncZoomSelect(isFit = false) {
+      if (!ui.zoomSelect || !engine) return;
+      if (isFit) {
+        ui.zoomSelect.value = 'fit';
+        return;
+      }
+      const z = Number(engine.zoom) || 1;
+      const opts = Array.from(ui.zoomSelect.options);
+      const exact = opts.find((o) => o.value !== 'fit' && !o.dataset.customZoom && Math.abs(Number(o.value) - z) < 0.005);
+      let customOpt = opts.find((o) => o.dataset.customZoom === '1');
+      if (exact) {
+        if (customOpt) customOpt.remove();
+        ui.zoomSelect.value = exact.value;
+      } else {
+        if (!customOpt) {
+          customOpt = document.createElement('option');
+          customOpt.dataset.customZoom = '1';
+          ui.zoomSelect.appendChild(customOpt);
+        }
+        customOpt.value = String(z);
+        customOpt.textContent = `${Math.round(z * 100)}%`;
+        ui.zoomSelect.value = customOpt.value;
+      }
+    }
+
     function syncPaintControlsFromState(selObj = null) {
       if (!engine) return;
-      const stroke = selObj?.color || engine.strokeColor || '#ff3b3b';
-      const fill = selObj?.fillColor || engine.fillColor || '#22c55e';
-      const fillOn = selObj ? Boolean(selObj.fillColor) : Boolean(engine.fillShape);
-      const size = selObj?.lineWidth || engine.lineWidth || 4;
-      const opPct = Math.round((selObj?.opacity ?? engine.opacity ?? 1) * 100);
-      const fSize = selObj?.fontSize || engine.fontSize || 18;
+      const useSel = engine.tool === 'select' && selObj ? selObj : null;
+      const stroke = useSel?.color || engine.strokeColor || '#ff3b3b';
+      const fill = useSel?.fillColor || engine.fillColor || '#22c55e';
+      const fillOn = useSel ? Boolean(useSel.fillColor) : Boolean(engine.fillShape);
+      const size = useSel?.lineWidth || engine.lineWidth || 4;
+      const opPct = Math.round((useSel?.opacity ?? engine.opacity ?? 1) * 100);
+      const fSize = useSel?.fontSize || engine.fontSize || 18;
 
       if (ui.colorPrimary) ui.colorPrimary.value = stroke;
       if (ui.ctxColorPrimary) ui.ctxColorPrimary.value = stroke;
@@ -465,7 +509,7 @@
       if (reason === 'load' && ui.canvasStage) {
         const fitted = engine.fitToContainer(ui.canvasStage);
         ui.dimPill.textContent = `${engine.width}x${engine.height}px (${Math.round(fitted * 100)}%)`;
-        if (ui.zoomSelect) ui.zoomSelect.value = 'fit';
+        syncZoomSelect(true);
       }
     }
 
@@ -520,16 +564,19 @@
 
     function switchSubtab(tab) {
       studioState.activeSubtab = tab === 'branding' ? 'branding' : 'paint';
-      ui.subtabPaint?.classList.toggle('active', studioState.activeSubtab === 'paint');
-      ui.subtabBranding?.classList.toggle('active', studioState.activeSubtab === 'branding');
-      ui.paintPane?.classList.toggle('hidden', studioState.activeSubtab !== 'paint');
-      ui.brandingPane?.classList.toggle('hidden', studioState.activeSubtab !== 'branding');
-      if (studioState.activeSubtab === 'branding') {
-        if (studioState.brandRedlineMode?.active) {
-          studioState.brandRedlineMode = { active: false, kind: '', assetRel: '', assetLabel: '' };
-          syncBrandRedlineBanner();
-        }
+      const isBrand = studioState.activeSubtab === 'branding';
+      ui.subtabPaint?.classList.toggle('active', !isBrand);
+      ui.subtabBranding?.classList.toggle('active', isBrand);
+      ui.paintPane?.classList.toggle('hidden', isBrand);
+      ui.brandingPane?.classList.toggle('hidden', !isBrand);
+      ui.studioHeaderRight?.classList.toggle('hidden', isBrand);
+      ui.layerTitle?.classList.toggle('hidden', isBrand);
+      ui.dimPill?.classList.toggle('hidden', isBrand);
+      if (isBrand) {
+        ui.shortcutsPopover?.classList.add('hidden');
         discoverBranding();
+      } else {
+        syncBrandRedlineBanner();
       }
     }
 
@@ -618,8 +665,10 @@
       const val = ui.zoomSelect.value;
       if (val === 'fit') {
         engine.fitToContainer(ui.canvasStage);
+        syncZoomSelect(true);
       } else {
         engine.setZoom(Number(val));
+        syncZoomSelect(false);
       }
       refreshMetaAndHistogram();
     });
@@ -631,6 +680,7 @@
         e.preventDefault();
         const delta = e.deltaY < 0 ? 0.15 : -0.15;
         engine.setZoom(engine.zoom + delta);
+        syncZoomSelect(false);
         refreshMetaAndHistogram();
       },
       { passive: false }
@@ -712,7 +762,8 @@
         engine.updateSelectedObjectProps({ fillColor: engine.fillShape ? engine.fillColor : '' }, true);
       }
     }
-    function applyStrokeSizeChange(px) {
+    let sliderUndoArmed = false;
+    function applyStrokeSizeChange(px, pushHistory = false) {
       const val = Math.max(1, Math.min(48, Number(px) || 4));
       engine.lineWidth = val;
       if (ui.strokeSize) ui.strokeSize.value = String(val);
@@ -720,10 +771,10 @@
       if (ui.strokeSizeVal) ui.strokeSizeVal.textContent = `${val}px`;
       if (ui.ctxStrokeSizeVal) ui.ctxStrokeSizeVal.textContent = `${val}px`;
       if (engine.getSelectedObject?.()) {
-        engine.updateSelectedObjectProps({ lineWidth: val }, false);
+        engine.updateSelectedObjectProps({ lineWidth: val }, Boolean(pushHistory));
       }
     }
-    function applyOpacityChange(pctRaw) {
+    function applyOpacityChange(pctRaw, pushHistory = false) {
       const pct = Math.max(10, Math.min(100, Number(pctRaw) || 100));
       engine.opacity = pct / 100;
       if (ui.opacityInput) ui.opacityInput.value = String(pct);
@@ -731,7 +782,7 @@
       if (ui.opacityVal) ui.opacityVal.textContent = `${pct}%`;
       if (ui.ctxOpacityVal) ui.ctxOpacityVal.textContent = `${pct}%`;
       if (engine.getSelectedObject?.()) {
-        engine.updateSelectedObjectProps({ opacity: pct / 100 }, false);
+        engine.updateSelectedObjectProps({ opacity: pct / 100 }, Boolean(pushHistory));
       }
     }
     function applyToleranceChange(tolRaw) {
@@ -742,14 +793,14 @@
       if (ui.toleranceVal) ui.toleranceVal.textContent = String(tol);
       if (ui.ctxToleranceVal) ui.ctxToleranceVal.textContent = String(tol);
     }
-    function applyFontSizeChange(pxRaw) {
+    function applyFontSizeChange(pxRaw, pushHistory = false) {
       const fs = Math.max(10, Math.min(64, Number(pxRaw) || 18));
       engine.fontSize = fs;
       if (ui.fontSizeInput) ui.fontSizeInput.value = String(fs);
       if (ui.ctxFontSize) ui.ctxFontSize.value = String(fs);
       if (ui.ctxFontSizeVal) ui.ctxFontSizeVal.textContent = `${fs}px`;
       if (engine.getSelectedObject?.()?.type === 'text') {
-        engine.updateSelectedObjectProps({ fontSize: fs }, false);
+        engine.updateSelectedObjectProps({ fontSize: fs }, Boolean(pushHistory));
       }
     }
     function applyCensorModeChange(mode) {
@@ -775,14 +826,27 @@
     ui.ctxColorFill?.addEventListener('input', () => applyFillColorChange(ui.ctxColorFill.value));
     ui.fillToggle?.addEventListener('change', () => applyFillToggleChange(ui.fillToggle.checked));
     ui.ctxFillToggle?.addEventListener('change', () => applyFillToggleChange(ui.ctxFillToggle.checked));
-    ui.strokeSize?.addEventListener('input', () => applyStrokeSizeChange(ui.strokeSize.value));
-    ui.ctxStrokeSize?.addEventListener('input', () => applyStrokeSizeChange(ui.ctxStrokeSize.value));
-    ui.opacityInput?.addEventListener('input', () => applyOpacityChange(ui.opacityInput.value));
-    ui.ctxOpacity?.addEventListener('input', () => applyOpacityChange(ui.ctxOpacity.value));
+    function bindSliderWithUndo(el, fn) {
+      if (!el) return;
+      el.addEventListener('input', () => {
+        const shouldPush = Boolean(engine.getSelectedObject?.()) && !sliderUndoArmed;
+        if (shouldPush) sliderUndoArmed = true;
+        fn(el.value, shouldPush);
+      });
+      el.addEventListener('change', () => {
+        const shouldPush = Boolean(engine.getSelectedObject?.()) && !sliderUndoArmed;
+        sliderUndoArmed = false;
+        fn(el.value, shouldPush);
+      });
+    }
+    bindSliderWithUndo(ui.strokeSize, applyStrokeSizeChange);
+    bindSliderWithUndo(ui.ctxStrokeSize, applyStrokeSizeChange);
+    bindSliderWithUndo(ui.opacityInput, applyOpacityChange);
+    bindSliderWithUndo(ui.ctxOpacity, applyOpacityChange);
     ui.toleranceInput?.addEventListener('input', () => applyToleranceChange(ui.toleranceInput.value));
     ui.ctxTolerance?.addEventListener('input', () => applyToleranceChange(ui.ctxTolerance.value));
-    ui.fontSizeInput?.addEventListener('input', () => applyFontSizeChange(ui.fontSizeInput.value));
-    ui.ctxFontSize?.addEventListener('input', () => applyFontSizeChange(ui.ctxFontSize.value));
+    bindSliderWithUndo(ui.fontSizeInput, applyFontSizeChange);
+    bindSliderWithUndo(ui.ctxFontSize, applyFontSizeChange);
     ui.censorModeSelect?.addEventListener('change', () => applyCensorModeChange(ui.censorModeSelect.value));
     ui.ctxCensorMode?.addEventListener('change', () => applyCensorModeChange(ui.ctxCensorMode.value));
 
@@ -868,7 +932,7 @@
       ui.textInputWrap?.classList.add('hidden');
     });
     ui.textInput?.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
+      if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         ui.textOkBtn?.click();
       } else if (e.key === 'Escape') {
@@ -889,6 +953,16 @@
       };
     }
 
+    function updateGradingPreview() {
+      engine.setGradingPreview(currentGradingParams());
+      if (window.BriskliStudioFilters?.drawHistogram && ui.histogram) {
+        const previewImg = engine.previewCanvas
+          ? engine.previewCanvas.getContext('2d').getImageData(0, 0, engine.width, engine.height)
+          : engine.getCompositeImageData();
+        window.BriskliStudioFilters.drawHistogram(ui.histogram, previewImg);
+      }
+    }
+
     function resetGradingControls({ clearPreview = true } = {}) {
       if (ui.brightInput) ui.brightInput.value = '0';
       if (ui.contrastInput) ui.contrastInput.value = '0';
@@ -896,12 +970,15 @@
       if (ui.satInput) ui.satInput.value = '0';
       if (ui.gammaInput) ui.gammaInput.value = '1';
       if (ui.invertCheck) ui.invertCheck.checked = false;
-      if (clearPreview) engine.clearGradingPreview();
+      if (clearPreview) {
+        engine.clearGradingPreview();
+        refreshMetaAndHistogram('grading_reset');
+      }
     }
 
     [ui.brightInput, ui.contrastInput, ui.hueInput, ui.satInput, ui.gammaInput, ui.invertCheck].forEach((el) => {
-      el?.addEventListener('input', () => engine.setGradingPreview(currentGradingParams()));
-      el?.addEventListener('change', () => engine.setGradingPreview(currentGradingParams()));
+      el?.addEventListener('input', updateGradingPreview);
+      el?.addEventListener('change', updateGradingPreview);
     });
 
     ui.applyGradeBtn?.addEventListener('click', () => {
@@ -1182,13 +1259,29 @@
       });
     });
 
+    ui.pruneBlobsBtn?.addEventListener('click', async () => {
+      try {
+        const q = queryCtx();
+        const res = await apiPost(`/api/studio/prune-blobs?${q.toString()}`, {});
+        const count = Number(res.prunedCount || 0);
+        const kb = Math.round(Number(res.reclaimedBytes || 0) / 1024);
+        showToast(count ? `Pruned ${count} orphan blob(s) (${kb} KB reclaimed)` : 'No orphan blobs to prune');
+      } catch (err) {
+        showToast(`Prune failed: ${err.message}`, true);
+      }
+    });
+
     // AI Censoring
     async function runAutoCensor() {
       try {
         showToast('Running offline PII & vision auto-censoring...');
         const q = queryCtx();
         const bundle = engine.exportCompactDiffBundle();
-        const res = await apiPost(`/api/studio/censor/auto?${q.toString()}`, { imageDataUrl: bundle.editedDataUrl });
+        const sensitivity = ui.ctxCensorSensitivity?.value || 'standard';
+        const res = await apiPost(`/api/studio/censor/auto?${q.toString()}`, {
+          imageDataUrl: bundle.editedDataUrl,
+          sensitivity
+        });
         const boxes = Array.isArray(res.boxes) ? res.boxes : [];
         if (!boxes.length) {
           showToast('No PII/secrets/faces detected on canvas');
@@ -1261,8 +1354,13 @@
         if (studioState.activeSubtab !== 'paint') return;
 
         const ae = document.activeElement;
+        const aeTag = ae?.tagName || '';
+        const aeType = (ae?.type || '').toLowerCase();
         const inCommentOrInput =
-          ae && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT' || ae.tagName === 'SELECT' || ae.isContentEditable);
+          Boolean(ae) &&
+          (aeTag === 'TEXTAREA' ||
+            ae.isContentEditable ||
+            (aeTag === 'INPUT' && ['text', 'number', 'search', 'url', 'email', 'password'].includes(aeType)));
 
         const mod = e.ctrlKey || e.metaKey;
         const keyLow = e.key.toLowerCase();
@@ -1347,26 +1445,28 @@
         if (mod && (e.key === '=' || e.key === '+')) {
           e.preventDefault();
           engine.setZoom(engine.zoom + 0.25);
+          syncZoomSelect(false);
           refreshMetaAndHistogram();
           return;
         }
         if (mod && e.key === '-') {
           e.preventDefault();
           engine.setZoom(engine.zoom - 0.25);
+          syncZoomSelect(false);
           refreshMetaAndHistogram();
           return;
         }
         if (mod && e.key === '0') {
           e.preventDefault();
           engine.fitToContainer(ui.canvasStage);
-          if (ui.zoomSelect) ui.zoomSelect.value = 'fit';
+          syncZoomSelect(true);
           refreshMetaAndHistogram();
           return;
         }
         if (!mod && e.key === '1') {
           e.preventDefault();
           engine.setZoom(1);
-          if (ui.zoomSelect) ui.zoomSelect.value = '1';
+          syncZoomSelect(false);
           refreshMetaAndHistogram();
           return;
         }
@@ -1392,14 +1492,12 @@
         if (e.key === '[' || e.key === ']') {
           e.preventDefault();
           const nextW = Math.max(1, Math.min(48, (engine.lineWidth || 4) + (e.key === ']' ? 2 : -2)));
-          engine.lineWidth = nextW;
-          if (ui.strokeSize) ui.strokeSize.value = String(nextW);
-          if (ui.strokeSizeVal) ui.strokeSizeVal.textContent = `${nextW}px`;
+          applyStrokeSizeChange(nextW, true);
           showToast(`Brush size ${nextW}px`);
           return;
         }
         if (e.key === 'Enter') {
-          if (engine.activeMarquee && engine.activeMarquee.w >= 8 && engine.activeMarquee.h >= 8) {
+          if (engine.tool === 'crop' && engine.activeMarquee && engine.activeMarquee.w >= 8 && engine.activeMarquee.h >= 8) {
             e.preventDefault();
             engine.cropToRect(engine.activeMarquee.x, engine.activeMarquee.y, engine.activeMarquee.w, engine.activeMarquee.h);
             showToast('Applied crop');
@@ -1467,7 +1565,15 @@
           ui.attachBrandRedlineBtn.textContent = rm.kind === 'sketch' ? 'Use Sketch in Brand Brief' : 'Save to Brand Revisions';
         }
         if (ui.brandRedlinePill) {
-          ui.brandRedlinePill.textContent = rm.kind === 'sketch' ? 'Reference Sketch Draft' : `Redlining: ${rm.assetLabel}`;
+          const text = rm.kind === 'sketch' ? 'Reference Sketch Draft' : `Redlining: ${rm.assetLabel}`;
+          ui.brandRedlinePill.innerHTML =
+            `<span>${esc(text)}</span>` +
+            `<button type="button" class="redline-cancel-btn" title="Cancel Redline / Sketch Mode" aria-label="Cancel Redline or Sketch Mode">&times;</button>`;
+          ui.brandRedlinePill.querySelector('.redline-cancel-btn')?.addEventListener('click', () => {
+            studioState.brandRedlineMode = { active: false, kind: '', assetRel: '', assetLabel: '' };
+            syncBrandRedlineBanner();
+            showToast('Exited Brand Redline / Sketch mode');
+          });
         }
       }
     }
@@ -1488,10 +1594,27 @@
           img.onerror = () => reject(new Error('Failed loading SVG for redline'));
           img.src = blobUrl;
         });
+        let natW = img.naturalWidth || 0;
+        let natH = img.naturalHeight || 0;
+        if (!natW || !natH) {
+          const vbMatch = /viewBox\s*=\s*["']\s*[-0-9.]+\s+[-0-9.]+\s+([0-9.]+)\s+([0-9.]+)\s*["']/i.exec(svgText);
+          if (vbMatch) {
+            natW = Number(vbMatch[1]) || 768;
+            natH = Number(vbMatch[2]) || 768;
+          } else {
+            natW = 768;
+            natH = 768;
+          }
+        }
+        const longSide = Math.max(natW, natH, 1);
+        const targetLong = Math.max(960, Math.min(1400, longSide));
+        const scale = targetLong / longSide;
+        const cW = Math.max(64, Math.round(natW * scale));
+        const cH = Math.max(64, Math.round(natH * scale));
         const c = document.createElement('canvas');
-        c.width = 768;
-        c.height = 768;
-        c.getContext('2d').drawImage(img, 0, 0, 768, 768);
+        c.width = cW;
+        c.height = cH;
+        c.getContext('2d').drawImage(img, 0, 0, cW, cH);
         URL.revokeObjectURL(blobUrl);
         await loadExternalImage(c.toDataURL('image/png'), {
           sourceType: 'brand-redline',
@@ -1556,7 +1679,9 @@
         { pair: 'Primary / Background', ratio: Number(contrastRatio(pri, bg)), fg: pri, bg },
         { pair: 'Accent / Background', ratio: Number(contrastRatio(acc, bg)), fg: acc, bg },
         { pair: 'Secondary / Background', ratio: Number(contrastRatio(sec, bg)), fg: sec, bg },
-        { pair: 'Primary / Surface', ratio: Number(contrastRatio(pri, sf)), fg: pri, bg: sf }
+        { pair: 'Primary / Surface', ratio: Number(contrastRatio(pri, sf)), fg: pri, bg: sf },
+        { pair: 'Accent / Surface', ratio: Number(contrastRatio(acc, sf)), fg: acc, bg: sf },
+        { pair: 'Secondary / Surface', ratio: Number(contrastRatio(sec, sf)), fg: sec, bg: sf }
       ];
     }
 
@@ -1564,18 +1689,39 @@
       const checks = computeBrandContrasts();
       const allPass = checks.every((c) => c.ratio >= 7.0);
       if (ui.brandAaaPill) {
-        ui.brandAaaPill.textContent = allPass ? 'AAA 7:1+ PASS' : 'CHECK < 7:1';
-        ui.brandAaaPill.className = `item-status-tag ${allPass ? 'open' : 'sent'}`;
+        ui.brandAaaPill.textContent = allPass ? 'AAA 7:1+ PASS' : 'AAA FAIL < 7:1';
+        ui.brandAaaPill.className = `item-status-tag ${allPass ? 'open' : 'contrast-fail'}`;
       }
       if (ui.brandContrastList) {
         ui.brandContrastList.innerHTML = checks
           .map(
             (c) =>
               `<div class="brand-contrast-row"><span>${esc(c.pair)}</span>` +
-              `<span class="brand-contrast-ratio ${c.ratio >= 7.0 ? 'pass' : 'warn'}">${c.ratio.toFixed(1)}:1 ${c.ratio >= 7.0 ? 'AAA' : 'WARN'}</span></div>`
+              `<span class="brand-contrast-ratio ${c.ratio >= 7.0 ? 'pass' : 'warn'}">${c.ratio.toFixed(2)}:1 ${c.ratio >= 7.0 ? 'AAA' : 'FAIL'}</span></div>`
           )
           .join('');
       }
+    }
+
+    function syncBrandPaletteActive() {
+      if (!ui.brandPaletteGrid) return;
+      const b = studioState.brandBrief;
+      const bg = String(b.backgroundHex || '').toUpperCase();
+      const sf = String(b.surfaceHex || '').toUpperCase();
+      const pri = String(b.primaryHex || '').toUpperCase();
+      const acc = String(b.accentHex || '').toUpperCase();
+      const sec = String(b.secondaryHex || '').toUpperCase();
+      ui.brandPaletteGrid.querySelectorAll('[data-brand-pal]').forEach((btn) => {
+        const pal = BRAND_PALETTES.find((x) => x.id === btn.dataset.brandPal);
+        const match =
+          Boolean(pal) &&
+          pal.dark.toUpperCase() === bg &&
+          pal.surface.toUpperCase() === sf &&
+          pal.primary.toUpperCase() === pri &&
+          pal.accent.toUpperCase() === acc &&
+          pal.secondary.toUpperCase() === sec;
+        btn.classList.toggle('active', match);
+      });
     }
 
     function renderBrandPalettePresets() {
@@ -1603,6 +1749,7 @@
           scheduleBriefSave();
         });
       });
+      syncBrandPaletteActive();
     }
 
     function renderBrandSketchPreview() {
@@ -1640,6 +1787,7 @@
       if (ui.brandSurfaceInput && /^#[0-9a-f]{6}$/i.test(b.surfaceHex || '')) ui.brandSurfaceInput.value = b.surfaceHex;
       renderBrandContrastMatrix();
       renderBrandSketchPreview();
+      syncBrandPaletteActive();
     }
 
     function pullBrandBriefFromInputs() {
@@ -1657,18 +1805,56 @@
         outDir: studioState.brandingOutDir || 'branding'
       };
       renderBrandContrastMatrix();
+      syncBrandPaletteActive();
       return studioState.brandBrief;
     }
 
     function applyBrandingVaultPayload(res) {
+      const cfgBrand = res?.config?.brand || {};
+      const cfgColors = res?.config?.colors || {};
+      const hasSavedBrief = Boolean(res?.brief?.updatedAt);
       if (res?.brief) {
-        studioState.brandBrief = { ...studioState.brandBrief, ...res.brief };
+        const b = res.brief;
+        const pickHex = (briefVal, cfgVal, prevVal) => {
+          const candidate = hasSavedBrief ? (briefVal || cfgVal || prevVal) : (cfgVal || briefVal || prevVal);
+          return String(candidate || '').toUpperCase();
+        };
+        studioState.brandBrief = {
+          ...studioState.brandBrief,
+          ...b,
+          brandName: b.brandName || cfgBrand.name || studioState.brandBrief.brandName || 'Briskli',
+          tagline: hasSavedBrief ? (b.tagline ?? cfgBrand.tagline ?? '') : (b.tagline || cfgBrand.tagline || studioState.brandBrief.tagline || ''),
+          badge: hasSavedBrief ? (b.badge ?? cfgBrand.badge_label ?? '') : (b.badge || cfgBrand.badge_label || ''),
+          direction: b.direction || studioState.brandBrief.direction || '',
+          backgroundHex: pickHex(b.backgroundHex, cfgColors.canvas_dark || cfgColors.dark, studioState.brandBrief.backgroundHex),
+          surfaceHex: pickHex(b.surfaceHex, cfgColors.canvas_dark_secondary, studioState.brandBrief.surfaceHex),
+          primaryHex: pickHex(b.primaryHex, cfgColors.primary, studioState.brandBrief.primaryHex),
+          accentHex: pickHex(b.accentHex, cfgColors.accent, studioState.brandBrief.accentHex),
+          secondaryHex: pickHex(b.secondaryHex, cfgColors.secondary, studioState.brandBrief.secondaryHex)
+        };
+      }
+      if (res?.config?.shape && ui.brandFallbackShape) {
+        const sh = String(res.config.shape).toLowerCase();
+        if (['prism', 'hex', 'ring', 'shield', 'diamond'].includes(sh)) {
+          studioState.brandFallbackShape = sh;
+          ui.brandFallbackShape.value = sh;
+        }
+      }
+      if (Number.isFinite(Number(res?.config?.geometry?.cornerRadius)) && ui.brandFallbackRadius) {
+        const cr = Math.max(0, Math.min(240, Number(res.config.geometry.cornerRadius)));
+        studioState.brandFallbackRadius = cr;
+        ui.brandFallbackRadius.value = String(cr);
+        if (ui.brandFallbackRadiusVal) ui.brandFallbackRadiusVal.textContent = `${cr}px`;
       }
       if (Array.isArray(res?.brandingNotes)) {
         studioState.brandingNotes = res.brandingNotes;
       }
       syncBrandBriefToInputs();
       renderBrandNotesQueue();
+      if (ui.lightboxBg && !ui.lightboxBg.classList.contains('hidden')) {
+        const curItem = studioState.lightboxItems[studioState.lightboxIndex];
+        if (curItem) renderLightboxNotesThread(curItem);
+      }
     }
 
     let briefSaveTimer = null;
@@ -1720,12 +1906,35 @@
       ui.lightboxZoomBtns.forEach((b) => b.classList.toggle('active', b.dataset.lbZoom === studioState.lightboxZoom));
     }
 
+    function renderLightboxNotesThread(item) {
+      if (!ui.lightboxNotesThread) return;
+      const all = Array.isArray(studioState.brandingNotes) ? studioState.brandingNotes : [];
+      const targetRel = item?.assetRel || '';
+      const matches = targetRel ? all.filter((n) => n.assetRel === targetRel) : all.filter((n) => !n.assetRel);
+      if (!matches.length) {
+        ui.lightboxNotesThread.classList.add('hidden');
+        ui.lightboxNotesThread.innerHTML = '';
+        return;
+      }
+      ui.lightboxNotesThread.classList.remove('hidden');
+      ui.lightboxNotesThread.innerHTML = matches
+        .map(
+          (n) =>
+            `<div class="lightbox-note-item">` +
+            `<span class="lightbox-note-text">${esc(n.comment || '(Redline image)')}</span>` +
+            `<span class="item-status-tag ${esc(n.status)}">${esc(n.status)}</span>` +
+            `</div>`
+        )
+        .join('');
+    }
+
     function renderAssetLightbox() {
       const items = studioState.lightboxItems;
       if (!items.length || !ui.lightboxImg) return;
       const idx = Math.max(0, Math.min(items.length - 1, studioState.lightboxIndex));
       studioState.lightboxIndex = idx;
       const item = items[idx];
+      studioState.lightboxBg = inferAssetSurface(item.rel);
       if (ui.lightboxTitle) ui.lightboxTitle.textContent = item.name || 'Asset Preview';
       const countText = items.length > 1 ? ` · ${idx + 1} / ${items.length}` : '';
       if (ui.lightboxMeta) ui.lightboxMeta.textContent = `${item.rel || ''}${countText}`;
@@ -1738,6 +1947,7 @@
         ui.lightboxDownloadLink.setAttribute('download', item.name || 'asset.png');
       }
       applyLightboxClasses();
+      renderLightboxNotesThread(item);
       ui.lightboxImg.onload = () => {
         if (!ui.lightboxMeta) return;
         const dims =
@@ -1762,6 +1972,10 @@
     function closeAssetLightbox() {
       ui.lightboxBg?.classList.add('hidden');
       if (ui.lightboxImg) ui.lightboxImg.src = '';
+      if (studioState.activeLightboxBlobUrl) {
+        URL.revokeObjectURL(studioState.activeLightboxBlobUrl);
+        studioState.activeLightboxBlobUrl = '';
+      }
     }
 
     function stepAssetLightbox(delta) {
@@ -1812,13 +2026,36 @@
         });
         if (ui.lightboxCommentInput) ui.lightboxCommentInput.value = '';
         applyBrandingVaultPayload(res);
+        renderLightboxNotesThread(item);
         showToast(`Added revision comment for ${item?.name || 'Suite'}`);
       } catch (err) {
         showToast(err.message, true);
       }
     });
+    ui.lightboxCommentInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        ui.lightboxAddCommentBtn?.click();
+      }
+    });
+
+    function hasUnsavedMiniPaintEdits() {
+      if (!engine) return false;
+      const counts = engine.getHistoryCounts();
+      if (counts.undo > 0 || (Array.isArray(engine.objects) && engine.objects.length > 0)) return true;
+      const d = engine.layer1Ctx.getImageData(0, 0, engine.width, engine.height).data;
+      for (let i = 3; i < d.length; i += 40) {
+        if (d[i] > 0) return true;
+      }
+      return false;
+    }
 
     ui.brandSketchNewBtn?.addEventListener('click', () => {
+      if (hasUnsavedMiniPaintEdits()) {
+        if (!window.confirm('Layer 1 has unsaved edits in MiniPaint. Replace canvas with a new Reference Sketch?')) {
+          return;
+        }
+      }
       engine.initBlank(800, 800);
       engine.layer0Ctx.fillStyle = studioState.brandBrief.backgroundHex || '#071018';
       engine.layer0Ctx.fillRect(0, 0, 800, 800);
@@ -2012,8 +2249,9 @@
       const b = pullBrandBriefFromInputs();
       const allNotes = Array.isArray(studioState.brandingNotes) ? studioState.brandingNotes : [];
       const openNotes = allNotes.filter((n) => n.status === 'open');
-      const notesToInclude = openNotesOnly ? openNotes : openNotes;
+      const notesToInclude = openNotesOnly ? openNotes : allNotes.filter((n) => n.status !== 'resolved');
       const contrasts = computeBrandContrasts(b);
+      const cleanBadge = String(b.badge || '').trim();
 
       const lines = [
         `# AgentMagick Bespoke Brand Suite Request — ${b.brandName || 'Project'}`,
@@ -2023,14 +2261,14 @@
         '## 1. Brand Identity & Tokens (`./branding/brand_tokens.json`)',
         `- **Brand Name:** ${b.brandName || 'Briskli'}`,
         `- **Tagline:** ${b.tagline || '(none)'}`,
-        `- **Badge Pill:** ${b.badge || 'PRODUCTION SUITE'}`,
+        `- **Badge Pill:** ${cleanBadge || '(none)'}`,
         `- **Output Directory:** \`./${studioState.brandingOutDir || 'branding'}/\``,
         `- **Existing \`generate.py\`:** ${studioState.brandingHasGeneratePy ? 'YES (update existing builder)' : 'NO (create bespoke ./branding/generate.py)'}`,
         '',
         '```json',
         JSON.stringify(
           {
-            brand: { name: b.brandName, tagline: b.tagline, badge_label: b.badge },
+            brand: { name: b.brandName, tagline: b.tagline, ...(cleanBadge ? { badge_label: cleanBadge } : {}) },
             colors: {
               primary: b.primaryHex,
               accent: b.accentHex,
@@ -2046,7 +2284,7 @@
         '```',
         '',
         '## 2. WCAG 2.2 AAA Contrast Gate',
-        ...contrasts.map((c) => `- ${c.pair}: **${c.ratio.toFixed(1)}:1** (${c.ratio >= 7.0 ? 'AAA PASS' : 'WARN < 7:1'})`),
+        ...contrasts.map((c) => `- ${c.pair}: **${c.ratio.toFixed(2)}:1** (${c.ratio >= 7.0 ? 'AAA PASS' : 'FAIL < 7:1'})`),
         '',
         '## 3. Creative Direction & Motif Brief',
         b.direction?.trim() || '_No custom direction entered — derive bespoke domain mark from project context and palette above._'
@@ -2082,8 +2320,30 @@
           `<div class="brand-spec-tile"><div class="brand-spec-canvas">${svgMarkup}</div></div>`;
         const btn = document.getElementById('btn-expand-specimen');
         const openHero = () => {
+          const allAssets = Array.isArray(studioState.brandingAssets) ? studioState.brandingAssets : [];
+          if (allAssets.length) {
+            const q = queryCtx();
+            const fullList = allAssets.map((a) => ({
+              name: a.name,
+              rel: a.rel,
+              assetRel: a.rel,
+              url: `/api/studio/project-image?rel=${encodeURIComponent(a.rel)}&${q.toString()}`
+            }));
+            let idx = fullList.findIndex((x) => x.rel.endsWith('master_variants/variant_badge_container.svg'));
+            if (idx < 0) idx = fullList.findIndex((x) => x.rel.endsWith('master_variants/variant_standalone_transparent.svg'));
+            if (idx < 0) idx = fullList.findIndex((x) => x.rel.toLowerCase().endsWith('.svg'));
+            if (idx >= 0) {
+              openAssetLightbox(fullList, idx);
+              return;
+            }
+          }
+          if (studioState.activeLightboxBlobUrl) {
+            URL.revokeObjectURL(studioState.activeLightboxBlobUrl);
+            studioState.activeLightboxBlobUrl = '';
+          }
           const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
           const blobUrl = URL.createObjectURL(blob);
+          studioState.activeLightboxBlobUrl = blobUrl;
           openAssetLightbox(
             [{ name: `${b.brandName || 'Briskli'} — Vector Specimen`, rel: 'master_variants/variant_badge_container.svg', url: blobUrl, assetRel: '' }],
             0
@@ -2130,9 +2390,11 @@
       ui.brandAssetsGrid.innerHTML = sliced
         .map((a, idx) => {
           const imgUrl = lightboxList[idx].url;
+          const surf = inferAssetSurface(a.rel);
+          const surfClass = surf === 'light' ? ' surface-light' : surf === 'dark' ? ' surface-dark' : '';
           return (
             `<div class="brand-asset-card">` +
-            `<button type="button" class="brand-asset-thumb" data-brand-expand="${idx}" title="Click to expand full-size preview"><img src="${imgUrl}" alt="${esc(a.rel)}"><span class="expand-pill">Expand</span></button>` +
+            `<button type="button" class="brand-asset-thumb${surfClass}" data-brand-expand="${idx}" title="Click to expand full-size preview"><img src="${imgUrl}" alt="${esc(a.rel)}"><span class="expand-pill">Expand</span></button>` +
             `<div class="brand-asset-meta"><strong>${esc(a.name)}</strong><div class="dropdown-hint">${esc(a.rel)}</div></div>` +
             `<div class="brand-asset-actions">` +
             `<button type="button" class="btn btn-sm" data-brand-comment="${esc(a.rel)}" data-brand-label="${esc(a.name)}">+ Comment</button>` +
@@ -2181,6 +2443,8 @@
           ui.brandGeneratorPill.textContent = studioState.brandingHasGeneratePy ? 'generate.py active' : 'Prompt Composer';
           ui.brandGeneratorPill.className = `item-status-tag ${studioState.brandingHasGeneratePy ? 'open' : 'sent'}`;
         }
+        ui.brandFallbackControls?.classList.toggle('hidden', studioState.brandingHasGeneratePy);
+        studioState.brandingAssets = Array.isArray(res.assets) ? res.assets : [];
         applyBrandingVaultPayload(res);
         renderBrandHeroPreview(studioState.brandingPreviewSvg);
         if (ui.brandOpenDossierBtn) ui.brandOpenDossierBtn.disabled = !studioState.brandingDossierDoc;
@@ -2223,16 +2487,30 @@
       }
     });
 
+    ui.brandFallbackShape?.addEventListener('change', () => {
+      studioState.brandFallbackShape = ui.brandFallbackShape.value || 'prism';
+    });
+    ui.brandFallbackRadius?.addEventListener('input', () => {
+      const r = Math.max(0, Math.min(240, Number(ui.brandFallbackRadius.value) || 0));
+      studioState.brandFallbackRadius = r;
+      if (ui.brandFallbackRadiusVal) ui.brandFallbackRadiusVal.textContent = `${r}px`;
+    });
+
     ui.brandCompileBtn?.addEventListener('click', async () => {
       try {
         await saveBrandBriefNow();
         showToast('Re-compiling rasters with ImageMagick...');
         const q = queryCtx();
         const b = studioState.brandBrief;
+        const fallbackShape = ui.brandFallbackShape?.value || studioState.brandFallbackShape || 'prism';
+        const fallbackRadius = Number(ui.brandFallbackRadius?.value ?? studioState.brandFallbackRadius ?? 140);
         const res = await apiPost(`/api/branding/compile?${q.toString()}`, {
           brandDir: studioState.brandingOutDir,
           config: {
             brand: { name: b.brandName, tagline: b.tagline, badge_label: b.badge },
+            ...(!studioState.brandingHasGeneratePy
+              ? { shape: fallbackShape, geometry: { cornerRadius: fallbackRadius } }
+              : {}),
             colors: {
               primary: b.primaryHex,
               accent: b.accentHex,
@@ -2244,6 +2522,7 @@
           }
         });
         studioState.brandingDossierDoc = res.dossierRel || '';
+        studioState.brandingAssets = Array.isArray(res.assets) ? res.assets : [];
         if (ui.brandOpenDossierBtn) ui.brandOpenDossierBtn.disabled = !studioState.brandingDossierDoc;
         renderBrandHeroPreview(res.previewSvg || '');
         renderBrandGallery(res.assets || []);
@@ -2251,7 +2530,14 @@
         if (studioState.brandSection === 'brief') {
           switchBrandSection('gallery');
         }
-        showToast(`Compiled ${res.assetCount} assets (${res.generatorMode || 'ok'})`);
+        if (res.magickUsed === false) {
+          showToast(
+            res.magickWarning || `Compiled ${res.assetCount} assets without ImageMagick (fallback preview rasters used)`,
+            true
+          );
+        } else {
+          showToast(`Compiled ${res.assetCount} assets (${res.generatorMode || 'ok'})`);
+        }
       } catch (err) {
         showToast(`Branding compile failed: ${err.message}`, true);
       }

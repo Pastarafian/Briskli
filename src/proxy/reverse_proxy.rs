@@ -235,7 +235,10 @@ impl ReverseProxyGateway {
         let watcher_handle = thread::Builder::new()
             .name(format!("briskli-watcher-t{tab_id}"))
             .spawn(move || {
+                let mut tick_count: u64 = 0;
                 while !watch_shut.load(Ordering::Relaxed) {
+                    let force_full_hash = tick_count % 20 == 0;
+                    tick_count = tick_count.wrapping_add(1);
                     let _ = run_custody_pass(
                         tab_id,
                         suite,
@@ -245,6 +248,7 @@ impl ReverseProxyGateway {
                         &watch_locks,
                         &watch_logs,
                         &watch_state,
+                        force_full_hash,
                     );
                     sync_deadman_gate(
                         tab_id,
@@ -335,7 +339,7 @@ impl ReverseProxyGateway {
                             }
                         }
                         Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                            thread::sleep(Duration::from_millis(4));
+                            thread::sleep(Duration::from_millis(12));
                         }
                         Err(_) => {
                             thread::sleep(Duration::from_millis(20));
@@ -528,6 +532,7 @@ impl ReverseProxyGateway {
             &self.locks,
             &self.logs,
             &self.state,
+            true,
         )
     }
 
@@ -548,6 +553,7 @@ impl Drop for ReverseProxyGateway {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_custody_pass(
     tab_id: u8,
     suite: SuiteId,
@@ -557,11 +563,22 @@ fn run_custody_pass(
     locks: &GlobalLockTable,
     logs: &Arc<LogStreamHub>,
     state: &Arc<RwLock<ProxyTabState>>,
+    force_full_hash: bool,
 ) -> Result<usize, String> {
     let entries: Vec<(String, SealedRouteEntry)> = origin.snapshot_routes();
     let mut repairs = 0usize;
 
     for (route, entry) in entries {
+        if !force_full_hash {
+            if let Ok(meta) = std::fs::metadata(&entry.abs_path) {
+                let len_ok = meta.len() == entry.disk_len;
+                let mtime_ok = meta.modified().ok() == entry.disk_mtime && entry.disk_mtime.is_some();
+                let ro_ok = meta.permissions().readonly();
+                if len_ok && mtime_ok && ro_ok {
+                    continue;
+                }
+            }
+        }
         match vault.inspect_and_heal(
             locks,
             &entry.rel_path,
@@ -638,6 +655,7 @@ fn run_custody_pass(
                 quorum_shares_used,
             } => {
                 repairs += 1;
+                origin.refresh_disk_stat(&route);
                 if let Ok(mut g) = state.write() {
                     g.last_error = Some(423);
                     g.last_status = 423;
@@ -1492,11 +1510,7 @@ fn handle_proxy_client(
 
     // Pre-serve synchronous Shamir + Magnet self-healing check
     if let Some(check_route) = origin.resolve_route_key(path_only) {
-        if let Some((_, sealed)) = origin
-            .snapshot_routes()
-            .into_iter()
-            .find(|(r, _)| r == &check_route)
-        {
+        if let Some(sealed) = origin.get_route(&check_route) {
             if let Ok(outcome) = vault.inspect_and_heal(
                 locks,
                 &sealed.rel_path,
@@ -1545,6 +1559,7 @@ fn handle_proxy_client(
                         chunks_restored,
                         quorum_shares_used,
                     } => {
+                        origin.refresh_disk_stat(&check_route);
                         let _ = send_proxy_error(
                             &mut tls,
                             tab_id,
@@ -1598,7 +1613,7 @@ fn handle_proxy_client(
     };
     let _ = upstream.set_read_timeout(Some(Duration::from_secs(4)));
     let mut fwd = format!(
-        "{method} {path_only} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Briskli-Proxy-Token: {}\r\n",
+        "{method} {raw_target} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nX-Briskli-Proxy-Token: {}\r\n",
         origin.port(),
         origin.proxy_token()
     );

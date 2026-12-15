@@ -5,7 +5,7 @@
  * and MANIFEST.sha256 custody remain untouched.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
@@ -285,7 +285,7 @@ function normalizeBrandBrief(raw) {
   return {
     brandName: String(src.brandName || '').slice(0, 80),
     tagline: String(src.tagline || '').slice(0, 120),
-    badge: String(src.badge || '').slice(0, 16),
+    badge: String(src.badge || '').slice(0, 36),
     direction: String(src.direction || '').slice(0, 4000),
     backgroundHex: /^#[0-9a-fA-F]{6}$/.test(String(src.backgroundHex || '')) ? String(src.backgroundHex).toUpperCase() : '#0A0D12',
     primaryHex: /^#[0-9a-fA-F]{6}$/.test(String(src.primaryHex || '')) ? String(src.primaryHex).toUpperCase() : '#E5F2FF',
@@ -338,6 +338,16 @@ export function loadVaultState(dataDir, legacyNotesDir, slug) {
   };
 }
 
+function deleteMissingRowsById(db, tableName, keepIdsSet) {
+  const rows = db.prepare(`SELECT id FROM ${tableName}`).all();
+  const delStmt = db.prepare(`DELETE FROM ${tableName} WHERE id = ?`);
+  for (const r of rows) {
+    if (r && r.id && !keepIdsSet.has(String(r.id))) {
+      delStmt.run(String(r.id));
+    }
+  }
+}
+
 export function saveVaultState(dataDir, legacyNotesDir, slug, nextState) {
   const dirs = vaultDirsForRoot(dataDir, legacyNotesDir, slug);
   const db = getDb(dirs.dbPath);
@@ -352,15 +362,27 @@ export function saveVaultState(dataDir, legacyNotesDir, slug, nextState) {
 
   db.exec('BEGIN');
   try {
-    db.exec('DELETE FROM notes');
-    const insNote = db.prepare(`
+    const keepNoteIds = new Set();
+    const upsertNote = db.prepare(`
       INSERT INTO notes(id, doc, section, selector, text_offset, body_text_offset, quote, note, status, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        doc = excluded.doc,
+        section = excluded.section,
+        selector = excluded.selector,
+        text_offset = excluded.text_offset,
+        body_text_offset = excluded.body_text_offset,
+        quote = excluded.quote,
+        note = excluded.note,
+        status = excluded.status,
+        updated_at = excluded.updated_at
     `);
     for (const n of nextNotes) {
       if (!n || !n.id) continue;
-      insNote.run(
-        String(n.id),
+      const noteId = String(n.id);
+      keepNoteIds.add(noteId);
+      upsertNote.run(
+        noteId,
         String(n.doc || ''),
         String(n.section || ''),
         String(n.selector || ''),
@@ -373,16 +395,27 @@ export function saveVaultState(dataDir, legacyNotesDir, slug, nextState) {
         String(n.updatedAt || now)
       );
     }
+    deleteMissingRowsById(db, 'notes', keepNoteIds);
 
-    db.exec('DELETE FROM quotes');
-    const insQuote = db.prepare(`
+    const keepQuoteIds = new Set();
+    const upsertQuote = db.prepare(`
       INSERT INTO quotes(id, doc, section, selector, text_offset, body_text_offset, quote, status, created_at)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        doc = excluded.doc,
+        section = excluded.section,
+        selector = excluded.selector,
+        text_offset = excluded.text_offset,
+        body_text_offset = excluded.body_text_offset,
+        quote = excluded.quote,
+        status = excluded.status
     `);
     for (const q of nextQuotes) {
       if (!q || !q.id) continue;
-      insQuote.run(
-        String(q.id),
+      const quoteId = String(q.id);
+      keepQuoteIds.add(quoteId);
+      upsertQuote.run(
+        quoteId,
         String(q.doc || ''),
         String(q.section || ''),
         String(q.selector || ''),
@@ -393,6 +426,7 @@ export function saveVaultState(dataDir, legacyNotesDir, slug, nextState) {
         String(q.createdAt || now)
       );
     }
+    deleteMissingRowsById(db, 'quotes', keepQuoteIds);
 
     setMeta(db, 'placeholderValues', placeholderValues, now);
     setMeta(db, 'signOff', signOff, now);
@@ -404,6 +438,56 @@ export function saveVaultState(dataDir, legacyNotesDir, slug, nextState) {
   }
 
   return loadVaultState(dataDir, legacyNotesDir, slug);
+}
+
+/**
+ * Removes unreferenced SHA-384 PNG blobs from the out-of-tree CAS blobs directory.
+ */
+export function pruneOrphanCasBlobs(dataDir, legacyNotesDir, slug) {
+  const dirs = vaultDirsForRoot(dataDir, legacyNotesDir, slug);
+  const db = getDb(dirs.dbPath);
+
+  const referenced = new Set();
+  const addHash = (h) => {
+    const clean = String(h || '').trim().toLowerCase();
+    if (/^[a-f0-9]{96}$/.test(clean)) {
+      referenced.add(clean);
+    }
+  };
+
+  for (const row of db.prepare('SELECT original_hash, layer1_hash, edited_hash FROM image_revisions').all()) {
+    addHash(row.original_hash);
+    addHash(row.layer1_hash);
+    addHash(row.edited_hash);
+  }
+  for (const row of db.prepare('SELECT redline_hash FROM branding_notes').all()) {
+    addHash(row.redline_hash);
+  }
+  const brief = normalizeBrandBrief(getMeta(db, 'brandBrief', {}));
+  addHash(brief.sketchHash);
+
+  let prunedCount = 0;
+  let reclaimedBytes = 0;
+  if (existsSync(dirs.blobsDir)) {
+    for (const ent of readdirSync(dirs.blobsDir, { withFileTypes: true })) {
+      if (!ent.isFile()) continue;
+      const m = /^([a-f0-9]{96})\.png$/i.exec(ent.name);
+      if (!m) continue;
+      const hash = m[1].toLowerCase();
+      if (referenced.has(hash)) continue;
+      const fp = join(dirs.blobsDir, ent.name);
+      try {
+        const st = statSync(fp);
+        unlinkSync(fp);
+        prunedCount += 1;
+        reclaimedBytes += st.size;
+      } catch {
+        // skip locked or already removed blob
+      }
+    }
+  }
+
+  return { ok: true, prunedCount, reclaimedBytes };
 }
 
 function writeCasBlob(blobsDir, pngBuf) {

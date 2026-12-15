@@ -14,18 +14,21 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import * as crypto from 'node:crypto';
 import { createServer, request as httpRequest } from 'node:http';
 import {
+  closeSync,
   existsSync,
   mkdirSync,
+  openSync,
   readFileSync,
   readdirSync,
   realpathSync,
   renameSync,
+  rmSync,
   statSync,
   unwatchFile,
   watchFile,
   writeFileSync
 } from 'node:fs';
-import { homedir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import path, { dirname, join, posix } from 'node:path';
 import tls from 'node:tls';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -37,6 +40,7 @@ import {
   loadBrandingVault,
   loadVaultState,
   normalizeStatus,
+  pruneOrphanCasBlobs,
   readCasBlobBuffer,
   saveBrandBrief,
   saveBrandingNote,
@@ -110,7 +114,9 @@ const managedServers = new Map(); // normRoot -> session
 let cachedScannerCas = null;
 let cachedAuditModules = null;
 let activePortalPort = 47320;
+let activeDocSandboxPort = 0;
 let browserPortalServer = null;
+let docSandboxServer = null;
 const PORTAL_MAX_POST_BYTES = 1024 * 1024;
 const PORTAL_STUDIO_MAX_POST_BYTES = 16 * 1024 * 1024;
 const IMAGE_SCAN_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg', '.ico', '.bmp']);
@@ -265,7 +271,7 @@ function decodeChunkedBody(buf) {
   return Buffer.concat(chunks);
 }
 
-function fetchBriskliHttps({ port, reqPath, pin = '', bridgePin = '', allowJs = false }) {
+function fetchBriskliHttps({ port, reqPath, pin = '', bridgePin = '', allowJs = false, requirePin = false }) {
   return new Promise((resolve, reject) => {
     const p = Number.parseInt(String(port), 10);
     if (!Number.isInteger(p) || p < 1024 || p > 65535) {
@@ -323,8 +329,8 @@ function fetchBriskliHttps({ port, reqPath, pin = '', bridgePin = '', allowJs = 
               }
             }
           }
-          if ((pin || bridgePin) && !pinVerified && !scannerVerified) {
-            fail(new Error(`TLS SPKI pin mismatch (got ${peerSpki})`));
+          if ((requirePin || pin || bridgePin) && !pinVerified && !scannerVerified) {
+            fail(new Error(pin || bridgePin ? `TLS SPKI pin mismatch (got ${peerSpki})` : 'Missing expected TLS SPKI pin'));
             return;
           }
           cipherInfo = sock.getCipher() || null;
@@ -611,6 +617,15 @@ function cleanupManagedServers() {
     }
     browserPortalServer = null;
   }
+  if (docSandboxServer) {
+    try {
+      docSandboxServer.closeAllConnections?.();
+      docSandboxServer.close();
+    } catch {
+      // ignore
+    }
+    docSandboxServer = null;
+  }
 }
 
 process.on('exit', cleanupManagedServers);
@@ -694,7 +709,13 @@ async function resolveOrStartSession({ portParam, pinParam, workspaceUri, conver
       const pin = pinParam || (matchedSession?.port === p ? matchedSession.pin : '');
       const bridgePin = matchedSession?.port === p ? matchedSession.bridgePin : '';
       try {
-        const res = await fetchBriskliHttps({ port: p, reqPath: `/${fallbackEntry}`, pin, bridgePin });
+        const res = await fetchBriskliHttps({
+          port: p,
+          reqPath: `/${fallbackEntry}`,
+          pin,
+          bridgePin,
+          requirePin: Boolean(pin || bridgePin || matchedSession?.pin || matchedSession?.bridgePin)
+        });
         if (res.status === 200) {
           return {
             session: {
@@ -724,7 +745,8 @@ async function resolveOrStartSession({ portParam, pinParam, workspaceUri, conver
         port: matchedSession.port,
         reqPath: `/${docCandidate}`,
         pin: matchedSession.pin,
-        bridgePin: matchedSession.bridgePin
+        bridgePin: matchedSession.bridgePin,
+        requirePin: Boolean(matchedSession.pin || matchedSession.bridgePin)
       });
       if (res.status === 200) {
         return {
@@ -747,7 +769,8 @@ async function resolveOrStartSession({ portParam, pinParam, workspaceUri, conver
         port: srv.port,
         reqPath: `/${docCandidate}`,
         pin: srv.pin,
-        bridgePin: srv.bridgePin
+        bridgePin: srv.bridgePin,
+        requirePin: Boolean(srv.pin || srv.bridgePin)
       });
       if (res.status === 200) {
         return {
@@ -769,7 +792,8 @@ async function resolveOrStartSession({ portParam, pinParam, workspaceUri, conver
       port: started.port,
       reqPath: `/${targetDoc}`,
       pin: started.pin,
-      bridgePin: started.bridgePin
+      bridgePin: started.bridgePin,
+      requirePin: Boolean(started.pin || started.bridgePin)
     });
     return {
       session: started,
@@ -783,9 +807,10 @@ async function resolveOrStartSession({ portParam, pinParam, workspaceUri, conver
 }
 
 function scopeTkgCss(cssText, guardAttr) {
-  return cssText
-    .replace(/(^|[\s>])script\s*,/gm, `$1script:not([${guardAttr}]),`)
-    .replace(/(^|[\s>])style\s*,/gm, `$1style:not([${guardAttr}]),`);
+  return cssText.replace(
+    /(^|[\s>,+~])(script|style)(?=\s*[,{.#\[]|:(?:not|hover|first|last|nth))/gm,
+    `$1$2:not([${guardAttr}])`
+  );
 }
 
 function srgbToLinear(c) {
@@ -1185,6 +1210,33 @@ function buildBridgeScript(guardAttr, initialHash) {
     return out;
   }
 
+  function collectOutline() {
+    var out = [];
+    var nodes = document.querySelectorAll('h1, h2, h3');
+    for (var i = 0; i < nodes.length; i += 1) {
+      var h = nodes[i];
+      var txt = (h.innerText || h.textContent || '').replace(/\\s+/g, ' ').trim();
+      if (!txt) continue;
+      out.push({
+        id: h.id || '',
+        selector: cssSelectorFor(h),
+        tag: h.tagName.toLowerCase(),
+        text: txt.slice(0, 120),
+        blockIndex: i
+      });
+    }
+    return out;
+  }
+
+  function currentViewportInfo() {
+    return {
+      scrollX: Math.round(window.scrollX || document.documentElement.scrollLeft || 0),
+      scrollY: Math.round(window.scrollY || document.documentElement.scrollTop || 0),
+      innerWidth: Math.round(window.innerWidth || document.documentElement.clientWidth || 0),
+      innerHeight: Math.round(window.innerHeight || document.documentElement.clientHeight || 0)
+    };
+  }
+
   function scrollToAnchor(id) {
     if (!id) return;
     var el = document.getElementById(id);
@@ -1200,7 +1252,16 @@ function buildBridgeScript(guardAttr, initialHash) {
   }
 
   window.addEventListener('load', function () {
-    window.parent.postMessage({ type: 'BRISKLI_DOC_READY', placeholders: collectPlaceholders() }, '*');
+    var vp = currentViewportInfo();
+    window.parent.postMessage({
+      type: 'BRISKLI_DOC_READY',
+      placeholders: collectPlaceholders(),
+      outline: collectOutline(),
+      scrollX: vp.scrollX,
+      scrollY: vp.scrollY,
+      innerWidth: vp.innerWidth,
+      innerHeight: vp.innerHeight
+    }, '*');
     if (typeof ResizeObserver === 'function' && document.body) {
       try {
         var ro = new ResizeObserver(function () { scheduleMarkerSync(); });
@@ -1210,7 +1271,8 @@ function buildBridgeScript(guardAttr, initialHash) {
     scheduleMarkerSync();
   });
 
-  window.addEventListener('scroll', function () {
+  function emitScrollOrSelectionUpdate() {
+    var vp = currentViewportInfo();
     try {
       var selObj = window.getSelection ? window.getSelection() : null;
       var text = selObj ? String(selObj).replace(/\\s+/g, ' ').trim() : '';
@@ -1218,18 +1280,37 @@ function buildBridgeScript(guardAttr, initialHash) {
         var r = bestVisibleSelectionRect(selObj.getRangeAt(0));
         window.parent.postMessage({
           type: 'BRISKLI_SELECTION_RECT',
-          rect: r ? { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } : null
+          rect: r ? { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) } : null,
+          scrollX: vp.scrollX,
+          scrollY: vp.scrollY,
+          innerWidth: vp.innerWidth,
+          innerHeight: vp.innerHeight
         }, '*');
       } else {
-        window.parent.postMessage({ type: 'BRISKLI_SCROLL' }, '*');
+        window.parent.postMessage({
+          type: 'BRISKLI_SCROLL',
+          scrollX: vp.scrollX,
+          scrollY: vp.scrollY,
+          innerWidth: vp.innerWidth,
+          innerHeight: vp.innerHeight
+        }, '*');
       }
     } catch (_) {
-      window.parent.postMessage({ type: 'BRISKLI_SCROLL' }, '*');
+      window.parent.postMessage({
+        type: 'BRISKLI_SCROLL',
+        scrollX: vp.scrollX,
+        scrollY: vp.scrollY,
+        innerWidth: vp.innerWidth,
+        innerHeight: vp.innerHeight
+      }, '*');
     }
     scheduleMarkerSync();
-  }, { passive: true });
+  }
 
-  window.addEventListener('resize', scheduleMarkerSync, { passive: true });
+  document.addEventListener('scroll', emitScrollOrSelectionUpdate, { passive: true, capture: true });
+  window.addEventListener('resize', function () {
+    emitScrollOrSelectionUpdate();
+  }, { passive: true });
   document.addEventListener('toggle', scheduleMarkerSync, true);
 
   var lastPointer = { x: 0, y: 0, ts: 0 };
@@ -1257,27 +1338,11 @@ function buildBridgeScript(guardAttr, initialHash) {
   }, { passive: true });
 
   document.addEventListener('click', function (e) {
-    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-    if (link) {
-      var href = link.getAttribute('href') || '';
-      if (!href) return;
-      if (href.charAt(0) === '#') {
-        e.preventDefault();
-        scrollToAnchor(href.slice(1));
-        return;
-      }
-      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href) || href.slice(0, 2) === '//') {
-        e.preventDefault();
-        return;
-      }
-      e.preventDefault();
-      window.parent.postMessage({ type: 'BRISKLI_NAV', href: href }, '*');
-      return;
-    }
-
     if (pickMode) {
       var selObj = window.getSelection ? window.getSelection() : null;
-      if (selObj && String(selObj).trim().length > 0) return;
+      if (selObj && String(selObj).trim().length > 0) {
+        try { selObj.removeAllRanges(); } catch (_) {}
+      }
       var blk = e.target && e.target.closest ? e.target.closest('td, th, li, p, blockquote, pre, h1, h2, h3, h4, h5, h6, tr, .filing-card, section, article') : null;
       if (blk && blk !== document.body && blk !== document.documentElement) {
         e.preventDefault();
@@ -1300,7 +1365,26 @@ function buildBridgeScript(guardAttr, initialHash) {
             h: Math.round(r.height)
           }
         }, '*');
+        return;
       }
+    }
+
+    var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (link) {
+      var href = link.getAttribute('href') || '';
+      if (!href) return;
+      if (href.charAt(0) === '#') {
+        e.preventDefault();
+        scrollToAnchor(href.slice(1));
+        return;
+      }
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(href) || href.slice(0, 2) === '//') {
+        e.preventDefault();
+        return;
+      }
+      e.preventDefault();
+      window.parent.postMessage({ type: 'BRISKLI_NAV', href: href }, '*');
+      return;
     }
   }, true);
 
@@ -1427,6 +1511,18 @@ function buildBridgeScript(guardAttr, initialHash) {
     if (!ev.data || typeof ev.data !== 'object') return;
     if (ev.data.type === 'BRISKLI_SCROLL_HASH') {
       scrollToAnchor(String(ev.data.hash || ''));
+    } else if (ev.data.type === 'BRISKLI_SCROLL_TO_SELECTOR') {
+      try {
+        var selEl = ev.data.selector ? document.querySelector(String(ev.data.selector)) : null;
+        if (selEl) {
+          var det = selEl.closest ? selEl.closest('details') : null;
+          while (det) {
+            det.open = true;
+            det = det.parentElement && det.parentElement.closest ? det.parentElement.closest('details') : null;
+          }
+          selEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } catch (_) {}
     } else if (ev.data.type === 'BRISKLI_SYNC_COMMENTS') {
       currentComments = Array.isArray(ev.data.comments) ? ev.data.comments : [];
       activeCommentId = typeof ev.data.activeId === 'string' ? ev.data.activeId : '';
@@ -1493,15 +1589,19 @@ async function compileSrcdoc({ html, docPath, session, initialHash }) {
   const guardAttr = `data-briskli-${randomBytes(8).toString('hex')}`;
   const { html: colorizedHtml, swatchCss } = colorizeRgbTokensInHtml(html);
   const docDir = posix.dirname(docPath);
-  const linkRe = /<link\b[^>]*rel=["']stylesheet["'][^>]*href=["']([^"']+)["'][^>]*>/gi;
+  const linkTagRe = /<link\b[^>]*>/gi;
   const cssTargets = [];
   let lm;
-  while ((lm = linkRe.exec(colorizedHtml)) !== null) {
-    const rawHref = lm[1].trim();
+  while ((lm = linkTagRe.exec(colorizedHtml)) !== null) {
+    const tag = lm[0];
+    if (!/\brel\s*=\s*["'][^"']*\bstylesheet\b[^"']*["']/i.test(tag)) continue;
+    const hrefMatch = /\bhref\s*=\s*["']([^"']+)["']/i.exec(tag);
+    if (!hrefMatch) continue;
+    const rawHref = hrefMatch[1].trim();
     if (!rawHref || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawHref) || rawHref.startsWith('//')) continue;
     const resolved = docDir === '.' ? posix.normalize(rawHref) : posix.normalize(posix.join(docDir, rawHref));
     if (!resolved.startsWith('..') && /\.css$/i.test(resolved)) {
-      cssTargets.push({ tag: lm[0], path: resolved });
+      cssTargets.push({ tag, path: resolved });
     }
   }
 
@@ -1512,17 +1612,28 @@ async function compileSrcdoc({ html, docPath, session, initialHash }) {
       port: session.port,
       reqPath: `/${item.path}`,
       pin: session.pin,
-      bridgePin: session.bridgePin
+      bridgePin: session.bridgePin,
+      requirePin: Boolean(session.pin || session.bridgePin)
     });
     if (cssRes.status === 200) {
       fetchedCssMap.set(item.path, scopeTkgCss(cssRes.body, guardAttr));
     }
   }
 
-  let compiled = colorizedHtml.replace(
-    /<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/i,
-    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src \'none\'; font-src \'none\'; connect-src \'none\'; frame-src \'none\'; object-src \'none\'; form-action \'none\'; base-uri \'none\';">'
-  );
+  const isTkgDoc = /default-src\s+'none'/i.test(html);
+  const strictTkgCspMeta =
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; script-src \'unsafe-inline\'; img-src \'none\'; font-src \'none\'; connect-src \'none\'; frame-src \'none\'; object-src \'none\'; form-action \'none\'; base-uri \'none\';">';
+  const fallbackSandboxCspMeta =
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; style-src \'self\' \'unsafe-inline\'; script-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; font-src \'self\' data:; connect-src \'none\'; frame-src \'none\'; object-src \'none\'; form-action \'none\'; base-uri \'none\';">';
+  const cspMetaRe = /<meta\b[^>]*http-equiv=["']Content-Security-Policy["'][^>]*>/gi;
+  let compiled = colorizedHtml;
+  if (cspMetaRe.test(compiled)) {
+    compiled = compiled.replace(cspMetaRe, isTkgDoc ? strictTkgCspMeta : fallbackSandboxCspMeta);
+  } else if (/<head\b[^>]*>/i.test(compiled)) {
+    compiled = compiled.replace(/<head\b([^>]*)>/i, (m) => `${m}\n  ${isTkgDoc ? strictTkgCspMeta : fallbackSandboxCspMeta}`);
+  } else {
+    compiled = `${isTkgDoc ? strictTkgCspMeta : fallbackSandboxCspMeta}\n${compiled}`;
+  }
 
   for (const item of cssTargets) {
     const cssBody = fetchedCssMap.get(item.path);
@@ -1729,6 +1840,71 @@ function verifyBuiltinManifestSeal(workspaceDir) {
   }
 }
 
+async function runWasmGovernanceCli(wasmPath, args) {
+  const { WASI } = await import('node:wasi');
+  const stamp = `${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  const outPath = join(tmpdir(), `briskli-wasi-out-${stamp}.txt`);
+  const errPath = join(tmpdir(), `briskli-wasi-err-${stamp}.txt`);
+  const outFd = openSync(outPath, 'w+');
+  const errFd = openSync(errPath, 'w+');
+  let status = 0;
+  try {
+    const preopens = {};
+    const projIdx = args.indexOf('--project');
+    const rootIdx = args.indexOf('--root');
+    const dirCand = projIdx !== -1 ? args[projIdx + 1] : rootIdx !== -1 ? args[rootIdx + 1] : args[args.length - 1];
+    if (dirCand && existsSync(dirCand)) {
+      preopens[dirCand] = dirCand;
+    }
+    const wasi = new WASI({
+      version: 'preview1',
+      args: ['governance-audit.wasm', ...args],
+      env: {},
+      preopens,
+      stdout: outFd,
+      stderr: errFd,
+      returnOnExit: true
+    });
+    const wasmBytes = readFileSync(wasmPath);
+    const compiledMod = await WebAssembly.compile(wasmBytes);
+    const instance = await WebAssembly.instantiate(compiledMod, wasi.getImportObject());
+    const exitCode = wasi.start(instance);
+    if (typeof exitCode === 'number') status = exitCode;
+  } catch (err) {
+    status = 1;
+    try {
+      writeFileSync(errPath, String(err?.message || err), 'utf8');
+    } catch {
+      // ignore
+    }
+  } finally {
+    try {
+      closeSync(outFd);
+    } catch {
+      // ignore
+    }
+    try {
+      closeSync(errFd);
+    } catch {
+      // ignore
+    }
+  }
+  let stdout = '';
+  let stderr = '';
+  try {
+    stdout = existsSync(outPath) ? readFileSync(outPath, 'utf8') : '';
+    stderr = existsSync(errPath) ? readFileSync(errPath, 'utf8') : '';
+  } finally {
+    try {
+      if (existsSync(outPath)) rmSync(outPath, { force: true });
+      if (existsSync(errPath)) rmSync(errPath, { force: true });
+    } catch {
+      // ignore
+    }
+  }
+  return { status, stdout, stderr };
+}
+
 async function getAuditModules() {
   if (cachedAuditModules) return cachedAuditModules;
   const auditOverride = process.env.BRISKLI_AUDIT_MODULE || '';
@@ -1739,6 +1915,14 @@ async function getAuditModules() {
     cachedAuditModules = {
       runWasmAudit: auditMod.runWasmAudit,
       verifyStageGate: gateMod.verifyStageGate
+    };
+    return cachedAuditModules;
+  }
+  const wasmOverride = process.env.BRISKLI_GOVERNANCE_WASM || '';
+  if (wasmOverride && existsSync(wasmOverride)) {
+    cachedAuditModules = {
+      runWasmAudit: (args) => runWasmGovernanceCli(wasmOverride, args),
+      verifyStageGate: verifyStageGateBuiltin
     };
     return cachedAuditModules;
   }
@@ -1843,7 +2027,7 @@ async function runProjectGovernanceAudit(workspaceDir) {
 
   let projectParsed = null;
   if (typeof runWasmAudit === 'function') {
-    const wasmProject = runWasmAudit(['project-audit', '--project', workspaceDir]);
+    const wasmProject = await runWasmAudit(['project-audit', '--project', workspaceDir]);
     try {
       projectParsed = JSON.parse(wasmProject.stdout || '{}');
     } catch {
@@ -1865,7 +2049,7 @@ async function runProjectGovernanceAudit(workspaceDir) {
   let tkgSummary = 'N/A';
   if (existsSync(join(workspaceDir, '_assets', 'tkg.css'))) {
     if (typeof runWasmAudit === 'function') {
-      const tkgRes = runWasmAudit([
+      const tkgRes = await runWasmAudit([
         'tkg-verify',
         '--strict-agnostic',
         '--check-placeholders',
@@ -1906,7 +2090,7 @@ async function runProjectGovernanceAudit(workspaceDir) {
   let sealSummary = 'No MANIFEST.sha256';
   if (existsSync(join(workspaceDir, 'MANIFEST.sha256'))) {
     if (typeof runWasmAudit === 'function') {
-      const sealRes = runWasmAudit(['seal-verify', '--root', workspaceDir]);
+      const sealRes = await runWasmAudit(['seal-verify', '--root', workspaceDir]);
       sealPass = sealRes.status === 0;
       sealSummary = (sealRes.stdout || sealRes.stderr || '').trim().split(/\r?\n/)[0] || (sealPass ? 'PASS' : 'FAIL');
       if (!sealPass) {
@@ -2469,7 +2653,9 @@ async function handleGetDoc(data) {
     title,
     ...(srcdoc !== undefined ? { srcdoc } : {}),
     port: session.port,
+    pin: session.pin || '',
     portalPort: activePortalPort,
+    docOrigin: activeDocSandboxPort ? `http://127.0.0.1:${activeDocSandboxPort}` : '',
     portalUrl: buildPortalUrl(session.port, doc, convId || sessionConvId),
     suite: session.suite || '0x01-AGILE_HYBRID_PQC',
     kem: initialFetch.kem,
@@ -2515,13 +2701,18 @@ async function handleRawCompiledDoc(data) {
     initialHash: hashPart
   });
 
+  const frameAncestors = activePortalPort
+    ? `'self' http://127.0.0.1:${activePortalPort} http://localhost:${activePortalPort}`
+    : "'self'";
+
   return new Response(compiled, {
     status: 200,
     contentType: 'text/html; charset=utf-8',
     headers: {
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-      'X-Frame-Options': 'SAMEORIGIN'
+      'Cross-Origin-Resource-Policy': 'cross-origin',
+      'Content-Security-Policy': `frame-ancestors ${frameAncestors};`
     }
   });
 }
@@ -2644,18 +2835,50 @@ async function handleDispatchReview(data) {
   }
 
   try {
-    const out = execFileSync(file, [...baseArgs, 'send-message', '--as-user', convId, prompt], {
-      encoding: 'utf8',
-      env,
-      windowsHide: true,
-      timeout: 10000
-    });
+    let dispatchText = prompt;
+    let payloadFile = '';
+    if (process.platform === 'win32' && Buffer.byteLength(prompt, 'utf8') > 24000) {
+      const dispatchDir = join(resolveBriskliDataDir(), 'dispatches');
+      mkdirSync(dispatchDir, { recursive: true });
+      const safeConv = String(convId).replace(/[^a-zA-Z0-9_-]+/g, '_');
+      payloadFile = join(dispatchDir, `review-${safeConv}-${Date.now()}.md`);
+      writeFileSync(payloadFile, prompt, { encoding: 'utf8', mode: 0o600 });
+      const preview = prompt.slice(0, 1200);
+      dispatchText = `${preview}\n\n[Truncated for CLI argument limit; read complete review payload at ${payloadFile}]`;
+    }
+    let out;
+    try {
+      out = execFileSync(file, [...baseArgs, 'send-message', '--as-user', convId, dispatchText], {
+        encoding: 'utf8',
+        env,
+        windowsHide: true,
+        timeout: 10000
+      });
+    } catch (cliErr) {
+      if (!payloadFile && /ENAMETOOLONG|E2BIG|command line is too long/i.test(String(cliErr?.message || ''))) {
+        const dispatchDir = join(resolveBriskliDataDir(), 'dispatches');
+        mkdirSync(dispatchDir, { recursive: true });
+        const safeConv = String(convId).replace(/[^a-zA-Z0-9_-]+/g, '_');
+        payloadFile = join(dispatchDir, `review-${safeConv}-${Date.now()}.md`);
+        writeFileSync(payloadFile, prompt, { encoding: 'utf8', mode: 0o600 });
+        dispatchText = `${prompt.slice(0, 1200)}\n\n[Read complete review payload at ${payloadFile}]`;
+        out = execFileSync(file, [...baseArgs, 'send-message', '--as-user', convId, dispatchText], {
+          encoding: 'utf8',
+          env,
+          windowsHide: true,
+          timeout: 10000
+        });
+      } else {
+        throw cliErr;
+      }
+    }
     markDispatchedSent();
     return {
       ok: true,
       mode: 'as-user',
       conversationId: convId,
       projectId,
+      ...(payloadFile ? { payloadFile } : {}),
       output: out.trim()
     };
   } catch (err) {
@@ -2701,7 +2924,7 @@ async function handleStageCommentAnchor(data) {
   const convDir = path.resolve(brainRoot, ...convId.split('/'));
   mkdirSync(convDir, { recursive: true });
   const realConv = realpathSync(convDir);
-  if (!realConv.startsWith(realBrain + path.sep) && realConv !== realBrain) {
+  if (!isContainedPath(realBrain, realConv)) {
     return new Response(JSON.stringify({ ok: false, error: 'Conversation directory escapes brain root' }), {
       status: 403,
       contentType: 'application/json'
@@ -2841,11 +3064,36 @@ async function handleCopyClipboard(data) {
       contentType: 'application/json'
     });
   }
-  execFileSync(
-    'powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-Command', '$input | Set-Clipboard'],
-    { input: text, encoding: 'utf8', windowsHide: true, timeout: 3000 }
-  );
+  const tryCmd = (cmd, args) => {
+    execFileSync(cmd, args, { input: text, encoding: 'utf8', windowsHide: true, timeout: 3000 });
+  };
+  if (process.platform === 'win32') {
+    try {
+      tryCmd('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', '$input | Set-Clipboard']);
+    } catch {
+      tryCmd('clip.exe', []);
+    }
+  } else if (process.platform === 'darwin') {
+    tryCmd('pbcopy', []);
+  } else {
+    let copied = false;
+    for (const [cmd, args] of [
+      ['wl-copy', []],
+      ['xclip', ['-selection', 'clipboard']],
+      ['xsel', ['--clipboard', '--input']]
+    ]) {
+      try {
+        tryCmd(cmd, args);
+        copied = true;
+        break;
+      } catch {
+        // try next clipboard backend
+      }
+    }
+    if (!copied) {
+      throw new Error('No clipboard utility available (install wl-copy, xclip, or xsel)');
+    }
+  }
   return { ok: true, bytes: Buffer.byteLength(text, 'utf8') };
 }
 
@@ -2887,6 +3135,19 @@ function sanitizeRelativeWorkspacePath(rawRel) {
   return segs.join('/');
 }
 
+function isContainedPath(parentDir, targetPath) {
+  const normCmp = (p) => {
+    const resolved = path.resolve(p).replace(/[\\/]+$/, '');
+    return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+  };
+  const base = normCmp(parentDir);
+  const child = normCmp(targetPath);
+  if (child === base) return true;
+  const sep = process.platform === 'win32' ? '\\' : path.sep;
+  const prefix = base.endsWith(sep) ? base : `${base}${sep}`;
+  return child.startsWith(prefix);
+}
+
 function assertContainedRealPath(rootDir, targetPath, { allowMissingLeaf = false } = {}) {
   const realRoot = realpathSync(rootDir);
   if (allowMissingLeaf && !existsSync(targetPath)) {
@@ -2895,17 +3156,17 @@ function assertContainedRealPath(rootDir, targetPath, { allowMissingLeaf = false
       checkDir = dirname(checkDir);
     }
     const realParent = realpathSync(checkDir);
-    if (realParent !== realRoot && !realParent.startsWith(realRoot + path.sep)) {
+    if (!isContainedPath(realRoot, realParent)) {
       throw new Error('Target path escapes workspace root');
     }
     const resolvedTarget = path.resolve(targetPath);
-    if (!resolvedTarget.startsWith(path.resolve(rootDir) + path.sep)) {
+    if (!isContainedPath(rootDir, resolvedTarget)) {
       throw new Error('Target path escapes workspace boundary');
     }
     return resolvedTarget;
   }
   const realTarget = realpathSync(targetPath);
-  if (realTarget !== realRoot && !realTarget.startsWith(realRoot + path.sep)) {
+  if (!isContainedPath(realRoot, realTarget)) {
     throw new Error('Path escapes workspace root');
   }
   return realTarget;
@@ -3057,6 +3318,12 @@ function handlePostStudioRevision(data) {
   return { ok: true, revision };
 }
 
+function handlePostStudioPruneBlobs(data) {
+  const ctx = resolveWorkspaceContextOrError(data);
+  if (ctx.error) return ctx.error;
+  return pruneOrphanCasBlobs(ctx.dataDir, ctx.legacyDir, ctx.slug);
+}
+
 function handlePostStudioStatus(data) {
   const ctx = resolveWorkspaceContextOrError(data);
   if (ctx.error) return ctx.error;
@@ -3104,14 +3371,27 @@ async function handlePostStudioScreenshot(data) {
   if (port) q.set('port', String(port));
   if (doc) q.set('doc', doc);
   q.set('workspaceUri', ctx.effectiveRoot);
-  const targetUrl = `http://127.0.0.1:${activePortalPort}/__doc?${q.toString()}`;
+  const docPort = activeDocSandboxPort || activePortalPort;
+  const targetUrl = `http://127.0.0.1:${docPort}/__doc?${q.toString()}`;
+  const reqW = Number(data.frameWidth || data.viewportWidth) || 1440;
+  const reqH = Number(data.frameHeight || data.viewportHeight) || 900;
   const shot = await captureLoopbackPageCdp({
     targetUrl,
     fullPage: mode === 'fullpage',
-    viewportWidth: Number(data.viewportWidth) || 1440,
-    viewportHeight: Number(data.viewportHeight) || 900
+    viewportWidth: reqW,
+    viewportHeight: reqH,
+    scrollX: Number(data.scrollX) || 0,
+    scrollY: Number(data.scrollY) || 0
   });
-  return { ok: true, mode, dataUrl: shot.dataUrl, width: shot.width, height: shot.height };
+  return {
+    ok: true,
+    mode,
+    dataUrl: shot.dataUrl,
+    width: shot.width,
+    height: shot.height,
+    frameWidth: shot.width,
+    frameHeight: shot.height
+  };
 }
 
 function handleGetStudioWorkerStatus() {
@@ -3368,10 +3648,14 @@ async function handleRestartServer(data = {}) {
   return {
     ok: true,
     port: started.port,
+    pin: started.pin || '',
+    bridgePin: started.bridgePin || '',
+    suite: started.suite || '0x01-AGILE_HYBRID_PQC',
     doc: targetDoc,
     docs: docs.length ? docs : [targetDoc],
     workspaceRoot: started.rootRaw || effectiveRoot,
     portalPort: activePortalPort,
+    docOrigin: activeDocSandboxPort ? `http://127.0.0.1:${activeDocSandboxPort}` : '',
     portalUrl: buildPortalUrl(started.port, targetDoc, convId || started.conversationId || '')
   };
 }
@@ -3425,6 +3709,7 @@ if (app) {
   app.api('/api/studio/worker-status', () => handleGetStudioWorkerStatus(), 'GET');
   app.api('/api/studio/revisions', (data) => handlePostStudioRevision(data), 'POST');
   app.api('/api/studio/status', (data) => handlePostStudioStatus(data), 'POST');
+  app.api('/api/studio/prune-blobs', (data) => handlePostStudioPruneBlobs(data), 'POST');
   app.api('/api/studio/export-to-project', (data) => handlePostStudioExportToProject(data), 'POST');
   app.api('/api/studio/screenshot', (data) => handlePostStudioScreenshot(data), 'POST');
   app.api('/api/studio/worker-stop', () => handlePostStudioWorkerStop(), 'POST');
@@ -3441,11 +3726,21 @@ function sendPortalResult(res, result) {
   if (result instanceof Response || (result && typeof result === 'object' && result.contentType && result.body !== undefined)) {
     const status = result.status || 200;
     const body = typeof result.body === 'string' ? result.body : Buffer.from(result.body);
-    res.writeHead(status, { 'Content-Type': result.contentType, ...(result.headers || {}) });
+    res.writeHead(status, {
+      'Cross-Origin-Resource-Policy': 'same-origin',
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Type': result.contentType,
+      ...(result.headers || {})
+    });
     res.end(body);
     return;
   }
-  res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+  res.writeHead(200, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'Cross-Origin-Resource-Policy': 'same-origin'
+  });
   res.end(JSON.stringify(result));
 }
 
@@ -3488,7 +3783,9 @@ function writePortalInfoAtomic(portalPort) {
   mkdirSync(dirname(fp), { recursive: true });
   const payload = {
     port: portalPort,
+    docSandboxPort: activeDocSandboxPort,
     url: `http://127.0.0.1:${portalPort}`,
+    docOrigin: activeDocSandboxPort ? `http://127.0.0.1:${activeDocSandboxPort}` : '',
     portalToken: PORTAL_TOKEN,
     pid: process.pid,
     updatedAt: new Date().toISOString()
@@ -3496,6 +3793,133 @@ function writePortalInfoAtomic(portalPort) {
   const tmp = `${fp}.${process.pid}.tmp`;
   writeFileSync(tmp, JSON.stringify(payload, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
   renameSync(tmp, fp);
+}
+
+function createDocSandboxHandler() {
+  return async (req, res) => {
+    try {
+      if (!isAllowedLoopbackHost(req.headers.host)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Forbidden Host');
+        return;
+      }
+      const origin = req.headers.origin;
+      if (
+        origin &&
+        origin !== `http://127.0.0.1:${activeDocSandboxPort}` &&
+        origin !== `http://localhost:${activeDocSandboxPort}` &&
+        origin !== `http://127.0.0.1:${activePortalPort}` &&
+        origin !== `http://localhost:${activePortalPort}`
+      ) {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'Forbidden Origin' }));
+        return;
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Method Not Allowed');
+        return;
+      }
+
+      const url = new URL(req.url || '/', `http://127.0.0.1:${activeDocSandboxPort}`);
+      const queryObj = {};
+      for (const [k, v] of url.searchParams.entries()) {
+        queryObj[k] = v;
+      }
+
+      if (url.pathname === '/__doc') {
+        const result = await handleRawCompiledDoc(queryObj);
+        sendPortalResult(res, result);
+        return;
+      }
+
+      const refCtx = {};
+      if (req.headers.referer) {
+        try {
+          const refUrl = new URL(req.headers.referer);
+          for (const [k, v] of refUrl.searchParams.entries()) {
+            refCtx[k] = v;
+          }
+        } catch {
+          // ignore malformed referer
+        }
+      }
+      const ctxQuery = { ...refCtx, ...queryObj };
+      const rawRel = sanitizeRelativeWorkspacePath(url.pathname);
+      if (!rawRel) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Not found');
+        return;
+      }
+
+      const refDoc = sanitizeDocPath(ctxQuery.doc || '');
+      const refDir = refDoc && refDoc.includes('/') ? posix.dirname(refDoc) : '';
+      const candidateRels = [rawRel];
+      if (refDir && refDir !== '.') {
+        candidateRels.push(posix.normalize(posix.join(refDir, rawRel)));
+      }
+
+      const ext = path.extname(rawRel).toLowerCase();
+      if (IMAGE_SCAN_EXTS.has(ext)) {
+        for (const rel of candidateRels) {
+          const safeRel = sanitizeRelativeWorkspacePath(rel);
+          if (!safeRel) continue;
+          const imgRes = handleGetProjectImage({ ...ctxQuery, rel: safeRel });
+          if (imgRes instanceof Response && imgRes.status === 200) {
+            sendPortalResult(res, imgRes);
+            return;
+          }
+        }
+      }
+
+      if (ext === '.css' || ext === '.js' || ext === '.mjs') {
+        const { matchedSession } = resolveMatchedSession({
+          workspaceUri: ctxQuery.workspaceUri || ctxQuery.root || '',
+          conversationId: ctxQuery.conversationId || ctxQuery.conv || getDefaultConvId(),
+          portParam: ctxQuery.port
+        });
+        const targetPort = ctxQuery.port || matchedSession?.port;
+        const targetPin = ctxQuery.pin || matchedSession?.pin || '';
+        const targetBridgePin = matchedSession?.bridgePin || '';
+        if (targetPort) {
+          for (const rel of candidateRels) {
+            const safeRel = sanitizeRelativeWorkspacePath(rel);
+            if (!safeRel) continue;
+            try {
+              const fetched = await fetchBriskliHttps({
+                port: targetPort,
+                reqPath: `/${safeRel}`,
+                pin: targetPin,
+                bridgePin: targetBridgePin,
+                allowJs: ext === '.js' || ext === '.mjs',
+                requirePin: Boolean(targetPin || targetBridgePin)
+              });
+              if (fetched.status === 200) {
+                const ctype = ext === '.css' ? 'text/css; charset=utf-8' : 'application/javascript; charset=utf-8';
+                res.writeHead(200, {
+                  'Content-Type': ctype,
+                  'Cache-Control': 'no-store',
+                  'X-Content-Type-Options': 'nosniff'
+                });
+                res.end(fetched.body);
+                return;
+              }
+            } catch {
+              // try next candidate
+            }
+          }
+        }
+      }
+
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not found');
+    } catch (err) {
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+      }
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+  };
 }
 
 function createPortalHttpHandler() {
@@ -3530,10 +3954,14 @@ function createPortalHttpHandler() {
 
       if (req.method === 'GET' && url.pathname === '/') {
         const rawHtml = readFileSync(join(__dirname, 'index.html'), 'utf-8');
+        const docOrigin = activeDocSandboxPort ? `http://127.0.0.1:${activeDocSandboxPort}` : '';
+        const docOriginAlt = activeDocSandboxPort ? `http://localhost:${activeDocSandboxPort}` : '';
+        const frameSrcList = ["'self'", docOrigin, docOriginAlt].filter(Boolean).join(' ');
         const cfgScript = `<script>window.__BRISKLI_PORTAL_CONFIG__ = ${JSON.stringify({
           mode: 'browser',
           portalToken: PORTAL_TOKEN,
-          portalPort: activePortalPort
+          portalPort: activePortalPort,
+          docOrigin
         })};</script>`;
         const html = rawHtml
           .replace(/<script\s+src="\/preload\.js"><\/script>\s*/i, '')
@@ -3541,21 +3969,33 @@ function createPortalHttpHandler() {
         res.writeHead(200, {
           'Content-Type': 'text/html; charset=utf-8',
           'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Resource-Policy': 'same-origin',
           'Content-Security-Policy':
-            "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src 'self'; connect-src 'self'; img-src 'self' data: blob:; font-src 'none'; object-src 'none'; frame-ancestors 'self';"
+            `default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-src ${frameSrcList}; connect-src 'self'; img-src 'self' data: blob:; font-src 'none'; object-src 'none'; frame-ancestors 'self';`
         });
         res.end(html);
         return;
       }
 
       if (req.method === 'GET' && url.pathname === '/styles.css') {
-        res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.writeHead(200, {
+          'Content-Type': 'text/css; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Resource-Policy': 'same-origin'
+        });
         res.end(readFileSync(join(__dirname, 'styles.css'), 'utf-8'));
         return;
       }
 
       if (req.method === 'GET' && url.pathname === '/app.js') {
-        res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.writeHead(200, {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'Cross-Origin-Resource-Policy': 'same-origin'
+        });
         res.end(readFileSync(join(__dirname, 'app.js'), 'utf-8'));
         return;
       }
@@ -3578,8 +4018,8 @@ function createPortalHttpHandler() {
       }
 
       if (req.method === 'GET' && url.pathname === '/__doc') {
-        const result = await handleRawCompiledDoc(queryObj);
-        sendPortalResult(res, result);
+        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8', 'Cross-Origin-Resource-Policy': 'same-origin' });
+        res.end('Forbidden: /__doc must be loaded from isolated docOrigin sandbox');
         return;
       }
 
@@ -3671,6 +4111,10 @@ function createPortalHttpHandler() {
           sendPortalResult(res, handlePostStudioStatus(merged));
           return;
         }
+        if (url.pathname === '/api/studio/prune-blobs') {
+          sendPortalResult(res, handlePostStudioPruneBlobs(merged));
+          return;
+        }
         if (url.pathname === '/api/studio/export-to-project') {
           sendPortalResult(res, handlePostStudioExportToProject(merged));
           return;
@@ -3720,7 +4164,25 @@ function createPortalHttpHandler() {
   };
 }
 
+async function startDocSandboxServer() {
+  const srv = await new Promise((resolve, reject) => {
+    const server = createServer(createDocSandboxHandler());
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      server.removeListener('error', reject);
+      resolve(server);
+    });
+  });
+  docSandboxServer = srv;
+  activeDocSandboxPort = srv.address().port;
+  console.log(`[portal] doc sandbox listening on http://127.0.0.1:${activeDocSandboxPort}`);
+  return srv;
+}
+
 async function startBrowserPortalServer() {
+  if (!docSandboxServer) {
+    await startDocSandboxServer();
+  }
   const tryListen = (port) =>
     new Promise((resolve, reject) => {
       const server = createServer(createPortalHttpHandler());

@@ -5,6 +5,7 @@
  * automatically by workspace path or conversation ID.
  */
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -21,6 +22,59 @@ function parseArgs(argv) {
 
 function normalizeRoot(dir) {
   return path.resolve(dir).replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
+}
+
+function probeLoopbackPort(portNum, timeoutMs = 220) {
+  return new Promise((resolve) => {
+    const p = Number.parseInt(String(portNum), 10);
+    if (!Number.isInteger(p) || p < 1024 || p > 65535) {
+      resolve(false);
+      return;
+    }
+    const sock = net.createConnection({ host: '127.0.0.1', port: p });
+    let done = false;
+    const finish = (alive) => {
+      if (done) return;
+      done = true;
+      try {
+        sock.destroy();
+      } catch {
+        // ignore
+      }
+      resolve(alive);
+    };
+    sock.setTimeout(timeoutMs, () => finish(false));
+    sock.once('connect', () => finish(true));
+    sock.once('error', () => finish(false));
+  });
+}
+
+async function acquireLockFile(lockPath, timeoutMs = 3000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const fd = fs.openSync(lockPath, 'wx', 0o600);
+      fs.writeFileSync(fd, `${process.pid}\n`, 'utf8');
+      fs.closeSync(fd);
+      return true;
+    } catch (err) {
+      if (err && err.code === 'EEXIST') {
+        try {
+          const st = fs.statSync(lockPath);
+          if (Date.now() - st.mtimeMs > 10000) {
+            fs.unlinkSync(lockPath);
+            continue;
+          }
+        } catch {
+          // ignore race
+        }
+        await new Promise((r) => setTimeout(r, 25));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw new Error(`Timed out waiting for sessions lockfile: ${lockPath}`);
 }
 
 const args = parseArgs(process.argv.slice(2));
@@ -48,40 +102,66 @@ const appDataDir = (() => {
 
 const dataDir = path.join(appDataDir, 'sidecar_data', 'briskli');
 const sessionsFile = path.join(dataDir, 'sessions.json');
+const lockFile = `${sessionsFile}.lock`;
 const portalFile = path.join(dataDir, 'portal.json');
 fs.mkdirSync(dataDir, { recursive: true });
-
-let store = { sessions: {} };
-try {
-  if (fs.existsSync(sessionsFile)) {
-    const parsed = JSON.parse(fs.readFileSync(sessionsFile, 'utf8'));
-    if (parsed && typeof parsed === 'object' && parsed.sessions && typeof parsed.sessions === 'object') {
-      store = parsed;
-    }
-  }
-} catch {
-  store = { sessions: {} };
-}
 
 const rootRaw = path.resolve(args.root);
 const norm = normalizeRoot(rootRaw);
 const entry = (args.entry || '').replace(/\\/g, '/').replace(/^\.\//, '').replace(/^\/+/, '');
 
-store.sessions[norm] = {
-  root: norm,
-  rootRaw,
-  port,
-  pin: args.pin || '',
-  bridgePin: args['bridge-pin'] || '',
-  suite: args.suite || '0x01-AGILE_HYBRID_PQC',
-  entry,
-  conversationId: args.conv || '',
-  updatedAt: new Date().toISOString()
-};
+let store = { sessions: {} };
+let prunedCount = 0;
 
-const tmpFile = `${sessionsFile}.${process.pid}.tmp`;
-fs.writeFileSync(tmpFile, JSON.stringify(store, null, 2) + '\n', 'utf8');
-fs.renameSync(tmpFile, sessionsFile);
+await acquireLockFile(lockFile);
+try {
+  try {
+    if (fs.existsSync(sessionsFile)) {
+      const parsed = JSON.parse(fs.readFileSync(sessionsFile, 'utf8'));
+      if (parsed && typeof parsed === 'object' && parsed.sessions && typeof parsed.sessions === 'object') {
+        store = parsed;
+      }
+    }
+  } catch {
+    store = { sessions: {} };
+  }
+
+  const existingEntries = Object.entries(store.sessions).filter(([k]) => k !== norm);
+  const probeResults = await Promise.all(
+    existingEntries.map(async ([k, s]) => ({
+      key: k,
+      alive: await probeLoopbackPort(s?.port)
+    }))
+  );
+  for (const { key, alive } of probeResults) {
+    if (!alive) {
+      delete store.sessions[key];
+      prunedCount += 1;
+    }
+  }
+
+  store.sessions[norm] = {
+    root: norm,
+    rootRaw,
+    port,
+    pin: args.pin || '',
+    bridgePin: args['bridge-pin'] || '',
+    suite: args.suite || '0x01-AGILE_HYBRID_PQC',
+    entry,
+    conversationId: args.conv || '',
+    updatedAt: new Date().toISOString()
+  };
+
+  const tmpFile = `${sessionsFile}.${process.pid}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(store, null, 2) + '\n', { encoding: 'utf8', mode: 0o600 });
+  fs.renameSync(tmpFile, sessionsFile);
+} finally {
+  try {
+    if (fs.existsSync(lockFile)) fs.unlinkSync(lockFile);
+  } catch {
+    // ignore
+  }
+}
 
 let portalPort = 47320;
 try {
@@ -100,4 +180,4 @@ if (args.conv) pq.set('conv', args.conv);
 const portalUrl = `http://127.0.0.1:${portalPort}/?${pq.toString()}`;
 const sidecarUrl = `sidecar://briskli/viewer/?port=${port}&doc=${encodeURIComponent(entry || 'README.html')}`;
 
-console.log(JSON.stringify({ ok: true, sessionsFile, portalUrl, sidecarUrl, session: store.sessions[norm] }));
+console.log(JSON.stringify({ ok: true, sessionsFile, portalUrl, sidecarUrl, prunedCount, session: store.sessions[norm] }));

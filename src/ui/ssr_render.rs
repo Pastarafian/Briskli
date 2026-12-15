@@ -17,6 +17,7 @@ pub struct RenderOptions {
     pub visible_tabs: u8,
     pub idle_ttl_secs: u64,
     pub light_theme: bool,
+    pub static_dir_mode: bool,
 }
 
 impl Default for RenderOptions {
@@ -25,6 +26,7 @@ impl Default for RenderOptions {
             visible_tabs: 7,
             idle_ttl_secs: 1800,
             light_theme: false,
+            static_dir_mode: false,
         }
     }
 }
@@ -262,6 +264,43 @@ pub fn render_workbench_ssr(
             ));
         }
 
+        let mut entry_options = String::new();
+        let active_sel = selected_entry.or_else(|| {
+            active_summary
+                .filter(|a| !a.entry_rel.is_empty())
+                .map(|a| a.entry_rel.as_str())
+        });
+        for ent in &vault.html_files {
+            let sel_attr = if active_sel == Some(ent.rel_path.as_str()) {
+                " selected"
+            } else {
+                ""
+            };
+            entry_options.push_str(&format!(
+                "<option value=\"{}\"{}>{}</option>",
+                html_escape(&ent.rel_path),
+                sel_attr,
+                html_escape(&ent.rel_path)
+            ));
+        }
+        if entry_options.is_empty() {
+            entry_options.push_str("<option value=\"README.html\">README.html</option>");
+        }
+        let static_checked = if opts.static_dir_mode { " checked" } else { "" };
+        let active_logs_url = active_summary
+            .and_then(|a| a.state.as_ref())
+            .map(|st| format!("https://127.0.0.1:{}/__briskli/logs", st.proxy_port));
+        let logs_url_badge = if let Some(ref u) = active_logs_url {
+            format!(
+                "<span><code>{}</code> <a class=\"btn\" href=\"/copy_logs_url?tab={active_tab}\">Copy Logs URL</a></span>",
+                html_escape(u)
+            )
+        } else {
+            format!(
+                "<a class=\"btn\" href=\"/copy_logs_url?tab={active_tab}\">Copy Logs URL</a>"
+            )
+        };
+
         drawer_html = format!(
             r##"<div class="drawer-shell tab-{active_tab}">
   <div class="drawer-toolbar">
@@ -278,22 +317,29 @@ pub fn render_workbench_ssr(
     </span>
     <a class="btn" href="/theme">{theme_lbl}</a>
     <a class="btn" href="/logs">Open HTML Log Stream</a>
+    <a class="btn" href="/pillbar">Refresh</a>
     <a class="btn" href="/collapse">Collapse Bar</a>
-    <span class="pillbar-right">
-      <a class="btn btn-pastarafian" href="/pastarafian">pastarafian.org</a>
-      <a class="btn btn-donate" href="/donate">Donate</a>
-    </span>
   </div>
+  <form class="load-form" method="GET" action="/load">
+    <input type="hidden" name="tab" value="{active_tab}">
+    <label for="load-entry-sel"><strong>Entry:</strong></label>
+    <select id="load-entry-sel" class="load-select" name="entry">{entry_options}</select>
+    <label class="load-check"><input type="checkbox" name="static_dir" value="1"{static_checked}> --static-dir</label>
+    <button class="btn" type="submit">Load Tab</button>
+  </form>
   <p class="banner-box">{banner}</p>
   <div class="vault-group-hdr">[-] GIT-VAULT TREE ({vault_count} HTML nodes | {sub_count} submodules)</div>
   <div>{tree_rows}</div>
-  <div class="log-box"><strong>LIVE HTTP &amp; MAGNET STREAM</strong>{logs_html}</div>
+  <div class="log-box"><div class="log-box-hdr"><strong>LIVE HTTP &amp; MAGNET STREAM</strong>{logs_url_badge}</div>{logs_html}</div>
 </div>"##,
             banner = html_escape(status_banner),
             vault_count = vault.html_files.len(),
             sub_count = vault.submodules.len(),
             tree_rows = tree_rows,
-            logs_html = logs_html
+            logs_html = logs_html,
+            entry_options = entry_options,
+            static_checked = static_checked,
+            logs_url_badge = logs_url_badge
         );
     }
 
@@ -304,7 +350,7 @@ pub fn render_workbench_ssr(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; object-src 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; base-uri 'none'; form-action 'self'; script-src 'none'; connect-src 'none'; img-src 'none'; font-src 'none'; object-src 'none'; frame-src 'none'; media-src 'none'; worker-src 'none'; manifest-src 'none';">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="x-dns-prefetch-control" content="off">
   <title>Briskli 2.0 -- Pillbar Workbench</title>
@@ -400,6 +446,7 @@ mod tests {
                 visible_tabs: 1,
                 idle_ttl_secs: 3600,
                 light_theme: true,
+                static_dir_mode: true,
             },
         );
         assert!(compact.contains("data-theme=\"light\""));
@@ -407,7 +454,15 @@ mod tests {
         assert!(compact.contains("/ttl?secs=3600"));
         assert!(compact.contains("href=\"/pastarafian\""));
         assert!(compact.contains("href=\"/donate\""));
+        assert!(compact.contains("name=\"static_dir\" value=\"1\" checked"));
+        assert!(compact.contains("/copy_logs_url?tab=1"));
         assert!(!compact.contains("href=\"/select?tab=4\""));
+
+        let consolidated = include_str!("../../ui/styles/ui_workbench.css");
+        assert!(consolidated.contains(".pillbar-right"));
+        assert!(consolidated.contains(".btn-pastarafian"));
+        assert!(consolidated.contains(".btn-donate"));
+        assert!(consolidated.contains(".load-form"));
 
         let _ = fs::remove_dir_all(&ws);
     }

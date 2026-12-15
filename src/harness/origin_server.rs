@@ -2,11 +2,11 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, RwLock};
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use zeroize::Zeroizing;
 
@@ -44,8 +44,17 @@ pub struct SealedRouteEntry {
     pub index_1based: usize,
     pub total_nodes: usize,
     pub content_type: String,
-    pub bytes: Vec<u8>,
+    pub bytes: Arc<[u8]>,
+    pub disk_len: u64,
+    pub disk_mtime: Option<SystemTime>,
     pub magnet: MagnetDescriptor,
+}
+
+fn read_disk_stat(path: &Path) -> (u64, Option<SystemTime>) {
+    match fs::metadata(path) {
+        Ok(m) => (m.len(), m.modified().ok()),
+        Err(_) => (0, None),
+    }
 }
 
 pub struct OriginDagServer {
@@ -101,14 +110,37 @@ impl OriginDagServer {
         crate::crypto::openssl_ffi::random_bytes(&mut *token_raw)?;
         let proxy_token_hex = Zeroizing::new(hex_encode(&*token_raw));
 
-        let mut map = BTreeMap::new();
+        let mut raw_nodes: Vec<(&SealedNode, Vec<u8>, u64, Option<SystemTime>)> =
+            Vec::with_capacity(nodes.len());
         for node in nodes {
             let bytes = fs::read(&node.abs_path)
                 .map_err(|e| format!("Origin read {}: {e}", node.rel_path))?;
-            let sha384 = hex_encode(&sha384_bytes(&bytes));
+            let (disk_len, disk_mtime) = read_disk_stat(&node.abs_path);
+            raw_nodes.push((node, bytes, disk_len, disk_mtime));
+        }
+
+        let batch_items: Vec<(String, &Path, &[u8])> = raw_nodes
+            .iter()
+            .map(|(node, bytes, _, _)| (node.rel_path.clone(), node.abs_path.as_path(), bytes.as_slice()))
+            .collect();
+        let magnets = vault.seed_batch(&batch_items)?;
+
+        let mut map = BTreeMap::new();
+        for ((node, bytes, disk_len, disk_mtime), mut magnet) in
+            raw_nodes.into_iter().zip(magnets.into_iter())
+        {
+            let sha384 = magnet.sha384.clone();
             let etag = format!("\"sha384:{}\"", &sha384[..16]);
             let ct = mime_type_for_rel(&node.rel_path).to_string();
-            let magnet = vault.seed_document(&node.rel_path, &bytes, proxy_port_hint, tab_id)?;
+            if proxy_port_hint != 0 {
+                magnet.magnet_uri = ProjectCustodyVault::format_magnet_uri(
+                    &node.rel_path,
+                    &sha384,
+                    &magnet.pub_fp16,
+                    bytes.len(),
+                    proxy_port_hint,
+                );
+            }
             map.insert(
                 node.route.clone(),
                 SealedRouteEntry {
@@ -120,7 +152,9 @@ impl OriginDagServer {
                     index_1based: node.index_1based,
                     total_nodes: node.total_nodes,
                     content_type: ct,
-                    bytes,
+                    bytes: Arc::from(bytes),
+                    disk_len,
+                    disk_mtime,
                     magnet,
                 },
             );
@@ -164,7 +198,7 @@ impl OriginDagServer {
                             );
                         }
                         Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                            thread::sleep(Duration::from_millis(4));
+                            thread::sleep(Duration::from_millis(12));
                         }
                         Err(_) => {
                             thread::sleep(Duration::from_millis(20));
@@ -206,6 +240,20 @@ impl OriginDagServer {
             .read()
             .map(|g| g.iter().map(|(k, v)| (k.clone(), v.clone())).collect())
             .unwrap_or_default()
+    }
+
+    pub fn get_route(&self, route: &str) -> Option<SealedRouteEntry> {
+        self.routes.read().ok().and_then(|g| g.get(route).cloned())
+    }
+
+    pub fn refresh_disk_stat(&self, route: &str) {
+        if let Ok(mut guard) = self.routes.write() {
+            if let Some(entry) = guard.get_mut(route) {
+                let (disk_len, disk_mtime) = read_disk_stat(&entry.abs_path);
+                entry.disk_len = disk_len;
+                entry.disk_mtime = disk_mtime;
+            }
+        }
     }
 
     pub fn has_route(&self, raw_uri_path: &str) -> bool {
@@ -285,9 +333,12 @@ impl OriginDagServer {
             let txt = String::from_utf8_lossy(&new_bytes);
             entry.title = extract_html_title(&txt, &fallback);
         }
+        let (disk_len, disk_mtime) = read_disk_stat(&entry.abs_path);
         entry.etag = format!("\"sha384:{}\"", &new_sha[..16]);
         entry.sha384 = new_sha;
-        entry.bytes = new_bytes;
+        entry.bytes = Arc::from(new_bytes);
+        entry.disk_len = disk_len;
+        entry.disk_mtime = disk_mtime;
         entry.magnet = new_magnet;
         Ok(())
     }

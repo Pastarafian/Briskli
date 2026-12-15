@@ -328,7 +328,9 @@ def build_horizontal_lockup_svg(spec: dict[str, Any], dark: bool = True, width: 
     c = spec["colors"]
     name = html.escape(spec["brand"]["name"])
     tag = html.escape(spec["brand"]["tagline"])
-    badge = html.escape(spec["brand"]["badge_label"])
+    badge_raw = spec["brand"]["badge_label"]
+    badge_w = max(140, min(780, int(round(len(badge_raw) * 9.8 + 46))))
+    badge = html.escape(badge_raw)
     bg = f'<rect width="{width}" height="{height}" fill="{c["canvas_dark_secondary"]}"/>' if dark else ""
     title_fill = c["highlight"] if dark else "#0f172a"
     sub_fill = c["primary_light"] if dark else c["primary_dark"]
@@ -343,7 +345,7 @@ def build_horizontal_lockup_svg(spec: dict[str, Any], dark: bool = True, width: 
         f'    <text x="0" y="0" fill="{title_fill}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="68" font-weight="800" letter-spacing="3">{name}</text>\n'
         f'    <text x="4" y="42" fill="{sub_fill}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="20" font-weight="700" letter-spacing="6">{tag}</text>\n'
         f'    <g transform="translate(4, 68)">\n'
-        f'      <rect x="0" y="0" width="276" height="28" rx="14" fill="{acc_fill}" fill-opacity="0.14" stroke="{acc_fill}" stroke-opacity="0.5" stroke-width="1.5"/>\n'
+        f'      <rect x="0" y="0" width="{badge_w}" height="28" rx="14" fill="{acc_fill}" fill-opacity="0.14" stroke="{acc_fill}" stroke-opacity="0.5" stroke-width="1.5"/>\n'
         f'      <circle cx="16" cy="14" r="4" fill="{acc_fill}"/>\n'
         f'      <text x="28" y="19" fill="{acc_fill}" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="2">{badge}</text>\n'
         f"    </g>\n"
@@ -514,7 +516,11 @@ def _render_trademark_dossier_html(
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <meta name="robots" content="noindex, nofollow">
   <title>AgentMagick Trademark Dossier &mdash; {name}</title>
+  <link rel="stylesheet" href="../_assets/tkg.css">
   <style>
     body {{ background: rgb(255, 255, 255); color: rgb(0, 0, 0); font-family: Georgia, serif; max-width: 980px; margin: 0 auto; padding: 28px; line-height: 1.55; }}
     h1, h2 {{ font-family: Georgia, serif; border-bottom: 1px solid rgb(0, 0, 0); padding-bottom: 4px; }}
@@ -724,7 +730,10 @@ def compile_trademark_dossier(
                 mono_eval_candidate = abs_fp
                 break
 
-    notan = _compute_notan_ratio(mono_eval_candidate)
+    if mono_eval_candidate and os.path.isfile(mono_eval_candidate):
+        notan = _compute_notan_ratio(mono_eval_candidate)
+    else:
+        notan = {"inkPercentage": 0.0, "paperPercentage": 100.0, "balanced": False}
     c = spec["colors"]
     contrasts = [
         {"pair": "Primary on Dark", "fg": c["primary"], "bg": c["canvas_dark"], "ratio": contrast_ratio(c["primary"], c["canvas_dark"])},
@@ -780,6 +789,7 @@ def compile_trademark_dossier(
         "manifestSha384": manifest_digest,
         "slhDsaSigned": bool(slh_info["signed"]),
         "magickUsed": bool(magick_bin),
+        "magickWarning": "" if magick_bin else "ImageMagick binary not found; PNG rasters used fallback placeholder (install ImageMagick or set BRISKLI_MAGICK).",
         "assetCount": len(asset_records),
         "config": spec,
         "notan": notan,

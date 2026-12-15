@@ -16,6 +16,7 @@ const IDLE_TTL_MS = 180_000;
 
 let activeChild = null;
 let stdoutBuf = '';
+let stderrTail = '';
 let pendingQueue = Promise.resolve();
 let nextRpcId = 1;
 let idleTimer = null;
@@ -77,7 +78,18 @@ export function stopPythonWorker() {
     activeChild = null;
     try {
       if (child.exitCode === null) {
-        child.kill();
+        try {
+          child.stdin?.write(JSON.stringify({ id: 0, method: 'shutdown', params: {} }) + '\n', 'utf8');
+        } catch {
+          // ignore
+        }
+        setTimeout(() => {
+          try {
+            if (child.exitCode === null) child.kill();
+          } catch {
+            // ignore
+          }
+        }, 120).unref?.();
       }
     } catch {
       // ignore
@@ -103,6 +115,7 @@ function ensureWorkerSpawned() {
     throw new Error('Python 3 runtime not found (set BRISKLI_PYTHON or install Python 3)');
   }
   stdoutBuf = '';
+  stderrTail = '';
   const child = spawn(pyBin, ['-u', WORKER_SCRIPT], {
     windowsHide: true,
     stdio: ['pipe', 'pipe', 'pipe']
@@ -133,17 +146,18 @@ function ensureWorkerSpawned() {
     }
   });
 
-  child.stderr.on('data', () => {
-    // keep stderr drained so pipe never stalls
+  child.stderr.on('data', (chunk) => {
+    stderrTail = (stderrTail + chunk.toString('utf8')).slice(-2048);
   });
 
-  child.once('exit', () => {
+  child.once('exit', (code) => {
     if (activeChild === child) {
       activeChild = null;
     }
+    const detail = stderrTail.trim() ? `: ${stderrTail.trim().slice(-240)}` : '';
     for (const [id, entry] of inflight.entries()) {
       clearTimeout(entry.timer);
-      entry.reject(new Error('Python worker exited unexpectedly'));
+      entry.reject(new Error(`Python worker exited unexpectedly (${code ?? 'signal'})${detail}`));
       inflight.delete(id);
     }
   });

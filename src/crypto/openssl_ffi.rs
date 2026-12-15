@@ -178,6 +178,12 @@ extern "C" {
     fn X509_gmtime_adj(s: *mut ASN1_TIME, adj: c_long) -> *mut ASN1_TIME;
     fn X509_getm_notBefore(x: *const X509) -> *mut ASN1_TIME;
     fn X509_getm_notAfter(x: *const X509) -> *mut ASN1_TIME;
+    fn ASN1_TIME_diff(
+        pday: *mut c_int,
+        psec: *mut c_int,
+        from: *const ASN1_TIME,
+        to: *const ASN1_TIME,
+    ) -> c_int;
     fn X509_set_pubkey(x: *mut X509, pkey: *mut EVP_PKEY) -> c_int;
     fn X509_get_subject_name(a: *const X509) -> *mut X509_NAME;
     fn X509_set_issuer_name(x: *mut X509, name: *const X509_NAME) -> c_int;
@@ -318,11 +324,18 @@ pub fn random_bytes(buf: &mut [u8]) -> Result<(), String> {
     if buf.is_empty() {
         return Ok(());
     }
+    if buf.len() > i32::MAX as usize {
+        return Err("random_bytes length exceeds i32::MAX".to_string());
+    }
     let ok = unsafe { RAND_bytes(buf.as_mut_ptr(), buf.len() as c_int) };
     if ok != 1 {
         return Err(last_openssl_error("RAND_bytes"));
     }
     Ok(())
+}
+
+pub fn fill_os_random(buf: &mut [u8]) -> Result<(), String> {
+    random_bytes(buf)
 }
 
 pub fn pbkdf2_hmac_sha512(
@@ -752,6 +765,21 @@ impl X509Cert {
         let der = der?;
         let digest = sha256_bytes(&der);
         Ok(format!("sha256//{}", base64_encode(&digest)))
+    }
+
+    pub fn needs_renewal_within(&self, margin_secs: i64) -> bool {
+        let not_after = unsafe { X509_getm_notAfter(self.raw) };
+        if not_after.is_null() {
+            return true;
+        }
+        let mut days: c_int = 0;
+        let mut secs: c_int = 0;
+        let ok = unsafe { ASN1_TIME_diff(&mut days, &mut secs, ptr::null(), not_after) };
+        if ok != 1 {
+            return true;
+        }
+        let remaining = (days as i64) * 86_400 + (secs as i64);
+        remaining < margin_secs
     }
 }
 
@@ -1186,6 +1214,9 @@ pub fn aead_seal_12(
     aad: &[u8],
     plaintext: &[u8],
 ) -> Result<(Vec<u8>, [u8; 16]), String> {
+    if aad.len() > i32::MAX as usize || plaintext.len() > i32::MAX as usize {
+        return Err("AEAD input exceeds i32::MAX".to_string());
+    }
     let c_name = CString::new(cipher_name).map_err(|_| "Invalid cipher name")?;
     let cipher = unsafe { EVP_CIPHER_fetch(ptr::null_mut(), c_name.as_ptr(), ptr::null()) };
     if cipher.is_null() {
@@ -1274,6 +1305,9 @@ pub fn aead_open_12(
     ciphertext: &[u8],
     tag: &[u8; 16],
 ) -> Result<Zeroizing<Vec<u8>>, String> {
+    if aad.len() > i32::MAX as usize || ciphertext.len() > i32::MAX as usize {
+        return Err("AEAD input exceeds i32::MAX".to_string());
+    }
     let c_name = CString::new(cipher_name).map_err(|_| "Invalid cipher name")?;
     let cipher = unsafe { EVP_CIPHER_fetch(ptr::null_mut(), c_name.as_ptr(), ptr::null()) };
     if cipher.is_null() {

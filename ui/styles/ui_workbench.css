@@ -143,6 +143,35 @@ a:focus-visible {
   animation: ui-flash-error 1s steps(1, end) infinite;
 }
 
+.pillbar-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-pastarafian {
+  color: rgb(103, 232, 249);
+  border-color: rgb(103, 232, 249);
+}
+
+.btn-donate {
+  color: rgb(255, 162, 178);
+  border-color: rgb(255, 162, 178);
+  font-weight: 700;
+}
+
+body[data-theme="light"] .btn-pastarafian {
+  color: rgb(7, 68, 118);
+  border-color: rgb(7, 68, 118);
+}
+
+body[data-theme="light"] .btn-donate {
+  color: rgb(145, 16, 38);
+  border-color: rgb(145, 16, 38);
+}
+
 .drawer-shell {
   padding: 10px;
   background-color: var(--wb-bg);
@@ -185,10 +214,21 @@ a:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 5px 10px;
   margin-bottom: 4px;
   background-color: var(--wb-surface);
   border: 1px solid var(--wb-border);
+}
+
+.tree-row > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tree-row-selected {
@@ -198,10 +238,49 @@ a:focus-visible {
 }
 
 .row-indicator {
-  position: relative;
-  right: 15px;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-weight: 700;
   text-decoration: none;
+}
+
+.load-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  background-color: var(--wb-surface);
+  border: 1px solid var(--wb-border);
+}
+
+.load-select {
+  font-family: inherit;
+  font-size: 12px;
+  padding: 3px 6px;
+  background-color: var(--wb-bg);
+  color: var(--wb-text);
+  border: 1px solid var(--wb-accent);
+  max-width: 340px;
+}
+
+.load-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--wb-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.log-box-hdr {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
 .last-subrow {

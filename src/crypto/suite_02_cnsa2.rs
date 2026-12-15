@@ -9,9 +9,9 @@ use std::path::{Path, PathBuf};
 
 use zeroize::Zeroizing;
 
-use super::{hmac_sha384, sha384_bytes};
+use super::{base64_encode, hmac_sha384, sha384_bytes};
 use super::openssl_ffi::{
-    aead_open_12, aead_seal_12, pbkdf2_hmac_sha512, random_bytes, EvpPkey, OsslBioPairStream,
+    aead_open_12, aead_seal_12, fill_os_random, pbkdf2_hmac_sha512, EvpPkey, OsslBioPairStream,
     SslCtx, X509Cert,
 };
 
@@ -92,19 +92,31 @@ pub fn build_loopback_server_ctx() -> Result<(SslCtx, String, &'static str), Str
     Ok((ctx, pin, CMVP_BOUNDARY_WARNING))
 }
 
+const S02_KEY_SEAL_MAGIC: &[u8; 4] = b"S2K2";
+
 fn seal_key_s02(master: &[u8; 32], aad: &[u8], priv_der: &[u8]) -> Result<Vec<u8>, String> {
-    let mut ebytes = [0u8; 4];
-    random_bytes(&mut ebytes)?;
-    let epoch = u32::from_be_bytes(ebytes);
-    let (ct, tag) = aes256_gcm_seal_det(master, epoch, 1, aad, priv_der)?;
-    let mut blob = Vec::with_capacity(4 + 16 + ct.len());
-    blob.extend_from_slice(&ebytes);
+    let mut nbytes = [0u8; 12];
+    fill_os_random(&mut nbytes)?;
+    let epoch = u32::from_be_bytes(nbytes[0..4].try_into().unwrap());
+    let msg_seq = u64::from_be_bytes(nbytes[4..12].try_into().unwrap());
+    let (ct, tag) = aes256_gcm_seal_det(master, epoch, msg_seq, aad, priv_der)?;
+    let mut blob = Vec::with_capacity(4 + 12 + 16 + ct.len());
+    blob.extend_from_slice(S02_KEY_SEAL_MAGIC);
+    blob.extend_from_slice(&nbytes);
     blob.extend_from_slice(&tag);
     blob.extend_from_slice(&ct);
     Ok(blob)
 }
 
 fn open_key_s02(master: &[u8; 32], aad: &[u8], blob: &[u8]) -> Result<Zeroizing<Vec<u8>>, String> {
+    if blob.len() >= 4 + 12 + 16 && &blob[..4] == S02_KEY_SEAL_MAGIC {
+        let epoch = u32::from_be_bytes(blob[4..8].try_into().unwrap());
+        let msg_seq = u64::from_be_bytes(blob[8..16].try_into().unwrap());
+        let tag: [u8; 16] = blob[16..32].try_into().unwrap();
+        if let Ok(pt) = aes256_gcm_open_det(master, epoch, msg_seq, aad, &blob[32..], &tag) {
+            return Ok(pt);
+        }
+    }
     if blob.len() < 20 {
         return Err("Sealed Suite 0x02 TLS private key truncated".to_string());
     }
@@ -116,54 +128,81 @@ fn open_key_s02(master: &[u8; 32], aad: &[u8], blob: &[u8]) -> Result<Zeroizing<
 pub fn build_or_load_project_server_ctx(
     tls_dir: &Path,
     master_key: &[u8; 32],
-) -> Result<(SslCtx, String, Option<PathBuf>, &'static str), String> {
+    slh_signer: &SlhDsaCnsa2Signer,
+) -> Result<(SslCtx, String, Option<PathBuf>, String, &'static str), String> {
     fs::create_dir_all(tls_dir).map_err(|e| format!("mkdir s02 tls_dir: {e}"))?;
     let cert_der = tls_dir.join("s02_mldsa87_cert.der");
     let cert_pem = tls_dir.join("s02_mldsa87_cert.pem");
     let key_seal = tls_dir.join("s02_mldsa87_key.seal");
+    let sig_path = tls_dir.join("s02_leaf_bind.sig");
 
-    let (cert, key) = if cert_der.is_file() && key_seal.is_file() {
-        let mut loaded = None;
-        if let (Ok(c_raw), Ok(k_blob)) = (fs::read(&cert_der), fs::read(&key_seal)) {
+    let mut loaded: Option<(X509Cert, EvpPkey, String)> = None;
+    if cert_der.is_file() && key_seal.is_file() && sig_path.is_file() {
+        if let (Ok(c_raw), Ok(k_blob), Ok(bind_sig)) = (
+            fs::read(&cert_der),
+            fs::read(&key_seal),
+            fs::read(&sig_path),
+        ) {
             if let (Ok(c), Ok(k_der)) = (
                 X509Cert::from_der(&c_raw),
                 open_key_s02(master_key, b"BRISKLI-TLS-S02-MLDSA87", &k_blob),
             ) {
-                if let Ok(k) = EvpPkey::from_private_der(&k_der) {
-                    if !cert_pem.is_file() {
-                        if let Ok(pem) = c.to_pem_string() {
-                            let _ = fs::write(&cert_pem, pem);
+                if let (Ok(k), Ok(pin)) = (EvpPkey::from_private_der(&k_der), c.spki_sha256_pin()) {
+                    const CERT_RENEWAL_MARGIN_SECS: i64 = 86_400;
+                    let fresh = !c.needs_renewal_within(CERT_RENEWAL_MARGIN_SECS);
+                    let msg = format!("BRISKLI-CNSA2-LEAF-v1|{pin}");
+                    if fresh
+                        && SlhDsaCnsa2Signer::verify_with_public_der(
+                            slh_signer.public_der(),
+                            msg.as_bytes(),
+                            &bind_sig,
+                        )
+                        .unwrap_or(false)
+                    {
+                        if !cert_pem.is_file() {
+                            if let Ok(pem) = c.to_pem_string() {
+                                let _ = fs::write(&cert_pem, pem);
+                            }
                         }
+                        let b64 = base64_encode(&bind_sig);
+                        let attest = format!(
+                            "slhdsa={}:{}",
+                            slh_signer.pub_fingerprint16(),
+                            &b64[..24.min(b64.len())]
+                        );
+                        loaded = Some((c, k, attest));
                     }
-                    loaded = Some((c, k));
                 }
             }
         }
-        match loaded {
-            Some(pair) => pair,
-            None => {
-                let k = EvpPkey::generate(LEAF_SIG_ALG)?;
-                let c = X509Cert::self_sign_loopback_pure(&k, "127.0.0.1")?;
-                let sealed = seal_key_s02(master_key, b"BRISKLI-TLS-S02-MLDSA87", &k.to_private_der()?)?;
-                fs::write(&cert_der, c.to_der()?).map_err(|e| format!("write s02 cert der: {e}"))?;
-                fs::write(&cert_pem, c.to_pem_string()?).map_err(|e| format!("write s02 cert pem: {e}"))?;
-                fs::write(&key_seal, sealed).map_err(|e| format!("write s02 key seal: {e}"))?;
-                (c, k)
-            }
+    }
+
+    let (cert, key, attest) = match loaded {
+        Some(v) => v,
+        None => {
+            let k = EvpPkey::generate(LEAF_SIG_ALG)?;
+            let c = X509Cert::self_sign_loopback_pure(&k, "127.0.0.1")?;
+            let pin = c.spki_sha256_pin()?;
+            let msg = format!("BRISKLI-CNSA2-LEAF-v1|{pin}");
+            let bind_sig = slh_signer.sign(msg.as_bytes())?;
+            let sealed = seal_key_s02(master_key, b"BRISKLI-TLS-S02-MLDSA87", &k.to_private_der()?)?;
+            fs::write(&cert_der, c.to_der()?).map_err(|e| format!("write s02 cert der: {e}"))?;
+            fs::write(&cert_pem, c.to_pem_string()?).map_err(|e| format!("write s02 cert pem: {e}"))?;
+            fs::write(&key_seal, sealed).map_err(|e| format!("write s02 key seal: {e}"))?;
+            fs::write(&sig_path, &bind_sig).map_err(|e| format!("write s02 bind sig: {e}"))?;
+            let b64 = base64_encode(&bind_sig);
+            let attest = format!(
+                "slhdsa={}:{}",
+                slh_signer.pub_fingerprint16(),
+                &b64[..24.min(b64.len())]
+            );
+            (c, k, attest)
         }
-    } else {
-        let k = EvpPkey::generate(LEAF_SIG_ALG)?;
-        let c = X509Cert::self_sign_loopback_pure(&k, "127.0.0.1")?;
-        let sealed = seal_key_s02(master_key, b"BRISKLI-TLS-S02-MLDSA87", &k.to_private_der()?)?;
-        fs::write(&cert_der, c.to_der()?).map_err(|e| format!("write s02 cert der: {e}"))?;
-        fs::write(&cert_pem, c.to_pem_string()?).map_err(|e| format!("write s02 cert pem: {e}"))?;
-        fs::write(&key_seal, sealed).map_err(|e| format!("write s02 key seal: {e}"))?;
-        (c, k)
     };
 
     let pin = cert.spki_sha256_pin()?;
     let ctx = SslCtx::new_tls13_server(&cert, &key, TLS_GROUPS, "mldsa87")?;
-    Ok((ctx, pin, Some(cert_pem), CMVP_BOUNDARY_WARNING))
+    Ok((ctx, pin, Some(cert_pem), attest, CMVP_BOUNDARY_WARNING))
 }
 
 pub fn connect_loopback_pinned(tcp: TcpStream, expected_pin: &str) -> Result<OsslBioPairStream, String> {

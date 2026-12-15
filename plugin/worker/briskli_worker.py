@@ -43,6 +43,11 @@ def dispatch(method: str, params: dict) -> dict:
         )
 
     if method == "shutdown":
+        if "censor_engine" in sys.modules:
+            try:
+                sys.modules["censor_engine"].shutdown_ocr_helper()
+            except Exception:
+                pass
         return {"ok": True, "shuttingDown": True}
 
     raise ValueError(f"Unknown worker method: {method}")

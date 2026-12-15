@@ -55,9 +55,84 @@ fn strip_tag_blocks(input: &str, tag: &str) -> String {
 }
 
 fn strip_dangerous_attrs(input: &str) -> String {
-    let mut out = input.to_string();
-    for pat in ["style=", "onclick=", "onload=", "onerror=", "onmouseover=", "javascript:"] {
-        out = out.replace(pat, "data-stripped=");
+    let bytes = input.as_bytes();
+    let lower = input.to_ascii_lowercase();
+    let lbytes = lower.as_bytes();
+    let mut out = String::with_capacity(input.len());
+    let mut i = 0usize;
+
+    while i < bytes.len() {
+        let prev_boundary = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
+
+        // Neutralize javascript: and vbscript: URI tokens case-insensitively
+        if lbytes[i..].starts_with(b"javascript:") {
+            out.push_str("data-stripped-proto:");
+            i += "javascript:".len();
+            continue;
+        }
+        if lbytes[i..].starts_with(b"vbscript:") {
+            out.push_str("data-stripped-proto:");
+            i += "vbscript:".len();
+            continue;
+        }
+
+        // Neutralize style=, srcdoc=, and on*= attributes case-insensitively (allowing whitespace before '=')
+        if prev_boundary {
+            let mut matched_len: Option<usize> = None;
+            for kw in [&b"style"[..], &b"srcdoc"[..]] {
+                if lbytes[i..].starts_with(kw) {
+                    let mut j = i + kw.len();
+                    while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                        j += 1;
+                    }
+                    if j < bytes.len() && bytes[j] == b'=' {
+                        matched_len = Some((j + 1) - i);
+                        break;
+                    }
+                }
+            }
+            if matched_len.is_none() && lbytes[i..].starts_with(b"on") {
+                let mut j = i + 2;
+                while j < bytes.len() && (bytes[j].is_ascii_alphabetic() || bytes[j] == b'-') {
+                    j += 1;
+                }
+                if j > i + 2 {
+                    while j < bytes.len() && bytes[j].is_ascii_whitespace() {
+                        j += 1;
+                    }
+                    if j < bytes.len() && bytes[j] == b'=' {
+                        matched_len = Some((j + 1) - i);
+                    }
+                }
+            }
+            if let Some(len) = matched_len {
+                out.push_str("data-stripped=");
+                i += len;
+                continue;
+            }
+        }
+
+        let ch = input[i..].chars().next().unwrap();
+        out.push(ch);
+        i += ch.len_utf8();
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strips_mixed_case_event_handlers_style_srcdoc_and_js_uris() {
+        let raw = "<!DOCTYPE html><html><head><title>Test</title></head><body onLoad=\"alert(1)\"><div STYLE = \"color:red\" onClick=\"x()\" srcDoc=\"<b>hi</b>\"><a href=\"JaVaScRiPt:alert(2)\">bad</a></div></body></html>";
+        let (title, cleaned) = sanitize_preview_fragment(raw, "fallback");
+        assert_eq!(title, "Test");
+        let low = cleaned.to_ascii_lowercase();
+        assert!(!low.contains("onclick="));
+        assert!(!low.contains("style"));
+        assert!(!low.contains("srcdoc="));
+        assert!(!low.contains("javascript:"));
+        assert!(low.contains("data-stripped="));
+    }
 }

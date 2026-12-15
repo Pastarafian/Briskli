@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -6,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
-use crate::crypto::openssl_ffi::{random_bytes, SslCtx};
+use crate::crypto::openssl_ffi::{fill_os_random, random_bytes, SslCtx};
 use crate::crypto::shamir_gf256::{reconstruct_secret_32, split_secret_32, ShamirShare};
 use crate::crypto::suite_01_hybrid::{
     build_or_load_project_server_ctx as build_s01_tls_ctx, xchacha20_poly1305_open,
@@ -36,6 +37,8 @@ pub struct MagnetDescriptor {
     pub magnet_uri: String,
     pub slhdsa_sig_b64: String,
 }
+
+pub type SeedManifestEntry = MagnetDescriptor;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SignedUpdateEntry {
@@ -253,14 +256,19 @@ impl ProjectCustodyVault {
                 })
             }
             SuiteId::Suite02Cnsa2StrictPqc => {
-                let (ctx, pin, pem_opt, warn) = build_s02_tls_ctx(&tls_dir, &*master_key)?;
+                let blob = fs::read(self.vault_dir.join("keys").join("slh_dsa_priv.seal"))
+                    .map_err(|e| format!("read slh_dsa_priv.seal: {e}"))?;
+                let priv_der = open_root_private_der(self.suite, &*master_key, &blob)?;
+                let signer = SlhDsaCnsa2Signer::from_private_der(&priv_der, self.pub_der.clone())?;
+                let (ctx, pin, pem_opt, attest, warn) =
+                    build_s02_tls_ctx(&tls_dir, &*master_key, &signer)?;
                 Ok(VaultTlsMaterial {
                     ssl_ctx: Arc::new(ctx),
                     spki_pin: pin.clone(),
                     bridge_spki_pin: pin,
                     primary_pem_path: pem_opt.clone(),
                     bridge_pem_path: pem_opt,
-                    dual_leaf_attest: "slhdsa=cnsa2-pure-mldsa87".to_string(),
+                    dual_leaf_attest: attest,
                     cmvp_warning: Some(warn),
                 })
             }
@@ -312,18 +320,225 @@ impl ProjectCustodyVault {
         Err("No valid 3-of-5 Shamir share subset satisfied SHA-384 quorum commitment".to_string())
     }
 
-    fn load_and_sign(&self, master_key: &[u8; 32], payload: &[u8]) -> Result<Vec<u8>, String> {
+    fn load_root_signer(&self, master_key: &[u8; 32]) -> Result<CachedRootSigner, String> {
         let blob = fs::read(self.vault_dir.join("keys").join("slh_dsa_priv.seal"))
             .map_err(|e| format!("read slh_dsa_priv.seal: {e}"))?;
         let priv_der = open_root_private_der(self.suite, master_key, &blob)?;
         match self.suite {
+            SuiteId::Suite01AgileHybridPqc => Ok(CachedRootSigner::Suite01(
+                SlhDsaRootSigner::from_private_der(&priv_der, self.pub_der.clone())?,
+            )),
+            SuiteId::Suite02Cnsa2StrictPqc => Ok(CachedRootSigner::Suite02(
+                SlhDsaCnsa2Signer::from_private_der(&priv_der, self.pub_der.clone())?,
+            )),
+        }
+    }
+
+    fn load_and_sign(&self, master_key: &[u8; 32], payload: &[u8]) -> Result<Vec<u8>, String> {
+        self.load_root_signer(master_key)?.sign(payload)
+    }
+
+    fn verify_manifest_sig(&self, rel_path: &str, sha384_hex: &str, byte_len: usize, sig_b64: &str) -> bool {
+        let Ok(sig) = crate::crypto::base64_decode(sig_b64) else {
+            return false;
+        };
+        let payload = canonical_sign_payload(rel_path, sha384_hex, byte_len);
+        match self.suite {
             SuiteId::Suite01AgileHybridPqc => {
-                SlhDsaRootSigner::from_private_der(&priv_der, self.pub_der.clone())?.sign(payload)
+                SlhDsaRootSigner::verify_with_public_der(&self.pub_der, payload.as_bytes(), &sig)
+                    .unwrap_or(false)
             }
             SuiteId::Suite02Cnsa2StrictPqc => {
-                SlhDsaCnsa2Signer::from_private_der(&priv_der, self.pub_der.clone())?.sign(payload)
+                SlhDsaCnsa2Signer::verify_with_public_der(&self.pub_der, payload.as_bytes(), &sig)
+                    .unwrap_or(false)
             }
         }
+    }
+
+    fn write_seed_container(
+        &self,
+        digest_raw: &[u8; 48],
+        sha384_hex: &str,
+        bytes: &[u8],
+        master_key: &[u8; 32],
+    ) -> Result<usize, String> {
+        let chunk_count = ((bytes.len() + CHUNK_SIZE - 1) / CHUNK_SIZE).max(1);
+        let mut container = Vec::with_capacity(64 + bytes.len() + chunk_count * 100);
+        container.extend_from_slice(SEED_MAGIC);
+        container.push(1);
+        container.extend_from_slice(&(chunk_count as u32).to_be_bytes());
+        container.extend_from_slice(&(CHUNK_SIZE as u32).to_be_bytes());
+        container.extend_from_slice(&(bytes.len() as u64).to_be_bytes());
+        container.extend_from_slice(digest_raw);
+
+        if bytes.is_empty() {
+            let chunk_hash = sha384_bytes(&[]);
+            let mac = chunk_mac(master_key, digest_raw, 0, &[]);
+            container.extend_from_slice(&0u32.to_be_bytes());
+            container.extend_from_slice(&chunk_hash);
+            container.extend_from_slice(&*mac);
+        } else {
+            for (idx, chunk) in bytes.chunks(CHUNK_SIZE).enumerate() {
+                let chunk_hash = sha384_bytes(chunk);
+                let mac = chunk_mac(master_key, digest_raw, idx as u32, chunk);
+                container.extend_from_slice(&(chunk.len() as u32).to_be_bytes());
+                container.extend_from_slice(&chunk_hash);
+                container.extend_from_slice(&*mac);
+                container.extend_from_slice(chunk);
+            }
+        }
+
+        let seed_path = self.vault_dir.join("seeds").join(format!("{sha384_hex}.seed"));
+        let tmp_seed = self.vault_dir.join("seeds").join(format!("{sha384_hex}.seed.tmp"));
+        fs::write(&tmp_seed, &container).map_err(|e| format!("write temp seed: {e}"))?;
+        if fs::rename(&tmp_seed, &seed_path).is_err() {
+            let _ = fs::remove_file(&tmp_seed);
+            fs::write(&seed_path, &container).map_err(|e| format!("write seed: {e}"))?;
+        }
+        Ok(chunk_count)
+    }
+
+    fn load_manifest_map(&self) -> (BTreeMap<String, MagnetDescriptor>, usize) {
+        let manifest_path = self.vault_dir.join("seeds").join("manifest.sig.jsonl");
+        let mut map = BTreeMap::new();
+        let mut raw_lines = 0usize;
+        if let Ok(content) = fs::read_to_string(&manifest_path) {
+            for line in content.lines() {
+                let trimmed = line.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+                raw_lines += 1;
+                if let Ok(desc) = serde_json::from_str::<MagnetDescriptor>(trimmed) {
+                    map.insert(desc.rel_path.clone(), desc);
+                }
+            }
+        }
+        (map, raw_lines)
+    }
+
+    fn write_manifest_compacted(&self, map: &BTreeMap<String, MagnetDescriptor>) -> Result<(), String> {
+        let manifest_path = self.vault_dir.join("seeds").join("manifest.sig.jsonl");
+        let tmp_path = self.vault_dir.join("seeds").join("manifest.sig.jsonl.tmp");
+        let mut payload = String::new();
+        for desc in map.values() {
+            if let Ok(line) = serde_json::to_string(desc) {
+                payload.push_str(&line);
+                payload.push('\n');
+            }
+        }
+        fs::write(&tmp_path, payload.as_bytes()).map_err(|e| format!("write temp manifest: {e}"))?;
+        if fs::rename(&tmp_path, &manifest_path).is_err() {
+            let _ = fs::remove_file(&tmp_path);
+            fs::write(&manifest_path, payload.as_bytes()).map_err(|e| format!("write manifest: {e}"))?;
+        }
+        Ok(())
+    }
+
+    #[allow(dead_code)]
+    pub fn seed_batch(&self, items: &[(String, &Path, &[u8])]) -> Result<Vec<SeedManifestEntry>, String> {
+        self.seed_batch_for_tab(items, 0, 1)
+    }
+
+    pub fn seed_batch_for_tab(
+        &self,
+        items: &[(String, &Path, &[u8])],
+        proxy_port: u16,
+        tab_id: u8,
+    ) -> Result<Vec<SeedManifestEntry>, String> {
+        let _guard = self.io_mutex.lock().map_err(|_| "Custody mutex poisoned")?;
+        let (mut manifest_map, raw_lines) = self.load_manifest_map();
+        let seeds_dir = self.vault_dir.join("seeds");
+
+        let mut results: Vec<Option<SeedManifestEntry>> = vec![None; items.len()];
+        let mut missing: Vec<(usize, [u8; 48], String)> = Vec::new();
+        let mut reused = 0usize;
+
+        for (idx, (rel_path, _disk_path, bytes)) in items.iter().enumerate() {
+            let digest_raw = sha384_bytes(bytes);
+            let sha384_hex = hex_encode(&digest_raw);
+            let seed_ok = seeds_dir.join(format!("{sha384_hex}.seed")).is_file();
+            if seed_ok {
+                if let Some(existing) = manifest_map.get(rel_path) {
+                    if existing.byte_len == bytes.len()
+                        && existing.pub_fp16 == self.pub_fp16
+                        && ct_eq_bytes(existing.sha384.as_bytes(), sha384_hex.as_bytes())
+                        && self.verify_manifest_sig(rel_path, &sha384_hex, bytes.len(), &existing.slhdsa_sig_b64)
+                    {
+                        let mut reused_desc = existing.clone();
+                        reused_desc.magnet_uri = Self::format_magnet_uri(
+                            rel_path,
+                            &sha384_hex,
+                            &self.pub_fp16,
+                            bytes.len(),
+                            proxy_port,
+                        );
+                        results[idx] = Some(reused_desc);
+                        reused += 1;
+                        continue;
+                    }
+                }
+            }
+            missing.push((idx, digest_raw, sha384_hex));
+        }
+
+        if !missing.is_empty() {
+            let (master_key, _) = self.reconstruct_master_key()?;
+            let signer = self.load_root_signer(&*master_key)?;
+            for (idx, digest_raw, sha384_hex) in &missing {
+                let (rel_path, _disk_path, bytes) = &items[*idx];
+                let chunk_count =
+                    self.write_seed_container(digest_raw, sha384_hex, bytes, &*master_key)?;
+                let payload = canonical_sign_payload(rel_path, sha384_hex, bytes.len());
+                let sig = signer.sign(payload.as_bytes())?;
+                let sig_b64 = crate::crypto::base64_encode(&sig);
+                let magnet_uri = Self::format_magnet_uri(
+                    rel_path,
+                    sha384_hex,
+                    &self.pub_fp16,
+                    bytes.len(),
+                    proxy_port,
+                );
+                let desc = MagnetDescriptor {
+                    rel_path: rel_path.clone(),
+                    sha384: sha384_hex.clone(),
+                    byte_len: bytes.len(),
+                    chunk_count,
+                    pub_fp16: self.pub_fp16.clone(),
+                    magnet_uri,
+                    slhdsa_sig_b64: sig_b64,
+                };
+                manifest_map.insert(rel_path.clone(), desc.clone());
+                results[*idx] = Some(desc);
+            }
+        }
+
+        let manifest_path = seeds_dir.join("manifest.sig.jsonl");
+        if !missing.is_empty() || raw_lines > manifest_map.len() || !manifest_path.is_file() {
+            self.write_manifest_compacted(&manifest_map)?;
+        }
+
+        self.logs.record(LogInput {
+            tab_id,
+            category: "MAGNET_SEED",
+            suite: self.suite.label(),
+            kem_group: self.suite.expected_kem(),
+            method: if missing.is_empty() { "CACHE" } else { "SEED" },
+            uri: "/__briskli/seed/batch",
+            status: if missing.is_empty() { 200 } else { 201 },
+            bytes: items.iter().map(|i| i.2.len()).sum(),
+            duration_us: 0,
+            etag: "",
+            page_title: "",
+            magnet_xt: &format!("urn:slhdsa256s:{}", self.pub_fp16),
+            message: &format!(
+                "Batch custody ready: {} reused from SLH-DSA manifest cache, {} newly sealed",
+                reused,
+                missing.len()
+            ),
+        });
+
+        Ok(results.into_iter().map(|o| o.expect("seeded descriptor")).collect())
     }
 
     pub fn format_magnet_uri(
@@ -360,37 +575,7 @@ impl ProjectCustodyVault {
     ) -> Result<MagnetDescriptor, String> {
         let digest_raw = sha384_bytes(bytes);
         let sha384_hex = hex_encode(&digest_raw);
-        let chunk_count = ((bytes.len() + CHUNK_SIZE - 1) / CHUNK_SIZE).max(1);
-
-        let mut container = Vec::with_capacity(64 + bytes.len() + chunk_count * 100);
-        container.extend_from_slice(SEED_MAGIC);
-        container.push(1);
-        container.extend_from_slice(&(chunk_count as u32).to_be_bytes());
-        container.extend_from_slice(&(CHUNK_SIZE as u32).to_be_bytes());
-        container.extend_from_slice(&(bytes.len() as u64).to_be_bytes());
-        container.extend_from_slice(&digest_raw);
-
-        if bytes.is_empty() {
-            let chunk_hash = sha384_bytes(&[]);
-            let mac = chunk_mac(master_key, &digest_raw, 0, &[]);
-            container.extend_from_slice(&0u32.to_be_bytes());
-            container.extend_from_slice(&chunk_hash);
-            container.extend_from_slice(&*mac);
-        } else {
-            for (idx, chunk) in bytes.chunks(CHUNK_SIZE).enumerate() {
-                let chunk_hash = sha384_bytes(chunk);
-                let mac = chunk_mac(master_key, &digest_raw, idx as u32, chunk);
-                container.extend_from_slice(&(chunk.len() as u32).to_be_bytes());
-                container.extend_from_slice(&chunk_hash);
-                container.extend_from_slice(&*mac);
-                container.extend_from_slice(chunk);
-            }
-        }
-
-        let seed_path = self.vault_dir.join("seeds").join(format!("{sha384_hex}.seed"));
-        let tmp_seed = self.vault_dir.join("seeds").join(format!("{sha384_hex}.seed.tmp"));
-        fs::write(&tmp_seed, &container).map_err(|e| format!("write temp seed: {e}"))?;
-        let _ = fs::rename(&tmp_seed, &seed_path);
+        let chunk_count = self.write_seed_container(&digest_raw, &sha384_hex, bytes, master_key)?;
 
         let payload = canonical_sign_payload(rel_path, &sha384_hex, bytes.len());
         let sig = self.load_and_sign(master_key, payload.as_bytes())?;
@@ -413,12 +598,9 @@ impl ProjectCustodyVault {
             slhdsa_sig_b64: sig_b64,
         };
 
-        let manifest_path = self.vault_dir.join("seeds").join("manifest.sig.jsonl");
-        if let Ok(line) = serde_json::to_string(&desc) {
-            if let Ok(mut fh) = OpenOptions::new().create(true).append(true).open(&manifest_path) {
-                let _ = writeln!(fh, "{line}");
-            }
-        }
+        let (mut manifest_map, _) = self.load_manifest_map();
+        manifest_map.insert(rel_path.to_string(), desc.clone());
+        let _ = self.write_manifest_compacted(&manifest_map);
 
         self.logs.record(LogInput {
             tab_id,
@@ -575,7 +757,9 @@ impl ProjectCustodyVault {
                     && entry.byte_len == candidate_len
                     && ct_eq_bytes(entry.new_sha384.as_bytes(), candidate_sha384.as_bytes())
                 {
-                    let sig = crate::crypto::base64_decode(&entry.slhdsa_sig_b64)?;
+                    let Ok(sig) = crate::crypto::base64_decode(&entry.slhdsa_sig_b64) else {
+                        continue;
+                    };
                     let payload =
                         canonical_sign_payload(rel_path, candidate_sha384, candidate_len);
                     let valid = match self.suite {
@@ -704,15 +888,34 @@ fn chunk_mac(master_key: &[u8; 32], doc_sha384: &[u8], chunk_idx: u32, chunk: &[
     hmac_sha384(master_key, &msg)
 }
 
+enum CachedRootSigner {
+    Suite01(SlhDsaRootSigner),
+    Suite02(SlhDsaCnsa2Signer),
+}
+
+impl CachedRootSigner {
+    fn sign(&self, payload: &[u8]) -> Result<Vec<u8>, String> {
+        match self {
+            Self::Suite01(s) => s.sign(payload),
+            Self::Suite02(s) => s.sign(payload),
+        }
+    }
+}
+
+const S02_ROOT_NONCE_MAGIC: &[u8; 4] = b"S02N";
+
 fn seal_root_private_der(suite: SuiteId, master: &[u8; 32], priv_der: &[u8]) -> Result<Vec<u8>, String> {
     let mut nonce24 = [0u8; 24];
-    random_bytes(&mut nonce24)?;
+    fill_os_random(&mut nonce24)?;
     let (ct, tag) = match suite {
         SuiteId::Suite01AgileHybridPqc => {
             xchacha20_poly1305_seal(master, &nonce24, b"briskli-slhdsa-root-v1", priv_der)?
         }
         SuiteId::Suite02Cnsa2StrictPqc => {
-            aes256_gcm_seal_det(master, 1, 1, b"briskli-slhdsa-root-v1", priv_der)?
+            nonce24[0..4].copy_from_slice(S02_ROOT_NONCE_MAGIC);
+            let epoch = u32::from_be_bytes(nonce24[4..8].try_into().unwrap());
+            let msg_seq = u64::from_be_bytes(nonce24[8..16].try_into().unwrap());
+            aes256_gcm_seal_det(master, epoch, msg_seq, b"briskli-slhdsa-root-v1", priv_der)?
         }
     };
     let mut out = Vec::with_capacity(1 + 24 + 16 + ct.len());
@@ -747,6 +950,13 @@ fn open_root_private_der(
             xchacha20_poly1305_open(master, &nonce24, b"briskli-slhdsa-root-v1", ct, &tag)
         }
         SuiteId::Suite02Cnsa2StrictPqc => {
+            if &nonce24[0..4] == S02_ROOT_NONCE_MAGIC {
+                let epoch = u32::from_be_bytes(nonce24[4..8].try_into().unwrap());
+                let msg_seq = u64::from_be_bytes(nonce24[8..16].try_into().unwrap());
+                if let Ok(pt) = aes256_gcm_open_det(master, epoch, msg_seq, b"briskli-slhdsa-root-v1", ct, &tag) {
+                    return Ok(pt);
+                }
+            }
             aes256_gcm_open_det(master, 1, 1, b"briskli-slhdsa-root-v1", ct, &tag)
         }
     }
@@ -801,6 +1011,50 @@ mod tests {
         assert!(GlobalLockTable::is_readonly(&abs));
 
         locks.release_all(&[abs]);
+        let _ = fs::remove_dir_all(&ws);
+    }
+
+    #[test]
+    fn seed_batch_reuses_manifest_cache_and_suite02_seals_with_random_nonce() {
+        let uniq = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let ws = std::env::temp_dir().join(format!("briskli_batch_seed_{uniq}"));
+        fs::create_dir_all(&ws).unwrap();
+        let a_path = ws.join("a.html");
+        let b_path = ws.join("b.css");
+        let a_bytes = b"<!DOCTYPE html><html lang=\"en\"><head><meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'self';\"><title>A</title></head><body>A</body></html>";
+        let b_bytes = b"body{color:rgb(0,0,0);}";
+        fs::write(&a_path, a_bytes).unwrap();
+        fs::write(&b_path, b_bytes).unwrap();
+
+        let logs = LogStreamHub::new(Some(&ws), false);
+        let vault = ProjectCustodyVault::init_or_load(&ws, SuiteId::Suite02Cnsa2StrictPqc, Arc::clone(&logs)).unwrap();
+        let items = vec![
+            ("a.html".to_string(), a_path.as_path(), &a_bytes[..]),
+            ("b.css".to_string(), b_path.as_path(), &b_bytes[..]),
+        ];
+        let first = vault.seed_batch(&items).unwrap();
+        assert_eq!(first.len(), 2);
+
+        let second = vault.seed_batch(&items).unwrap();
+        assert_eq!(second[0].slhdsa_sig_b64, first[0].slhdsa_sig_b64);
+        assert_eq!(second[1].slhdsa_sig_b64, first[1].slhdsa_sig_b64);
+
+        let manifest_txt = fs::read_to_string(ws.join(".briskli/seeds/manifest.sig.jsonl")).unwrap();
+        assert_eq!(manifest_txt.lines().count(), 2);
+
+        // Verify Suite 0x02 root key seal uses non-static S02N nonce header and opens cleanly
+        let mut master = [0u8; 32];
+        fill_os_random(&mut master).unwrap();
+        let sealed1 = seal_root_private_der(SuiteId::Suite02Cnsa2StrictPqc, &master, b"secret-der").unwrap();
+        let sealed2 = seal_root_private_der(SuiteId::Suite02Cnsa2StrictPqc, &master, b"secret-der").unwrap();
+        assert_eq!(&sealed1[1..5], b"S02N");
+        assert_ne!(sealed1[5..17], sealed2[5..17]);
+        let opened = open_root_private_der(SuiteId::Suite02Cnsa2StrictPqc, &master, &sealed1).unwrap();
+        assert_eq!(&*opened, b"secret-der");
+
         let _ = fs::remove_dir_all(&ws);
     }
 }

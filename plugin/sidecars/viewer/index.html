@@ -42,7 +42,7 @@
               <button type="button" class="dropdown-item" role="menuitem" data-studio-action="shot-desktop"><span>Screenshot: Full OS Desktop</span><span class="dropdown-hint">Virtual Screen</span></button>
               <div class="dropdown-sep" role="separator"></div>
               <button type="button" class="dropdown-item" role="menuitem" data-studio-action="project-images"><span>Project Image Browser</span><span class="dropdown-hint">Workspace Assets</span></button>
-              <button type="button" class="dropdown-item" role="menuitem" data-studio-action="branding"><span>Branding Suite &amp; SLM CLI</span><span class="dropdown-hint">Trademark Dossier</span></button>
+              <button type="button" class="dropdown-item" role="menuitem" data-studio-action="branding"><span>AgentMagick Branding Suite</span><span class="dropdown-hint">Trademark Dossier</span></button>
             </div>
           </div>
           <button id="btn-toggle-tabs" type="button" class="btn" aria-expanded="true" aria-controls="doc-tabs" title="Collapse or expand HTML document tabs">Tabs (0) &#9662;</button>
@@ -116,11 +116,12 @@
           <div id="notes-status-filters" class="status-filter-group" role="group" aria-label="Filter comments by status">
             <button type="button" class="status-pill-btn active" data-notes-filter="open">Open</button>
             <button type="button" class="status-pill-btn" data-notes-filter="sent">Sent</button>
+            <button type="button" class="status-pill-btn" data-notes-filter="resolved">Resolved</button>
             <button type="button" class="status-pill-btn" data-notes-filter="all">All</button>
           </div>
         </div>
         <div class="action-cluster">
-          <button id="btn-send-agent" type="button" class="btn btn-primary" title="Stage all queued comments into chat input without submitting">Send All to Agent</button>
+          <button id="btn-send-agent" type="button" class="btn btn-primary" title="Review, edit, and send open comments to Agent">Send All to Agent</button>
           <button id="btn-copy-prompt" type="button" class="btn">Copy</button>
           <button id="btn-clear-notes" type="button" class="btn">Clear</button>
           <button id="btn-close-notes" type="button" class="btn">Close</button>
@@ -137,6 +138,7 @@
           <div id="quotes-status-filters" class="status-filter-group" role="group" aria-label="Filter quotes by status">
             <button type="button" class="status-pill-btn active" data-quotes-filter="open">Open</button>
             <button type="button" class="status-pill-btn" data-quotes-filter="sent">Sent</button>
+            <button type="button" class="status-pill-btn" data-quotes-filter="resolved">Resolved</button>
             <button type="button" class="status-pill-btn" data-quotes-filter="all">All</button>
           </div>
         </div>
@@ -308,7 +310,7 @@
               <span class="dropdown-hint">Middle-drag to pan &middot; Hold Shift to constrain</span>
             </div>
             <div id="studio-text-prompt-wrap" class="action-cluster hidden">
-              <input id="studio-text-prompt-input" type="text" class="ph-input" style="width:180px;margin-top:0" placeholder="Enter annotation text...">
+              <textarea id="studio-text-prompt-input" rows="2" class="ph-input studio-text-prompt-input" placeholder="Enter annotation text (Shift+Enter for new line)..."></textarea>
               <button id="btn-text-prompt-ok" type="button" class="btn btn-primary btn-sm">Place Text</button>
               <button id="btn-text-prompt-cancel" type="button" class="btn btn-sm">Cancel</button>
             </div>
@@ -355,6 +357,13 @@
                 <select id="ctx-censor-mode" class="send-conv-select">
                   <option value="solid">Solid Black</option>
                   <option value="pixelate">Pixelate</option>
+                </select>
+              </label>
+              <label class="ctx-inline">
+                <span>Scan</span>
+                <select id="ctx-censor-sensitivity" class="send-conv-select" aria-label="Auto PII Sensitivity">
+                  <option value="standard" selected>Standard</option>
+                  <option value="strict">Strict</option>
                 </select>
               </label>
               <button id="btn-ctx-auto-censor" type="button" class="btn btn-sm censor-btn">Auto-Detect PII</button>
@@ -461,6 +470,7 @@
                 <button type="button" class="status-pill-btn active" data-rev-filter="open">Open</button>
                 <button type="button" class="status-pill-btn" data-rev-filter="sent">Sent</button>
                 <button type="button" class="status-pill-btn" data-rev-filter="all">All</button>
+                <button id="btn-prune-vault-blobs" type="button" class="btn btn-sm" title="Remove unreferenced PNG blobs from SQLite CAS vault">Prune Blobs</button>
               </div>
               <div id="studio-revisions-list" class="notes-list"></div>
             </div>
@@ -535,6 +545,22 @@
 
               <div class="insp-card">
                 <h4>4. Compose &amp; Compile</h4>
+                <div id="brand-fallback-controls" class="brand-fallback-controls hidden">
+                  <label class="tool-options-row">
+                    <span>Fallback Shape</span>
+                    <select id="brand-fallback-shape" class="send-conv-select" aria-label="Fallback Parametric Shape">
+                      <option value="prism">Prism</option>
+                      <option value="hex">Hex</option>
+                      <option value="ring">Ring</option>
+                      <option value="shield">Shield</option>
+                      <option value="diamond">Diamond</option>
+                    </select>
+                  </label>
+                  <label class="tool-options-row">
+                    <span>Corner Radius <b id="brand-fallback-radius-val">140px</b></span>
+                    <input id="brand-fallback-radius" type="range" min="0" max="240" value="140">
+                  </label>
+                </div>
                 <div class="brand-actions-stack">
                   <button id="btn-brand-send-prompt" type="button" class="btn btn-primary">Send Brand Prompt...</button>
                   <button id="btn-brand-compile" type="button" class="btn" title="Run ImageMagick / ./branding/generate.py locally">Re-Compile Rasters (ImageMagick)</button>
@@ -665,6 +691,7 @@
         </div>
         <button id="btn-lightbox-next" type="button" class="btn lightbox-nav-btn" aria-label="Next asset">&#8594;</button>
       </div>
+      <div id="lightbox-notes-thread" class="lightbox-notes-thread hidden" aria-label="Asset revision history"></div>
       <div class="lightbox-footer">
         <input id="lightbox-comment-input" type="text" class="ph-input lightbox-comment-input" placeholder="Add revision comment for this asset...">
         <div class="action-cluster">

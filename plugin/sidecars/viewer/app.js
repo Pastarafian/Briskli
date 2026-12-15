@@ -9,6 +9,15 @@
   const initParams = new URLSearchParams(rawSearch.startsWith('?') ? rawSearch : `?${rawSearch}`);
   const portalCfg = window.__BRISKLI_PORTAL_CONFIG__ || null;
   const isBrowserPortal = Boolean(portalCfg && portalCfg.mode === 'browser');
+  const portalToken = isBrowserPortal && typeof portalCfg?.portalToken === 'string' ? portalCfg.portalToken : '';
+  const initialDocOrigin = isBrowserPortal && typeof portalCfg?.docOrigin === 'string' ? portalCfg.docOrigin : '';
+  if (portalCfg && typeof portalCfg === 'object' && 'portalToken' in portalCfg) {
+    try {
+      delete portalCfg.portalToken;
+    } catch {
+      portalCfg.portalToken = '';
+    }
+  }
 
   const state = {
     port: initParams.get('port') || '',
@@ -19,8 +28,11 @@
     conversationId: initParams.get('conv') || initParams.get('conversationId') || window.sidecar?.conversationId || '',
     sessionConversationId: '',
     portalPort: portalCfg?.portalPort || 47320,
+    docOrigin: initialDocOrigin,
     workspaceRoot: '',
     docs: [],
+    docOutline: [],
+    frameViewport: { scrollX: 0, scrollY: 0, innerWidth: 0, innerHeight: 0 },
     title: '',
     fileUri: '',
     loading: false,
@@ -38,9 +50,12 @@
     quotes: [],
     notesLoaded: false,
     placeholderValues: {},
+    placeholderMetaByKey: Object.create(null),
     placeholders: [],
     signOff: null,
     audit: null,
+    auditDrawerOpen: false,
+    stepperOpen: false,
     panelOpen: false,
     quotesOpen: false,
     panelTab: 'notes',
@@ -49,9 +64,9 @@
     popoverCommentId: '',
     popoverEditing: false,
     pendingOpenPopoverId: '',
+    pendingJump: null,
     markerPositions: [],
     renderedMarkers: [],
-    stagedCommentIds: new Set(),
     conversations: [],
     sendingToAgent: false,
     restartingServer: false,
@@ -61,8 +76,7 @@
     closedDocs: [],
     tabsUiLoadedKey: '',
     pendingDispatchIds: null,
-    dragCropActive: false,
-    auxClientId: `aux-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+    dragCropActive: false
   };
 
   const els = {
@@ -144,13 +158,31 @@
   };
 
   let toastTimer = null;
-  function showToast(msg, isError = false) {
-    els.toast.textContent = msg;
-    els.toast.style.color = isError ? 'var(--brk-red)' : 'var(--brk-green)';
-    els.toast.style.borderColor = isError ? 'var(--brk-red)' : 'var(--brk-green)';
+  function showToast(msg, isError = false, opts = null) {
+    const options = typeof isError === 'object' && isError !== null ? isError : opts || {};
+    const errFlag = typeof isError === 'boolean' ? isError : Boolean(options.isError);
+    els.toast.innerHTML = '';
+    const textSpan = document.createElement('span');
+    textSpan.textContent = msg;
+    els.toast.appendChild(textSpan);
+    if (options.actionLabel && typeof options.onAction === 'function') {
+      const actBtn = document.createElement('button');
+      actBtn.type = 'button';
+      actBtn.className = 'toast-undo-btn';
+      actBtn.textContent = options.actionLabel;
+      actBtn.addEventListener('click', () => {
+        clearTimeout(toastTimer);
+        els.toast.classList.add('hidden');
+        options.onAction();
+      });
+      els.toast.appendChild(actBtn);
+    }
+    els.toast.style.color = errFlag ? 'var(--brk-red)' : 'var(--brk-green)';
+    els.toast.style.borderColor = errFlag ? 'var(--brk-red)' : 'var(--brk-green)';
     els.toast.classList.remove('hidden');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => els.toast.classList.add('hidden'), 2800);
+    const ms = Number(options.durationMs) > 0 ? Number(options.durationMs) : 2800;
+    toastTimer = setTimeout(() => els.toast.classList.add('hidden'), ms);
   }
 
   function esc(s) {
@@ -416,8 +448,8 @@
 
   async function apiPost(pathAndQuery, payload) {
     const headers = { 'Content-Type': 'application/json' };
-    if (isBrowserPortal && portalCfg?.portalToken) {
-      headers['X-Briskli-Portal-Token'] = portalCfg.portalToken;
+    if (isBrowserPortal && portalToken) {
+      headers['X-Briskli-Portal-Token'] = portalToken;
     }
     const f = !isBrowserPortal && window.sidecar?.fetch ? window.sidecar.fetch.bind(window.sidecar) : fetch;
     const res = await f(pathAndQuery, {
@@ -906,54 +938,108 @@
     });
   }
 
+  function openClusterPopover(cluster) {
+    if (!cluster || !Array.isArray(cluster.items) || !cluster.items.length) return;
+    state.popoverCommentId = '';
+    state.popoverEditing = false;
+    const rowsHtml = cluster.items
+      .map((m) => {
+        const noteObj = state.notes.find((x) => x.id === m.id);
+        const st = itemStatus(noteObj);
+        const preview = esc((noteObj?.note || noteObj?.proposedText || '').slice(0, 72));
+        return (
+          `<button type="button" class="dropdown-item" data-cluster-pick="${esc(m.id)}">` +
+          `<span>#${m.index} <span class="item-status-tag ${st}">${st}</span> ${preview || '(No text)'}</span>` +
+          `<span class="dropdown-hint">Open</span>` +
+          `</button>`
+        );
+      })
+      .join('');
+    els.commentPopover.innerHTML =
+      `<div class="popover-head">` +
+      `<span class="note-loc">Clustered Comments (${cluster.items.length})</span>` +
+      `<button type="button" class="btn btn-sm" id="pop-close" aria-label="Close comment cluster">Close</button>` +
+      `</div>` +
+      `<div class="notes-list">${rowsHtml}</div>`;
+    els.commentPopover.classList.remove('hidden');
+    positionCommentPopover({ left: cluster.left, top: cluster.top });
+    $('pop-close')?.addEventListener('click', () => closeCommentPopover());
+    els.commentPopover.querySelectorAll('[data-cluster-pick]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openCommentPopover(btn.dataset.clusterPick);
+      });
+    });
+  }
+
   function renderMarkerBadges(positions) {
     state.markerPositions = Array.isArray(positions) ? positions : [];
-    const wrapW = els.docWrap.clientWidth || 800;
-    const wrapH = els.docWrap.clientHeight || 600;
+    const layerW = els.markersLayer.clientWidth || Math.max(200, (els.docWrap.clientWidth || 800) - 22);
+    const layerH = els.markersLayer.clientHeight || els.docWrap.clientHeight || 600;
     const visible = state.markerPositions
       .filter((p) => p && p.visible)
       .slice()
       .sort((a, b) => (a.top - b.top) || (a.index - b.index));
 
-    const placed = [];
-    let lastTop = -Infinity;
+    const clusters = [];
     for (const p of visible) {
-      let y = Math.max(4, Math.min(wrapH - 28, Math.round(p.top)));
-      if (y - lastTop < 26) {
-        y = lastTop + 26;
+      const clampedY = Math.max(4, Math.min(layerH - 30, Math.round(p.top)));
+      const prev = clusters[clusters.length - 1];
+      if (prev && Math.abs(clampedY - prev.top) < 20) {
+        prev.items.push({ id: p.id, index: p.index });
+      } else {
+        const rightAnchor = Number.isFinite(p.right) ? p.right + 8 : layerW - 52;
+        const x = Math.max(8, Math.min(layerW - 54, Math.round(rightAnchor)));
+        clusters.push({
+          top: clampedY,
+          left: x,
+          items: [{ id: p.id, index: p.index }]
+        });
       }
-      if (y > wrapH - 26) continue;
-      lastTop = y;
-      const rightAnchor = Number.isFinite(p.right) ? p.right + 8 : wrapW - 48;
-      const x = Math.max(8, Math.min(wrapW - 46, Math.round(rightAnchor)));
-      placed.push({ id: p.id, index: p.index, left: x, top: y });
     }
 
-    state.renderedMarkers = placed;
+    const rendered = [];
+    for (const cl of clusters) {
+      rendered.push({
+        id: cl.items[0].id,
+        index: cl.items[0].index,
+        left: cl.left,
+        top: cl.top,
+        items: cl.items
+      });
+    }
+
+    state.renderedMarkers = rendered;
     els.markersLayer.innerHTML = '';
-    for (const m of placed) {
+    for (const cl of rendered) {
+      const isCluster = cl.items.length > 1;
+      const isActive = cl.items.some((it) => it.id === state.activeCommentId);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `marker-badge${m.id === state.activeCommentId ? ' active' : ''}`;
-      btn.dataset.markerId = m.id;
-      btn.setAttribute('aria-label', `Open comment #${m.index}`);
-      btn.textContent = `#${m.index}`;
-      btn.style.left = `${m.left}px`;
-      btn.style.top = `${m.top}px`;
+      btn.className = `marker-badge${isCluster ? ' cluster' : ''}${isActive ? ' active' : ''}`;
+      btn.dataset.markerId = cl.id;
+      btn.setAttribute(
+        'aria-label',
+        isCluster ? `Open ${cl.items.length} clustered comments starting at #${cl.index}` : `Open comment #${cl.index}`
+      );
+      btn.textContent = isCluster ? `+${cl.items.length}` : `#${cl.index}`;
+      btn.style.left = `${cl.left}px`;
+      btn.style.top = `${cl.top}px`;
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        if (state.popoverCommentId === m.id && !els.commentPopover.classList.contains('hidden')) {
+        if (isCluster) {
+          openClusterPopover(cl);
+        } else if (state.popoverCommentId === cl.id && !els.commentPopover.classList.contains('hidden')) {
           closeCommentPopover();
         } else {
-          openCommentPopover(m.id);
+          openCommentPopover(cl.id);
         }
       });
       els.markersLayer.appendChild(btn);
     }
 
     if (state.pendingOpenPopoverId) {
-      const targetMarker = placed.find((m) => m.id === state.pendingOpenPopoverId);
-      if (targetMarker) {
+      const targetCluster = rendered.find((m) => m.items.some((it) => it.id === state.pendingOpenPopoverId));
+      if (targetCluster) {
         const openId = state.pendingOpenPopoverId;
         state.pendingOpenPopoverId = '';
         openCommentPopover(openId);
@@ -961,9 +1047,9 @@
     }
 
     if (state.popoverCommentId && !els.commentPopover.classList.contains('hidden')) {
-      const activeMarker = placed.find((m) => m.id === state.popoverCommentId);
-      if (activeMarker) {
-        positionCommentPopover(activeMarker);
+      const activeCluster = rendered.find((m) => m.items.some((it) => it.id === state.popoverCommentId));
+      if (activeCluster) {
+        positionCommentPopover(activeCluster);
       } else if (!state.popoverEditing) {
         const note = state.notes.find((x) => x.id === state.popoverCommentId);
         if (note && (note.selector || note.quote)) {
@@ -1047,22 +1133,25 @@
         `</div>`;
     } else {
       const bodyHtml = renderFormattedCommentHtml(n.note || n.proposedText || '');
+      const st = itemStatus(n);
+      const nextSt = st === 'resolved' ? 'open' : 'resolved';
       els.commentPopover.innerHTML =
         `<div class="popover-head">` +
-        `<span class="note-loc">#${idx + 1} · ${esc(n.doc)}${sec}</span>` +
+        `<span class="note-loc">#${idx + 1} · ${esc(n.doc)}${sec} <span class="item-status-tag ${st}">${st}</span></span>` +
         `<button type="button" class="btn btn-sm" id="pop-close" aria-label="Close comment">Close</button>` +
         `</div>` +
         quoteHtml +
         `<div class="note-body" id="pop-body" title="Double-click to edit">${bodyHtml || '<em class="ph-detail">(No text)</em>'}</div>` +
         `<div class="popover-foot">` +
         `<button type="button" class="btn btn-sm" id="pop-edit">Edit</button>` +
+        `<button type="button" class="btn btn-sm" id="pop-status" data-next-st="${nextSt}">${st === 'resolved' ? 'Reopen' : 'Resolve'}</button>` +
         `<button type="button" class="btn btn-primary btn-sm" id="pop-send" title="Review and send this comment to Agent">Send...</button>` +
         `<button type="button" class="btn btn-sm btn-danger" id="pop-del">Delete</button>` +
         `</div>`;
     }
 
     els.commentPopover.classList.remove('hidden');
-    const markerPos = state.renderedMarkers.find((m) => m.id === n.id) || null;
+    const markerPos = state.renderedMarkers.find((m) => m.id === n.id || (m.items && m.items.some((it) => it.id === n.id))) || null;
     positionCommentPopover(markerPos);
 
     $('pop-close')?.addEventListener('click', () => closeCommentPopover({ restoreMarkerFocus: true }));
@@ -1085,10 +1174,18 @@
     } else {
       $('pop-edit')?.addEventListener('click', () => openCommentPopover(n.id, { startEditing: true }));
       $('pop-body')?.addEventListener('dblclick', () => openCommentPopover(n.id, { startEditing: true }));
+      $('pop-status')?.addEventListener('click', async () => {
+        const nextSt = $('pop-status')?.dataset?.nextSt || 'resolved';
+        n.status = nextSt;
+        n.updatedAt = new Date().toISOString();
+        await saveNotesToBackend();
+        openCommentPopover(n.id, { startEditing: false });
+      });
       $('pop-send')?.addEventListener('click', () => {
         openSendDrawer({
           text: compileSingleCommentPrompt(n, idx),
-          label: `Comment #${idx + 1} (${n.doc}) — read or edit before sending`
+          label: `Comment #${idx + 1} (${n.doc}) — read or edit before sending`,
+          dispatchedIds: { noteIds: [n.id] }
         });
       });
       $('pop-del')?.addEventListener('click', async () => {
@@ -1126,8 +1223,44 @@
     return list.filter((it) => itemStatus(it) === filterMode);
   }
 
+  function phScopedKey(docPath, rawKey) {
+    const cleanKey = String(rawKey || '');
+    if (!docPath || cleanKey.includes('::')) return cleanKey;
+    return `${docPath}::${cleanKey}`;
+  }
+
+  function getFilledPlaceholderEntries() {
+    const out = [];
+    const seen = new Set();
+    for (const ph of state.placeholders || []) {
+      const scoped = phScopedKey(state.doc, ph.key);
+      const val = String(state.placeholderValues?.[scoped] ?? state.placeholderValues?.[ph.key] ?? '').trim();
+      if (val) {
+        seen.add(scoped);
+        seen.add(ph.key);
+        out.push({ key: scoped, doc: state.doc, field: ph.field || ph.key, value: val });
+      }
+    }
+    for (const [k, rawV] of Object.entries(state.placeholderValues || {})) {
+      if (seen.has(k)) continue;
+      const val = String(rawV || '').trim();
+      if (!val) continue;
+      const meta = state.placeholderMetaByKey[k] || null;
+      const sep = k.indexOf('::');
+      const docPart = sep > 0 ? k.slice(0, sep) : '';
+      const rawPart = sep > 0 ? k.slice(sep + 2) : k;
+      out.push({
+        key: k,
+        doc: meta?.doc || docPart,
+        field: meta?.field || rawPart,
+        value: val
+      });
+    }
+    return out;
+  }
+
   function updateCounts() {
-    const filledPh = Object.values(state.placeholderValues || {}).filter((v) => String(v || '').trim()).length;
+    const filledPh = getFilledPlaceholderEntries().length;
     const openNotesCount = state.notes.filter((n) => itemStatus(n) === 'open').length + filledPh;
     const openQuotesCount = state.quotes.filter((q) => itemStatus(q) === 'open').length;
     const grandOpenTotal = openNotesCount + openQuotesCount;
@@ -1141,33 +1274,58 @@
     els.btnSendTop.textContent = grandOpenTotal > 0 ? `Send to Agent (${grandOpenTotal})` : 'Send to Agent';
   }
 
+  function dispatchPendingJumpToFrame(pending) {
+    if (!pending || !pending.item) return;
+    const item = pending.item;
+    if (pending.fallbackTimer) {
+      clearTimeout(pending.fallbackTimer);
+      pending.fallbackTimer = null;
+    }
+    if (pending.openPopover) {
+      state.pendingOpenPopoverId = item.id;
+    }
+    postToFrame({
+      type: 'BRISKLI_JUMP_TO',
+      id: item.id,
+      selector: item.selector || '',
+      quote: item.quote || '',
+      textOffset: typeof item.textOffset === 'number' ? item.textOffset : -1,
+      bodyTextOffset: typeof item.bodyTextOffset === 'number' ? item.bodyTextOffset : -1
+    });
+    if (pending.openPopover) {
+      setTimeout(() => {
+        if (state.pendingOpenPopoverId === item.id) {
+          state.pendingOpenPopoverId = '';
+          openCommentPopover(item.id);
+        }
+      }, 420);
+    }
+  }
+
   async function jumpToAnchoredItem(item, { openPopover = false } = {}) {
     if (!item) return;
-    const sendJump = () => {
-      postToFrame({
-        type: 'BRISKLI_JUMP_TO',
-        id: item.id,
-        selector: item.selector || '',
-        quote: item.quote || '',
-        textOffset: typeof item.textOffset === 'number' ? item.textOffset : -1,
-        bodyTextOffset: typeof item.bodyTextOffset === 'number' ? item.bodyTextOffset : -1
-      });
-      if (openPopover) {
-        setTimeout(() => {
-          if (state.pendingOpenPopoverId === item.id) {
-            state.pendingOpenPopoverId = '';
-            openCommentPopover(item.id);
-          }
-        }, 360);
-      }
-    };
+    if (state.pendingJump?.fallbackTimer) {
+      clearTimeout(state.pendingJump.fallbackTimer);
+    }
+    state.pendingJump = null;
+
     if (item.doc && item.doc !== state.doc) {
       if (openPopover) state.pendingOpenPopoverId = item.id;
+      const pending = {
+        item,
+        targetDoc: item.doc,
+        openPopover,
+        fallbackTimer: setTimeout(() => {
+          if (state.pendingJump === pending) {
+            state.pendingJump = null;
+            dispatchPendingJumpToFrame(pending);
+          }
+        }, 1500)
+      };
+      state.pendingJump = pending;
       await loadDocument(item.doc, '');
-      setTimeout(sendJump, 220);
     } else if (item.selector || item.quote) {
-      if (openPopover) state.pendingOpenPopoverId = item.id;
-      sendJump();
+      dispatchPendingJumpToFrame({ item, openPopover, fallbackTimer: null });
     } else if (openPopover) {
       openCommentPopover(item.id);
     }
@@ -1450,12 +1608,14 @@
     } else {
       els.placeholdersList.innerHTML = state.placeholders
         .map((ph) => {
-          const val = state.placeholderValues[ph.key] || '';
+          const scopedKey = phScopedKey(state.doc, ph.key);
+          state.placeholderMetaByKey[scopedKey] = { doc: state.doc, field: ph.field, detail: ph.detail };
+          const val = state.placeholderValues[scopedKey] ?? state.placeholderValues[ph.key] ?? '';
           return (
             `<div class="note-card">` +
             `<div class="note-head"><strong>${esc(ph.field)}</strong><span class="meta-pill warn">${esc(ph.status)}</span></div>` +
             `<div class="ph-detail">${esc(ph.detail)}</div>` +
-            `<input type="text" class="ph-input" data-ph-key="${esc(ph.key)}" value="${esc(val)}" placeholder="Enter confirmed client value...">` +
+            `<input type="text" class="ph-input" data-ph-key="${esc(scopedKey)}" data-ph-legacy="${esc(ph.key)}" value="${esc(val)}" placeholder="Enter confirmed client value...">` +
             `</div>`
           );
         })
@@ -1464,10 +1624,15 @@
       let phTimer = null;
       els.placeholdersList.querySelectorAll('[data-ph-key]').forEach((inp) => {
         inp.addEventListener('input', () => {
-          state.placeholderValues[inp.dataset.phKey] = inp.value;
+          const scopedKey = inp.dataset.phKey;
+          const legacyKey = inp.dataset.phLegacy;
+          state.placeholderValues[scopedKey] = inp.value;
+          if (legacyKey && legacyKey !== scopedKey && legacyKey in state.placeholderValues) {
+            delete state.placeholderValues[legacyKey];
+          }
           updateCounts();
           clearTimeout(phTimer);
-          phTimer = setTimeout(() => saveNotesToBackend(), 450);
+          phTimer = setTimeout(() => saveNotesToBackend({ skipNotesRender: true }), 450);
         });
       });
     }
@@ -1493,7 +1658,7 @@
     syncCommentsToIframe();
   }
 
-  async function saveNotesToBackend() {
+  async function saveNotesToBackend({ skipNotesRender = false } = {}) {
     try {
       const q = queryParamsWithContext();
       await apiPost(`/api/notes?${q.toString()}`, {
@@ -1505,9 +1670,80 @@
     } catch (err) {
       showToast(`Save error: ${err.message}`, true);
     }
-    renderNotesPanel();
+    if (!skipNotesRender) {
+      renderNotesPanel();
+    } else {
+      updateCounts();
+    }
     renderQuotesPanel();
     syncCommentsToIframe();
+  }
+
+  let auditDrawerEl = null;
+  function ensureAuditDrawer() {
+    if (auditDrawerEl) return auditDrawerEl;
+    auditDrawerEl = document.createElement('section');
+    auditDrawerEl.id = 'audit-findings-drawer';
+    auditDrawerEl.className = 'audit-drawer hidden';
+    auditDrawerEl.setAttribute('aria-label', 'Live Governance Audit Findings');
+    els.banner.parentNode.insertBefore(auditDrawerEl, els.banner);
+    return auditDrawerEl;
+  }
+
+  function renderAuditDrawer() {
+    const drawer = ensureAuditDrawer();
+    drawer.classList.toggle('hidden', !state.auditDrawerOpen);
+    els.auditPill?.setAttribute('aria-expanded', state.auditDrawerOpen ? 'true' : 'false');
+    if (!state.auditDrawerOpen) return;
+    const d = state.audit;
+    if (!d) {
+      drawer.innerHTML =
+        `<div class="notes-head">` +
+        `<span class="quotes-panel-title">Governance Audit</span>` +
+        `<div class="action-cluster">` +
+        `<button type="button" class="btn btn-sm" id="btn-rerun-audit">Re-Run Audit</button>` +
+        `<button type="button" class="btn btn-sm" id="btn-close-audit">Close</button>` +
+        `</div></div>` +
+        `<div class="notes-empty">Audit data unavailable for this workspace.</div>`;
+    } else {
+      const findings = Array.isArray(d.findings) ? d.findings : [];
+      const findingsHtml = findings.length
+        ? findings
+            .map(
+              (f) =>
+                `<div class="audit-finding-card sev-${esc(String(f.severity || 'medium').toLowerCase())}">` +
+                `<div class="note-head">` +
+                `<span class="note-loc">[${esc(f.severity)}] ${esc(f.title || f.id)}</span>` +
+                `<span class="meta-pill">${esc(f.pillar || 'audit')}${f.selector ? ` · ${esc(f.selector)}` : ''}</span>` +
+                `</div>` +
+                `<div class="ph-detail">${esc(f.detail || '')}</div>` +
+                `</div>`
+            )
+            .join('')
+        : `<div class="notes-empty">Zero governance findings — all checks passed (${esc(String(d.overallScore))} ${esc(d.grade)}).</div>`;
+      drawer.innerHTML =
+        `<div class="notes-head">` +
+        `<div class="audit-summary-row">` +
+        `<span class="quotes-panel-title">${esc(d.stageLabel || d.stage || 'Stage')} · v${esc(d.semver)} · ${esc(String(d.overallScore))} ${esc(d.grade)}</span>` +
+        `<span class="meta-pill">${esc(d.engine || 'audit')} (${esc(String(d.elapsedMs || 0))}ms)</span>` +
+        `<span class="meta-pill ${d.tkgPass === false ? 'bad' : d.tkgPass ? 'ok' : ''}">TKG: ${esc(d.tkgSummary || 'N/A')}</span>` +
+        `<span class="meta-pill ${d.sealPass === false ? 'bad' : d.sealPass ? 'ok' : ''}">Seal: ${esc(d.sealSummary || 'N/A')}</span>` +
+        `</div>` +
+        `<div class="action-cluster">` +
+        `<button type="button" class="btn btn-sm btn-primary" id="btn-rerun-audit">Re-Run Audit</button>` +
+        `<button type="button" class="btn btn-sm" id="btn-close-audit">Close</button>` +
+        `</div></div>` +
+        `<div class="notes-list">${findingsHtml}</div>`;
+    }
+    $('btn-close-audit')?.addEventListener('click', () => {
+      state.auditDrawerOpen = false;
+      renderAuditDrawer();
+      els.auditPill?.focus();
+    });
+    $('btn-rerun-audit')?.addEventListener('click', async () => {
+      await runBackendAudit();
+      renderAuditDrawer();
+    });
   }
 
   async function runBackendAudit() {
@@ -1516,11 +1752,12 @@
       const data = await apiGet(`/api/audit?${q.toString()}`);
       state.audit = data;
       els.auditPill.textContent = `v${data.semver} · ${data.overallScore} ${data.grade}`;
-      els.auditPill.className = 'meta-pill ' + (data.overallScore >= 90 ? 'ok' : data.overallScore >= 75 ? 'warn' : 'bad');
+      els.auditPill.className = 'meta-pill meta-pill-btn ' + (data.overallScore >= 90 ? 'ok' : data.overallScore >= 75 ? 'warn' : 'bad');
     } catch {
       els.auditPill.textContent = 'Audit N/A';
-      els.auditPill.className = 'meta-pill';
+      els.auditPill.className = 'meta-pill meta-pill-btn';
     }
+    if (state.auditDrawerOpen) renderAuditDrawer();
   }
 
   function compileSingleQuotePrompt(q, idx) {
@@ -1534,15 +1771,16 @@
     ].join('\n');
   }
 
-  function compileAllQuotesPrompt() {
-    if (!state.quotes.length) {
+  function compileAllQuotesPrompt({ includeAll = false } = {}) {
+    const list = includeAll ? state.quotes : filterByStatus(state.quotes, 'open');
+    if (!list.length) {
       return `Reviewing \`${state.doc}\` via Briskli 2.0.`;
     }
     const lines = [
-      `# Briskli 2.0 Saved Quotes (${state.quotes.length}) — ${state.workspaceRoot || state.doc}`,
+      `# Briskli 2.0 ${includeAll ? 'All' : 'Open'} Saved Quotes (${list.length}) — ${state.workspaceRoot || state.doc}`,
       ''
     ];
-    state.quotes.forEach((q, i) => {
+    list.forEach((q, i) => {
       const sec = q.section ? ` (${q.section})` : '';
       lines.push(`${i + 1}. \`${q.doc || state.doc}\`${sec}`);
       lines.push(`   > "${q.quote || ''}"`);
@@ -1562,7 +1800,8 @@
     return lines.join('\n');
   }
 
-  function compileCommentsAndMetaPrompt() {
+  function compileCommentsAndMetaPrompt({ includeAll = false } = {}) {
+    const openNotes = includeAll ? state.notes : filterByStatus(state.notes, 'open');
     const lines = [`# Briskli 2.0 Documentation Feedback (${state.workspaceRoot || state.doc})`, ''];
     if (state.signOff) {
       lines.push(`## Stage-Gate Sign-Off Decision`);
@@ -1571,18 +1810,18 @@
       if (state.signOff.notes) lines.push(`- **Notes:** ${state.signOff.notes}`);
       lines.push('');
     }
-    const phFilled = Object.entries(state.placeholderValues || {}).filter(([, v]) => String(v || '').trim());
+    const phFilled = getFilledPlaceholderEntries();
     if (phFilled.length) {
       lines.push(`## Confirmed Placeholder Answers (${phFilled.length})`);
-      phFilled.forEach(([k, v], i) => {
-        const meta = state.placeholders.find((p) => p.key === k);
-        lines.push(`${i + 1}. **${meta?.field || k}:** ${v}`);
+      phFilled.forEach((ph, i) => {
+        const docTag = ph.doc && ph.doc !== state.doc ? `[${ph.doc}] ` : '';
+        lines.push(`${i + 1}. ${docTag}**${ph.field}:** ${ph.value}`);
       });
       lines.push('');
     }
-    if (state.notes.length) {
-      lines.push(`## Quoted Passages & Comments (${state.notes.length})`);
-      state.notes.forEach((n, i) => {
+    if (openNotes.length) {
+      lines.push(`## Quoted Passages & Comments (${openNotes.length})`);
+      openNotes.forEach((n, i) => {
         const sec = n.section ? ` (${n.section})` : '';
         lines.push(`${i + 1}. \`${n.doc}\`${sec}`);
         if (n.quote || n.originalText) lines.push(`   > "${n.quote || n.originalText}"`);
@@ -1595,13 +1834,15 @@
       });
       lines.push('');
     }
-    if (!state.signOff && !phFilled.length && !state.notes.length) {
+    if (!state.signOff && !phFilled.length && !openNotes.length) {
       lines.push(`Reviewing \`${state.doc}\` via Briskli 2.0.`);
     }
     return lines.join('\n');
   }
 
-  function compileStructuredPrompt() {
+  function compileStructuredPrompt({ includeAll = false } = {}) {
+    const openNotes = includeAll ? state.notes : filterByStatus(state.notes, 'open');
+    const openQuotes = includeAll ? state.quotes : filterByStatus(state.quotes, 'open');
     const lines = [`# Briskli 2.0 Documentation Feedback (${state.workspaceRoot || state.doc})`, ''];
     if (state.signOff) {
       lines.push(`## Stage-Gate Sign-Off Decision`);
@@ -1610,27 +1851,27 @@
       if (state.signOff.notes) lines.push(`- **Notes:** ${state.signOff.notes}`);
       lines.push('');
     }
-    const phFilled = Object.entries(state.placeholderValues || {}).filter(([, v]) => String(v || '').trim());
+    const phFilled = getFilledPlaceholderEntries();
     if (phFilled.length) {
       lines.push(`## Confirmed Placeholder Answers (${phFilled.length})`);
-      phFilled.forEach(([k, v], i) => {
-        const meta = state.placeholders.find((p) => p.key === k);
-        lines.push(`${i + 1}. **${meta?.field || k}:** ${v}`);
+      phFilled.forEach((ph, i) => {
+        const docTag = ph.doc && ph.doc !== state.doc ? `[${ph.doc}] ` : '';
+        lines.push(`${i + 1}. ${docTag}**${ph.field}:** ${ph.value}`);
       });
       lines.push('');
     }
-    if (state.quotes.length) {
-      lines.push(`## Saved Quotes (${state.quotes.length})`);
-      state.quotes.forEach((q, i) => {
+    if (openQuotes.length) {
+      lines.push(`## Saved Quotes (${openQuotes.length})`);
+      openQuotes.forEach((q, i) => {
         const sec = q.section ? ` (${q.section})` : '';
         lines.push(`${i + 1}. \`${q.doc}\`${sec}`);
         lines.push(`   > "${q.quote || ''}"`);
       });
       lines.push('');
     }
-    if (state.notes.length) {
-      lines.push(`## Comments (${state.notes.length})`);
-      state.notes.forEach((n, i) => {
+    if (openNotes.length) {
+      lines.push(`## Comments (${openNotes.length})`);
+      openNotes.forEach((n, i) => {
         const sec = n.section ? ` (${n.section})` : '';
         lines.push(`${i + 1}. \`${n.doc}\`${sec}`);
         if (n.quote || n.originalText) lines.push(`   > "${n.quote || n.originalText}"`);
@@ -1643,7 +1884,7 @@
       });
       lines.push('');
     }
-    if (!state.signOff && !phFilled.length && !state.quotes.length && !state.notes.length) {
+    if (!state.signOff && !phFilled.length && !openQuotes.length && !openNotes.length) {
       lines.push(`Reviewing \`${state.doc}\` via Briskli 2.0.`);
     }
     return lines.join('\n');
@@ -1851,210 +2092,16 @@
     return item;
   }
 
-  function buildSidecarViewLink(docPath = state.doc) {
-    const q = new URLSearchParams();
-    if (state.port) q.set('port', state.port);
-    if (docPath) q.set('doc', docPath);
-    return `sidecar://briskli/viewer/?${q.toString()}`;
-  }
-
-  function formatSingleNoteForChat(n, idx) {
-    const sec = n.section ? ` (${n.section})` : '';
-    const loc = `#${idx + 1} · ${n.doc}${sec}`;
-    const body = String(n.note || n.proposedText || '').trim();
-    return body ? `[${loc}]\n${body}` : `[${loc}]`;
-  }
-
-  async function stageAnchorUri(summary, anchorItems = []) {
-    const conv = effectiveConvId();
-    if (conv) {
-      try {
-        const res = await apiPost('/api/stage-comment-anchor', {
-          conversationId: conv,
-          workspaceUri: state.workspaceUri || state.workspaceRoot,
-          workspaceRoot: state.workspaceRoot,
-          port: state.port,
-          doc: state.doc,
-          pageTitle: state.title || state.doc,
-          selection: anchorItems[0]?.quote || '',
-          summary,
-          items: anchorItems
-        });
-        if (res.brainFileUri) return res.brainFileUri;
-      } catch {
-        // fall back to workspace file URI
-      }
-    }
-    return state.fileUri || `file:///${(state.workspaceRoot || state.doc || 'briskli').replace(/\\/g, '/')}`;
-  }
-
-  function deliverArtifactCommentToAuxHost(item) {
-    if (isBrowserPortal || !window.sidecar?.ui?.addArtifactComment) return false;
-    const payload = {
-      ...(item.id ? { id: item.id } : {}),
-      uri: item.uri,
-      comment: item.comment || '',
-      selection: item.selection || '',
-      pageTitle: item.pageTitle || state.doc || 'Briskli 2.0',
-      ...(item.sidecarViewLink ? { sidecarViewLink: item.sidecarViewLink } : {}),
-      ...(item.fallbackConversationId ? { fallbackConversationId: item.fallbackConversationId } : {})
-    };
-    if (item.id && state.stagedCommentIds.has(item.id) && window.sidecar?.ui?.replaceArtifactComment) {
-      window.sidecar.ui.replaceArtifactComment(payload);
-    } else {
-      window.sidecar.ui.addArtifactComment(payload);
-      if (item.id) state.stagedCommentIds.add(item.id);
-    }
-    return true;
-  }
-
-  async function stageItemsToChatInput(items, fallbackText, successLabel) {
-    const conv = effectiveConvId();
-    const anchorItems = items.map((it) => ({
-      doc: it.doc || state.doc,
-      section: it.section || '',
-      quote: it.selection || '',
-      comment: it.comment || ''
-    }));
-    const uri = await stageAnchorUri(fallbackText, anchorItems);
-    const enriched = items.map((it) => ({
-      ...it,
-      uri: it.uri || uri,
-      fallbackConversationId: it.fallbackConversationId || conv
-    }));
-
-    if (!isBrowserPortal && window.sidecar?.ui?.addArtifactComment) {
-      for (const item of enriched) {
-        deliverArtifactCommentToAuxHost(item);
-      }
-      showToast(successLabel);
-      return true;
-    }
-
-    if (isBrowserPortal && fallbackText && navigator.clipboard?.writeText) {
-      navigator.clipboard.writeText(fallbackText).catch(() => {});
-    }
-
-    try {
-      const res = await apiPost('/api/stage-to-chat', {
-        conversationId: conv,
-        workspaceUri: state.workspaceUri || state.workspaceRoot,
-        workspaceRoot: state.workspaceRoot,
-        port: state.port,
-        items: enriched,
-        fallbackText
-      });
-      if (res.mode === 'aux-bridge') {
-        showToast(successLabel);
-      } else {
-        showToast('Copied to clipboard — press Ctrl+V in chat input to review before sending');
-      }
-      return true;
-    } catch (err) {
-      try {
-        await navigator.clipboard.writeText(fallbackText);
-        showToast('Copied to clipboard — press Ctrl+V in chat input to review before sending');
-      } catch {
-        showToast(`Stage to chat failed: ${err.message}`, true);
-      }
-      return false;
-    }
-  }
-
-  async function stageQuoteToChatInput({ quote, section, doc, title }) {
-    const cleanQuote = String(quote || '').trim();
-    if (!cleanQuote) return false;
-    const secLabel = section ? ` (${section})` : '';
-    const item = {
-      id: `briskli-quote-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
-      doc,
-      section: section || '',
-      selection: cleanQuote,
-      comment: `Quoted from \`${doc}\`${secLabel}`,
-      pageTitle: title || (doc + (section ? ` · ${section}` : '')),
-      sidecarViewLink: buildSidecarViewLink(doc),
-      fallbackConversationId: effectiveConvId()
-    };
-    const fallbackText = `> "${cleanQuote}"\n— \`${doc}\`${secLabel}`;
-    return stageItemsToChatInput([item], fallbackText, 'Quote added to chat input (not submitted)');
-  }
-
-  async function stageReviewToChatInput({ singleNote = null, singleIndex = 0 } = {}) {
-    if (singleNote) {
-      const item = {
-        id: singleNote.id,
-        doc: singleNote.doc || state.doc,
-        section: singleNote.section || '',
-        selection: singleNote.quote || `[${singleNote.doc || state.doc}${singleNote.section ? ` · ${singleNote.section}` : ''}]`,
-        comment: formatSingleNoteForChat(singleNote, singleIndex),
-        pageTitle: `${singleNote.doc || state.doc}${singleNote.section ? ` · ${singleNote.section}` : ''}`,
-        sidecarViewLink: buildSidecarViewLink(singleNote.doc || state.doc),
-        fallbackConversationId: effectiveConvId()
-      };
-      const fallbackText = compileSingleCommentPrompt(singleNote, singleIndex);
-      return stageItemsToChatInput([item], fallbackText, `Staged comment #${singleIndex + 1} in chat input (not submitted)`);
-    }
-
-    const items = [];
-    state.notes.forEach((n, idx) => {
-      const docName = n.doc || state.doc;
-      items.push({
-        id: n.id,
-        doc: docName,
-        section: n.section || '',
-        selection: n.quote || `[${docName}${n.section ? ` · ${n.section}` : ''}]`,
-        comment: formatSingleNoteForChat(n, idx),
-        pageTitle: `${docName}${n.section ? ` · ${n.section}` : ''}`,
-        sidecarViewLink: buildSidecarViewLink(docName),
-        fallbackConversationId: effectiveConvId()
-      });
-    });
-
-    const phFilled = Object.entries(state.placeholderValues || {}).filter(([, v]) => String(v || '').trim());
-    if (state.signOff || phFilled.length) {
-      const metaLines = [];
-      if (state.signOff) {
-        metaLines.push(`Stage-Gate Sign-Off: ${state.signOff.status} (${state.signOff.reviewer})`);
-        if (state.signOff.notes) metaLines.push(`Notes: ${state.signOff.notes}`);
-      }
-      if (phFilled.length) {
-        metaLines.push(`Placeholder Answers (${phFilled.length}):`);
-        phFilled.forEach(([k, v], i) => {
-          const meta = state.placeholders.find((p) => p.key === k);
-          metaLines.push(`${i + 1}. ${meta?.field || k}: ${v}`);
-        });
-      }
-      items.push({
-        id: 'briskli-review-meta',
-        doc: state.doc,
-        section: 'Sign-Off & Placeholders',
-        selection: `Stage-Gate Sign-Off & Brief Placeholders (${state.doc})`,
-        comment: metaLines.join('\n'),
-        pageTitle: `${state.doc} · Sign-Off & Placeholders`,
-        sidecarViewLink: buildSidecarViewLink(state.doc),
-        fallbackConversationId: effectiveConvId()
-      });
-    }
-
-    if (!items.length) {
-      items.push({
-        id: `briskli-review-page-${Date.now().toString(36)}`,
-        doc: state.doc,
-        section: '',
-        selection: state.doc || 'Active Document',
-        comment: `Reviewing \`${state.doc}\` via Briskli 2.0.`,
-        pageTitle: state.title || state.doc || 'Briskli 2.0',
-        sidecarViewLink: buildSidecarViewLink(state.doc),
-        fallbackConversationId: effectiveConvId()
-      });
-    }
-
-    const fallbackText = compileStructuredPrompt();
-    const label =
-      items.length === 1
-        ? 'Staged feedback in chat input — review before sending'
-        : `Staged ${items.length} items in chat input — review before sending`;
-    return stageItemsToChatInput(items, fallbackText, label);
+  function clearCurrentAnchorState() {
+    state.selection = '';
+    state.selectionSection = '';
+    state.selectionSelector = '';
+    state.selectionOffset = -1;
+    state.selectionBodyOffset = -1;
+    state.selectionSource = '';
+    state.latchedSelection = null;
+    state.selectionGuardUntil = 0;
+    postToFrame({ type: 'BRISKLI_CLEAR_PICKED_BLOCK' });
   }
 
   function addDraftComment(noteText) {
@@ -2077,16 +2124,125 @@
     return item;
   }
 
-  function clearCurrentAnchorState() {
-    state.selection = '';
-    state.selectionSection = '';
-    state.selectionSelector = '';
-    state.selectionOffset = -1;
-    state.selectionBodyOffset = -1;
-    state.selectionSource = '';
-    state.latchedSelection = null;
-    state.selectionGuardUntil = 0;
-    postToFrame({ type: 'BRISKLI_CLEAR_PICKED_BLOCK' });
+  let stepperPopoverEl = null;
+  function ensureStepperPopover() {
+    if (stepperPopoverEl) return stepperPopoverEl;
+    stepperPopoverEl = document.createElement('div');
+    stepperPopoverEl.id = 'node-stepper-popover';
+    stepperPopoverEl.className = 'node-stepper-popover hidden';
+    stepperPopoverEl.setAttribute('role', 'dialog');
+    stepperPopoverEl.setAttribute('aria-label', 'Document Stepper and Section Outline');
+    document.body.appendChild(stepperPopoverEl);
+    return stepperPopoverEl;
+  }
+
+  function stepDocRelative(delta) {
+    if (!state.docs.length) return;
+    const idx = Math.max(0, state.docs.indexOf(state.doc));
+    const nextIdx = Math.max(0, Math.min(state.docs.length - 1, idx + delta));
+    const nextDoc = state.docs[nextIdx];
+    if (nextDoc && nextDoc !== state.doc) {
+      state.stepperOpen = false;
+      renderStepperPopover();
+      loadDocument(nextDoc, '');
+    }
+  }
+
+  function renderStepperPopover() {
+    const pop = ensureStepperPopover();
+    pop.classList.toggle('hidden', !state.stepperOpen);
+    els.nodePill?.setAttribute('aria-expanded', state.stepperOpen ? 'true' : 'false');
+    if (!state.stepperOpen) return;
+    const pillRect = els.nodePill?.getBoundingClientRect?.();
+    if (pillRect) {
+      pop.style.top = `${Math.round(pillRect.bottom + 6)}px`;
+      pop.style.left = `${Math.max(8, Math.round(pillRect.left))}px`;
+    }
+    const idx = Math.max(0, state.docs.indexOf(state.doc));
+    const total = state.docs.length || 1;
+    const outlineHtml = state.docOutline.length
+      ? state.docOutline
+          .map(
+            (h) =>
+              `<button type="button" class="stepper-outline-item lvl-${esc(h.tag)}" data-outline-sel="${esc(h.selector)}" data-outline-id="${esc(h.id)}">` +
+              `<span class="stepper-tag">${esc(h.tag)}</span>` +
+              `<span class="selection-preview">${esc(h.text)}</span>` +
+              `</button>`
+          )
+          .join('')
+      : '<div class="notes-empty">No H1-H3 headings found in this document.</div>';
+    pop.innerHTML =
+      `<div class="stepper-pop-head">` +
+      `<span>Node [${idx + 1}/${total}] · ${esc(state.doc || '')}</span>` +
+      `<div class="action-cluster">` +
+      `<button type="button" class="btn btn-sm" id="btn-step-prev" ${idx <= 0 ? 'disabled' : ''}>&#9664; Prev</button>` +
+      `<button type="button" class="btn btn-sm" id="btn-step-next" ${idx >= total - 1 ? 'disabled' : ''}>Next &#9654;</button>` +
+      `</div>` +
+      `</div>` +
+      `<div class="stepper-outline-list">${outlineHtml}</div>`;
+    $('btn-step-prev')?.addEventListener('click', () => stepDocRelative(-1));
+    $('btn-step-next')?.addEventListener('click', () => stepDocRelative(1));
+    pop.querySelectorAll('[data-outline-sel]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sel = btn.dataset.outlineSel;
+        const id = btn.dataset.outlineId;
+        if (id) {
+          postToFrame({ type: 'BRISKLI_SCROLL_HASH', hash: id });
+        } else if (sel) {
+          postToFrame({ type: 'BRISKLI_SCROLL_TO_SELECTOR', selector: sel });
+        }
+        state.stepperOpen = false;
+        renderStepperPopover();
+      });
+    });
+  }
+
+  function updateNodeStepperPill(nodeIdxStr, nodeTotalStr) {
+    if (!els.nodePill) return;
+    const totalNum = Math.max(1, Number.parseInt(String(nodeTotalStr || state.docs.length || 1), 10) || 1);
+    const curIdx = Math.max(0, state.docs.indexOf(state.doc));
+    const idxNum = Number.parseInt(String(nodeIdxStr || ''), 10) || (curIdx + 1);
+
+    els.nodePill.className = 'meta-pill meta-pill-btn';
+    els.nodePill.setAttribute('role', 'button');
+    els.nodePill.setAttribute('tabindex', '0');
+    els.nodePill.setAttribute('aria-haspopup', 'dialog');
+    els.nodePill.setAttribute('aria-controls', 'node-stepper-popover');
+    els.nodePill.setAttribute('aria-expanded', state.stepperOpen ? 'true' : 'false');
+    els.nodePill.title = 'Click for H1-H3 section outline or use arrows for Prev/Next document';
+
+    els.nodePill.innerHTML = '';
+    const prevBtn = document.createElement('button');
+    prevBtn.type = 'button';
+    prevBtn.className = 'stepper-mini-btn';
+    prevBtn.textContent = '\u25C0';
+    prevBtn.title = 'Previous document';
+    prevBtn.setAttribute('aria-label', 'Previous document');
+    prevBtn.disabled = curIdx <= 0;
+    prevBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepDocRelative(-1);
+    });
+
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = `[${idxNum}/${totalNum}]`;
+
+    const nextBtn = document.createElement('button');
+    nextBtn.type = 'button';
+    nextBtn.className = 'stepper-mini-btn';
+    nextBtn.textContent = '\u25B6';
+    nextBtn.title = 'Next document';
+    nextBtn.setAttribute('aria-label', 'Next document');
+    nextBtn.disabled = curIdx >= state.docs.length - 1;
+    nextBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      stepDocRelative(1);
+    });
+
+    els.nodePill.appendChild(prevBtn);
+    els.nodePill.appendChild(labelSpan);
+    els.nodePill.appendChild(nextBtn);
+    if (state.stepperOpen) renderStepperPopover();
   }
 
   async function loadDocument(docOverride = state.doc, hashOverride = state.hash, forceReload = false) {
@@ -2114,10 +2270,14 @@
       const data = await apiGet(`/api/doc?${q.toString()}`);
       const rootChanged = data.workspaceRoot && data.workspaceRoot !== state.workspaceRoot;
       state.port = String(data.port || state.port);
+      if (data.pin && !state.pin) state.pin = String(data.pin);
+      if (data.docOrigin) state.docOrigin = String(data.docOrigin);
       state.doc = data.doc;
       state.hash = data.hash || '';
       state.title = data.title || data.doc;
       state.docs = Array.isArray(data.docs) ? data.docs : [data.doc];
+      state.docOutline = [];
+      state.frameViewport = { scrollX: 0, scrollY: 0, innerWidth: 0, innerHeight: 0 };
       state.workspaceRoot = data.workspaceRoot || state.workspaceRoot;
       rememberLastWorkspaceRoot(state.workspaceRoot);
       state.fileUri = data.fileUri || '';
@@ -2132,7 +2292,8 @@
       els.addrPill.textContent = `127.0.0.1:${state.port}`;
       const trustTag = data.pinVerified ? 'PINNED' : data.scannerVerified ? 'CA-VERIFIED' : 'TLS';
       els.cryptoPill.textContent = `${data.kem || 'X25519MLKEM768'} · ${trustTag}`;
-      els.nodePill.textContent = `[${data.nodeIndex || '1'}/${data.nodeTotal || state.docs.length}]`;
+      const computedIdx = String(Math.max(1, state.docs.indexOf(state.doc) + 1));
+      updateNodeStepperPill(data.nodeIndex || computedIdx, data.nodeTotal || String(state.docs.length));
       els.btnSource.disabled = isBrowserPortal || !state.fileUri || !window.sidecar?.ui?.toggleAuxPane;
       els.btnSource.classList.toggle('hidden', isBrowserPortal);
 
@@ -2162,7 +2323,7 @@
 
         els.frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
         els.frame.removeAttribute('srcdoc');
-        els.frame.src = `/__doc?${docQ.toString()}`;
+        els.frame.src = `${state.docOrigin || ''}/__doc?${docQ.toString()}`;
 
         const navQ = new URLSearchParams();
         if (state.port) navQ.set('port', state.port);
@@ -2246,13 +2407,20 @@
   async function runStudioScreenshot(mode) {
     if (!studio) return;
     showToast(`Capturing ${mode} screenshot...`);
+    const frameRect = els.frame.getBoundingClientRect();
+    const frameW = Math.max(320, Math.round(frameRect.width || els.docWrap.clientWidth || window.innerWidth || 1440));
+    const frameH = Math.max(240, Math.round(frameRect.height || els.docWrap.clientHeight || window.innerHeight || 900));
     const q = queryParamsWithContext();
     const res = await apiPost(`/api/studio/screenshot?${q.toString()}`, {
       mode: mode === 'drag' ? 'viewport' : mode,
       doc: state.doc,
       port: state.port,
       viewportWidth: Math.max(800, window.innerWidth || 1440),
-      viewportHeight: Math.max(600, window.innerHeight || 900)
+      viewportHeight: Math.max(600, window.innerHeight || 900),
+      frameWidth: frameW,
+      frameHeight: frameH,
+      scrollX: state.frameViewport?.scrollX || 0,
+      scrollY: state.frameViewport?.scrollY || 0
     });
     if (mode !== 'drag') {
       await studio.loadExternalImage(res.dataUrl, {
@@ -2309,14 +2477,23 @@
         showToast('Region too small — drag a box >= 12px', true);
         return;
       }
+      const curFrameRect = els.frame.getBoundingClientRect();
+      const relLeft = Math.max(0, rx - curFrameRect.left);
+      const relTop = Math.max(0, ry - curFrameRect.top);
+      const relRight = Math.min(curFrameRect.width || frameW, (rx + rw) - curFrameRect.left);
+      const relBottom = Math.min(curFrameRect.height || frameH, (ry + rh) - curFrameRect.top);
+      const relW = Math.max(12, relRight - relLeft);
+      const relH = Math.max(12, relBottom - relTop);
       const img = new Image();
       img.onload = async () => {
-        const scaleX = (img.naturalWidth || res.width || window.innerWidth) / Math.max(1, window.innerWidth);
-        const scaleY = (img.naturalHeight || res.height || window.innerHeight) / Math.max(1, window.innerHeight);
-        const sx = Math.max(0, Math.round(rx * scaleX));
-        const sy = Math.max(0, Math.round(ry * scaleY));
-        const sw = Math.max(16, Math.min((img.naturalWidth || res.width) - sx, Math.round(rw * scaleX)));
-        const sh = Math.max(16, Math.min((img.naturalHeight || res.height) - sy, Math.round(rh * scaleY)));
+        const natW = img.naturalWidth || res.frameWidth || res.width || frameW;
+        const natH = img.naturalHeight || res.frameHeight || res.height || frameH;
+        const scaleX = natW / Math.max(1, curFrameRect.width || frameW);
+        const scaleY = natH / Math.max(1, curFrameRect.height || frameH);
+        const sx = Math.max(0, Math.min(natW - 16, Math.round(relLeft * scaleX)));
+        const sy = Math.max(0, Math.min(natH - 16, Math.round(relTop * scaleY)));
+        const sw = Math.max(16, Math.min(natW - sx, Math.round(relW * scaleX)));
+        const sh = Math.max(16, Math.min(natH - sy, Math.round(relH * scaleY)));
         const c = document.createElement('canvas');
         c.width = sw;
         c.height = sh;
@@ -2432,6 +2609,18 @@
     }
     if (studio?.isOpen?.()) {
       studio.closeStudio();
+      return;
+    }
+    if (state.stepperOpen) {
+      state.stepperOpen = false;
+      renderStepperPopover();
+      els.nodePill?.focus();
+      return;
+    }
+    if (state.auditDrawerOpen) {
+      state.auditDrawerOpen = false;
+      renderAuditDrawer();
+      els.auditPill?.focus();
       return;
     }
     if (state.quotesOpen) {
@@ -2603,10 +2792,13 @@
       showToast('No quotes saved yet.', true);
       return;
     }
+    const openQuotes = filterByStatus(state.quotes, 'open');
+    const useAll = openQuotes.length === 0;
+    const list = useAll ? state.quotes : openQuotes;
     openSendDrawer({
-      text: compileAllQuotesPrompt(),
-      label: `All saved quotes (${state.quotes.length}) — read or edit before sending`,
-      dispatchedIds: { quoteIds: getOpenQuoteIds() }
+      text: compileAllQuotesPrompt({ includeAll: useAll }),
+      label: `${useAll ? 'All' : 'Open'} saved quotes (${list.length}) — read or edit before sending`,
+      dispatchedIds: { quoteIds: list.map((q) => q.id) }
     });
   }
 
@@ -2662,10 +2854,37 @@
   els.btnSendQuotesTop.addEventListener('click', openAllQuotesInSendDrawer);
   els.btnSendAllQuotes.addEventListener('click', openAllQuotesInSendDrawer);
   els.btnCopyQuotes.addEventListener('click', () => copyTextWithFallback(compileAllQuotesPrompt(), 'Copied quotes to clipboard'));
+  let clearQuotesConfirmTimer = null;
   els.btnClearQuotes.addEventListener('click', async () => {
+    if (!state.quotes.length) {
+      showToast('No quotes to clear.');
+      return;
+    }
+    if (els.btnClearQuotes.dataset.confirmClear !== '1') {
+      els.btnClearQuotes.dataset.confirmClear = '1';
+      els.btnClearQuotes.textContent = 'Confirm Clear?';
+      clearTimeout(clearQuotesConfirmTimer);
+      clearQuotesConfirmTimer = setTimeout(() => {
+        delete els.btnClearQuotes.dataset.confirmClear;
+        els.btnClearQuotes.textContent = 'Clear';
+      }, 4000);
+      return;
+    }
+    clearTimeout(clearQuotesConfirmTimer);
+    delete els.btnClearQuotes.dataset.confirmClear;
+    els.btnClearQuotes.textContent = 'Clear';
+    const prevQuotes = state.quotes.map((q) => ({ ...q }));
     state.quotes = [];
     await saveNotesToBackend();
-    showToast('Cleared saved quotes');
+    showToast(`Cleared ${prevQuotes.length} quote(s)`, false, {
+      actionLabel: 'Undo',
+      durationMs: 8000,
+      onAction: async () => {
+        state.quotes = prevQuotes;
+        await saveNotesToBackend();
+        showToast(`Restored ${prevQuotes.length} quote(s)`);
+      }
+    });
   });
 
   [els.ptabNotes, els.ptabPlaceholders].forEach((tabBtn) => {
@@ -2695,38 +2914,82 @@
         await saveNotesToBackend();
       }
     }
-    const itemCount = state.notes.length + state.quotes.length;
+    const openNoteIds = getOpenNoteIds();
+    const openQuoteIds = getOpenQuoteIds();
+    const itemCount = openNoteIds.length + openQuoteIds.length + getFilledPlaceholderEntries().length;
     openSendDrawer({
       text: compileStructuredPrompt(),
-      label: `Review & edit feedback (${itemCount} item${itemCount === 1 ? '' : 's'}) before sending`,
-      dispatchedIds: { noteIds: getOpenNoteIds(), quoteIds: getOpenQuoteIds() }
+      label: `Review & edit open feedback (${itemCount} item${itemCount === 1 ? '' : 's'}) before sending`,
+      dispatchedIds: { noteIds: openNoteIds, quoteIds: openQuoteIds }
     });
   });
 
   els.btnSendAgent.addEventListener('click', () => {
+    const openNoteIds = getOpenNoteIds();
     openSendDrawer({
       text: compileCommentsAndMetaPrompt(),
-      label: `Review all ${state.notes.length} comment(s) before sending to Agent`,
-      dispatchedIds: { noteIds: getOpenNoteIds() }
+      label: `Review ${openNoteIds.length} open comment(s) before sending to Agent`,
+      dispatchedIds: { noteIds: openNoteIds }
     });
   });
 
   els.btnCopyPrompt.addEventListener('click', () => copyTextWithFallback(compileStructuredPrompt(), 'Copied feedback to clipboard'));
 
+  let clearNotesConfirmTimer = null;
   els.btnClearNotes.addEventListener('click', async () => {
+    const hasAny =
+      state.notes.length > 0 ||
+      Object.values(state.placeholderValues || {}).some((v) => String(v || '').trim()) ||
+      Boolean(state.signOff);
+    if (!hasAny) {
+      showToast('No comments or placeholders to clear.');
+      return;
+    }
+    if (els.btnClearNotes.dataset.confirmClear !== '1') {
+      els.btnClearNotes.dataset.confirmClear = '1';
+      els.btnClearNotes.textContent = 'Confirm Clear?';
+      clearTimeout(clearNotesConfirmTimer);
+      clearNotesConfirmTimer = setTimeout(() => {
+        delete els.btnClearNotes.dataset.confirmClear;
+        els.btnClearNotes.textContent = 'Clear';
+      }, 4000);
+      return;
+    }
+    clearTimeout(clearNotesConfirmTimer);
+    delete els.btnClearNotes.dataset.confirmClear;
+    els.btnClearNotes.textContent = 'Clear';
+
+    const snapshot = {
+      notes: state.notes.map((n) => ({ ...n })),
+      placeholderValues: { ...(state.placeholderValues || {}) },
+      signOff: state.signOff ? { ...state.signOff } : null
+    };
     state.notes = [];
     state.placeholderValues = {};
     state.signOff = null;
     state.editingNoteId = '';
     closeCommentPopover();
     await saveNotesToBackend();
-    showToast('Cleared saved comments');
+    showToast(`Cleared ${snapshot.notes.length} comment(s)`, false, {
+      actionLabel: 'Undo',
+      durationMs: 8000,
+      onAction: async () => {
+        state.notes = snapshot.notes;
+        state.placeholderValues = snapshot.placeholderValues;
+        state.signOff = snapshot.signOff;
+        await saveNotesToBackend();
+        showToast('Restored cleared comments & answers');
+      }
+    });
   });
 
   els.btnSignoff.addEventListener('click', () => {
     els.signoffMeta.textContent = `${state.workspaceRoot || state.doc} · ${state.audit ? `v${state.audit.semver}` : 'Stage 0'}`;
     els.soNotes.value = state.signOff?.notes || '';
     if (state.signOff?.reviewer) els.soReviewer.value = state.signOff.reviewer;
+    const savedStatus = state.signOff?.status || 'APPROVED_ADVANCE_STAGE';
+    const matchingRadio = document.querySelector(`input[name="so_status"][value="${CSS.escape(savedStatus)}"]`);
+    if (matchingRadio) matchingRadio.checked = true;
     els.signoffBg.classList.remove('hidden');
     els.soNotes.focus();
   });
@@ -2755,7 +3018,8 @@
     await saveNotesToBackend();
     openSendDrawer({
       text: compileStructuredPrompt(),
-      label: `Stage-Gate Sign-Off (${state.signOff.status}) — review & confirm send`
+      label: `Stage-Gate Sign-Off (${state.signOff.status}) — review & confirm send`,
+      dispatchedIds: { noteIds: getOpenNoteIds(), quoteIds: getOpenQuoteIds() }
     });
   });
 
@@ -2833,7 +3097,8 @@
       }
 
       if (res.port) state.port = String(res.port);
-      state.pin = '';
+      state.pin = res.pin ? String(res.pin) : '';
+      if (res.docOrigin) state.docOrigin = String(res.docOrigin);
       if (res.workspaceRoot) {
         state.workspaceRoot = res.workspaceRoot;
         rememberLastWorkspaceRoot(state.workspaceRoot);
@@ -2877,7 +3142,42 @@
     }
   });
 
+  els.auditPill?.setAttribute('role', 'button');
+  els.auditPill?.setAttribute('tabindex', '0');
+  els.auditPill?.setAttribute('aria-haspopup', 'region');
+  els.auditPill?.setAttribute('aria-controls', 'audit-findings-drawer');
+  els.auditPill?.setAttribute('aria-expanded', 'false');
+  els.auditPill?.classList.add('meta-pill-btn');
+
+  const toggleAuditDrawer = () => {
+    state.auditDrawerOpen = !state.auditDrawerOpen;
+    renderAuditDrawer();
+  };
+  els.auditPill?.addEventListener('click', toggleAuditDrawer);
+  els.auditPill?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleAuditDrawer();
+    }
+  });
+
+  const toggleStepperPopover = () => {
+    state.stepperOpen = !state.stepperOpen;
+    renderStepperPopover();
+  };
+  els.nodePill?.addEventListener('click', toggleStepperPopover);
+  els.nodePill?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggleStepperPopover();
+    }
+  });
+
   document.addEventListener('pointerdown', (e) => {
+    if (state.stepperOpen && !e.target.closest('#node-stepper-popover') && !e.target.closest('#node-pill')) {
+      state.stepperOpen = false;
+      renderStepperPopover();
+    }
     if (els.imageMenuDropdown && !els.imageMenuDropdown.classList.contains('hidden')) {
       if (!e.target.closest('.menu-dropdown-wrap')) {
         closeImageMenu();
@@ -2944,6 +3244,7 @@
 
   window.addEventListener('resize', () => {
     renderMarkerBadges(state.markerPositions);
+    postToFrame({ type: 'BRISKLI_QUERY_SELECTION' });
   });
 
   window.addEventListener('mouseup', () => {
@@ -2953,6 +3254,9 @@
   // Two-way iframe bridge messages
   window.addEventListener('message', (event) => {
     if (event.source !== els.frame.contentWindow || !event.data || typeof event.data !== 'object') {
+      return;
+    }
+    if (isBrowserPortal && state.docOrigin && event.origin !== state.docOrigin) {
       return;
     }
     const msg = event.data;
@@ -2969,13 +3273,48 @@
         state.placeholders = msg.placeholders;
         renderNotesPanel();
       }
+      if (Array.isArray(msg.outline)) {
+        state.docOutline = msg.outline;
+        if (state.stepperOpen) renderStepperPopover();
+      }
+      if (typeof msg.scrollX === 'number' || typeof msg.scrollY === 'number') {
+        state.frameViewport = {
+          scrollX: msg.scrollX || 0,
+          scrollY: msg.scrollY || 0,
+          innerWidth: msg.innerWidth || 0,
+          innerHeight: msg.innerHeight || 0
+        };
+      }
       syncCommentsToIframe();
       if (state.pickMode) {
         postToFrame({ type: 'BRISKLI_SET_PICK_MODE', enabled: true });
       }
+      if (state.pendingJump && (!state.pendingJump.targetDoc || state.pendingJump.targetDoc === state.doc)) {
+        const pending = state.pendingJump;
+        state.pendingJump = null;
+        dispatchPendingJumpToFrame(pending);
+      }
     } else if (msg.type === 'BRISKLI_SCROLL') {
-      hideSelectionBar();
+      if (typeof msg.scrollX === 'number' || typeof msg.scrollY === 'number') {
+        state.frameViewport = {
+          scrollX: msg.scrollX || 0,
+          scrollY: msg.scrollY || 0,
+          innerWidth: msg.innerWidth || 0,
+          innerHeight: msg.innerHeight || 0
+        };
+      }
+      if (state.selectionSource !== 'block') {
+        hideSelectionBar();
+      }
     } else if (msg.type === 'BRISKLI_SELECTION_RECT') {
+      if (typeof msg.scrollX === 'number' || typeof msg.scrollY === 'number') {
+        state.frameViewport = {
+          scrollX: msg.scrollX || 0,
+          scrollY: msg.scrollY || 0,
+          innerWidth: msg.innerWidth || 0,
+          innerHeight: msg.innerHeight || 0
+        };
+      }
       if (state.selection && els.drawer.classList.contains('hidden')) {
         if (msg.rect) {
           positionSelectionBar(msg.rect);
@@ -3042,35 +3381,7 @@
     }
   });
 
-  async function pollAuxBridgeOnce() {
-    if (isBrowserPortal || !window.sidecar?.ui?.addArtifactComment) return;
-    try {
-      const res = await apiPost('/api/aux-bridge/poll', {
-        clientId: state.auxClientId,
-        conversationId: effectiveConvId(),
-        workspaceRoot: state.workspaceRoot || state.workspaceUri
-      });
-      if (Array.isArray(res.items) && res.items.length > 0) {
-        for (const item of res.items) {
-          deliverArtifactCommentToAuxHost(item);
-        }
-        showToast(`Staged ${res.items.length} item(s) into chat input — review before sending`);
-      }
-    } catch {
-      // ignore transient poll errors during hot reload
-    }
-  }
-
   async function boot() {
-    if (!isBrowserPortal && window.sidecar?.ui?.onArtifactCommentRemoved) {
-      window.sidecar.ui.onArtifactCommentRemoved((id) => {
-        state.stagedCommentIds.delete(id);
-      });
-    }
-    if (!isBrowserPortal && window.sidecar?.ui?.addArtifactComment) {
-      setTimeout(pollAuxBridgeOnce, 250);
-      setInterval(pollAuxBridgeOnce, 1000);
-    }
     if (!isBrowserPortal && window.sidecar?.onWorkspaceChange) {
       window.sidecar.onWorkspaceChange((uris) => {
         const nextUri = Array.isArray(uris) && uris.length > 0 ? uris[0] : '';

@@ -81,7 +81,9 @@ export async function captureLoopbackPageCdp({
   targetUrl,
   fullPage = false,
   viewportWidth = 1440,
-  viewportHeight = 900
+  viewportHeight = 900,
+  scrollX = 0,
+  scrollY = 0
 }) {
   const u = new URL(targetUrl);
   if (u.hostname !== '127.0.0.1' && u.hostname !== 'localhost') {
@@ -197,17 +199,32 @@ export async function captureLoopbackPageCdp({
     await loaded;
     await new Promise((r) => setTimeout(r, 350));
 
+    const capW = Math.max(320, Math.min(3840, Number(viewportWidth) || 1440));
+    const capH = Math.max(240, Math.min(2160, Number(viewportHeight) || 900));
     let shotParams = { format: 'png', fromSurface: true };
     if (fullPage) {
       const metrics = await cdpRpc(ws, 'Page.getLayoutMetrics');
-      const content = metrics.cssContentSize || metrics.contentSize || { width: viewportWidth, height: viewportHeight };
-      const capW = Math.min(3840, Math.max(320, Math.ceil(content.width || viewportWidth)));
-      const capH = Math.min(12000, Math.max(240, Math.ceil(content.height || viewportHeight)));
+      const content = metrics.cssContentSize || metrics.contentSize || { width: capW, height: capH };
+      const fullW = Math.min(3840, Math.max(320, Math.ceil(content.width || capW)));
+      const fullH = Math.min(12000, Math.max(240, Math.ceil(content.height || capH)));
       shotParams = {
         format: 'png',
         fromSurface: true,
         captureBeyondViewport: true,
-        clip: { x: 0, y: 0, width: capW, height: capH, scale: 1 }
+        clip: { x: 0, y: 0, width: fullW, height: fullH, scale: 1 }
+      };
+    } else if ((Number(scrollX) || 0) > 0 || (Number(scrollY) || 0) > 0) {
+      const metrics = await cdpRpc(ws, 'Page.getLayoutMetrics');
+      const content = metrics.cssContentSize || metrics.contentSize || { width: capW, height: capH };
+      const maxX = Math.max(0, Math.ceil((content.width || capW) - capW));
+      const maxY = Math.max(0, Math.ceil((content.height || capH) - capH));
+      const sx = Math.max(0, Math.min(maxX, Math.round(Number(scrollX) || 0)));
+      const sy = Math.max(0, Math.min(maxY, Math.round(Number(scrollY) || 0)));
+      shotParams = {
+        format: 'png',
+        fromSurface: true,
+        captureBeyondViewport: true,
+        clip: { x: sx, y: sy, width: capW, height: capH, scale: 1 }
       };
     }
 

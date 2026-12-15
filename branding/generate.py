@@ -255,10 +255,11 @@ class BaseVectorBuilder:
         tag_esc = html.escape(self.tagline)
         badge_block = ""
         if self.badge:
+            badge_w = max(140, min(780, int(round(len(self.badge) * 9.8 + 46))))
             badge_esc = html.escape(self.badge)
             badge_block = (
                 f'<g transform="translate(2, 68)">'
-                f'<rect width="260" height="28" rx="4" fill="{rule_fill}" fill-opacity="0.14" '
+                f'<rect width="{badge_w}" height="28" rx="4" fill="{rule_fill}" fill-opacity="0.14" '
                 f'stroke="{rule_fill}" stroke-opacity="0.55" stroke-width="1.5"/>'
                 f'<circle cx="16" cy="14" r="4" fill="{rule_fill}"/>'
                 f'<text x="30" y="19" fill="{rule_fill}" font-family="\'Oxygen Mono\', ui-monospace, Menlo, Consolas, monospace" '

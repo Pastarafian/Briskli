@@ -190,13 +190,17 @@ pub fn build_or_load_project_server_ctx(
                     pc.spki_sha256_pin(),
                     bc.spki_sha256_pin(),
                 ) {
+                    const CERT_RENEWAL_MARGIN_SECS: i64 = 86_400;
+                    let certs_fresh = !pc.needs_renewal_within(CERT_RENEWAL_MARGIN_SECS)
+                        && !bc.needs_renewal_within(CERT_RENEWAL_MARGIN_SECS);
                     let msg = format!("BRISKLI-DUAL-LEAF-v1|{p_pin}|{b_pin}");
-                    if SlhDsaRootSigner::verify_with_public_der(
-                        slh_signer.public_der(),
-                        msg.as_bytes(),
-                        &bind_sig,
-                    )
-                    .unwrap_or(false)
+                    if certs_fresh
+                        && SlhDsaRootSigner::verify_with_public_der(
+                            slh_signer.public_der(),
+                            msg.as_bytes(),
+                            &bind_sig,
+                        )
+                        .unwrap_or(false)
                     {
                         if !p_cert_pem.is_file() {
                             if let Ok(pem) = pc.to_pem_string() {

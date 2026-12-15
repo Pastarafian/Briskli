@@ -260,16 +260,48 @@ impl GlobalLockTable {
         res
     }
 
+    fn other_live_locked_paths(&self) -> HashSet<PathBuf> {
+        let mut out = HashSet::new();
+        let Some(ref jp) = self.journal_path else {
+            return out;
+        };
+        let Ok(existing) = fs::read_to_string(jp) else {
+            return out;
+        };
+        let my_pid = std::process::id();
+        for raw in existing.lines() {
+            let trimmed = raw.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            if let Ok(rec) = serde_json::from_str::<LockJournalRecord>(trimmed) {
+                if rec.pid != my_pid && is_pid_alive(rec.pid) {
+                    let p = PathBuf::from(&rec.path);
+                    let canon = fs::canonicalize(&p).unwrap_or(p);
+                    out.insert(canon);
+                }
+            }
+        }
+        out
+    }
+
     /// Releases references; restores prior write bits cleanly once refcount reaches zero
-    /// (except immutable policy custody files).
+    /// unless held by another live PID in `.briskli/locks.jsonl` or immutable policy custody.
     pub fn release_all(&self, paths: &[PathBuf]) {
         if let Ok(mut guard) = self.inner.lock() {
+            let other_held = self.other_live_locked_paths();
             for path in paths {
                 let canon = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
                 let remove_entry = if let Some(entry) = guard.get_mut(&canon) {
                     entry.refcount = entry.refcount.saturating_sub(1);
                     if entry.refcount == 0 {
-                        if entry.was_writable && !entry.never_unlock && canon.exists() {
+                        let held_elsewhere = other_held.contains(&canon);
+                        if entry.was_writable
+                            && !entry.never_unlock
+                            && !held_elsewhere
+                            && !Self::is_protected_policy_file(&canon)
+                            && canon.exists()
+                        {
                             let _ = Self::set_readonly(&canon, false);
                         }
                         true
@@ -367,6 +399,48 @@ mod tests {
         assert!(!journal.exists());
 
         GlobalLockTable::set_readonly(&pol, false).unwrap();
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn release_preserves_readonly_when_other_live_pid_holds_lock() {
+        let uniq = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let base = std::env::temp_dir().join(format!("briskli_multipid_lock_{uniq}"));
+        fs::create_dir_all(&base).unwrap();
+        let doc = base.join("shared.html");
+        let journal = base.join("locks.jsonl");
+        fs::write(&doc, "<!DOCTYPE html>").unwrap();
+
+        let tbl = GlobalLockTable::new_with_journal(Some(journal.clone()));
+        tbl.acquire_all(&[doc.clone()]).unwrap();
+        assert!(GlobalLockTable::is_readonly(&doc));
+
+        // Simulate a second live external process holding the same file in locks.jsonl
+        let mut child = std::process::Command::new(if cfg!(windows) { "cmd" } else { "sh" })
+            .args(if cfg!(windows) { &["/C", "ping -n 3 127.0.0.1 > NUL"][..] } else { &["-c", "sleep 2"][..] })
+            .spawn()
+            .unwrap();
+        let canon = fs::canonicalize(&doc).unwrap_or_else(|_| doc.clone());
+        let other_rec = serde_json::to_string(&LockJournalRecord {
+            pid: child.id(),
+            path: canon.to_string_lossy().into_owned(),
+            was_writable: true,
+        })
+        .unwrap();
+        let cur = fs::read_to_string(&journal).unwrap_or_default();
+        fs::write(&journal, format!("{cur}{other_rec}\n")).unwrap();
+
+        tbl.release_all(&[doc.clone()]);
+        assert!(GlobalLockTable::is_readonly(&doc));
+        let j_after = fs::read_to_string(&journal).unwrap_or_default();
+        assert!(j_after.contains(&child.id().to_string()));
+
+        let _ = child.kill();
+        let _ = child.wait();
+        GlobalLockTable::set_readonly(&doc, false).unwrap();
         let _ = fs::remove_dir_all(&base);
     }
 }

@@ -126,6 +126,7 @@
   function applyColorAdjust(imgData, { brightness = 0, contrast = 0, hue = 0, saturation = 0, gamma = 1.0, invert = false }, mask = null) {
     const out = cloneImageData(imgData);
     const d = out.data;
+    const validMask = mask && mask.length === imgData.width * imgData.height ? mask : null;
     const cFactor = (259 * (contrast + 255)) / (255 * (259 - contrast));
     const bDelta = brightness * 2.55;
     const invGamma = 1 / Math.max(0.1, gamma);
@@ -134,7 +135,7 @@
 
     for (let i = 0; i < d.length; i += 4) {
       if (d[i + 3] === 0) continue;
-      if (mask && !mask[i >> 2]) continue;
+      if (validMask && !validMask[i >> 2]) continue;
       let r = clamp8(cFactor * (d[i] + bDelta - 128) + 128);
       let g = clamp8(cFactor * (d[i + 1] + bDelta - 128) + 128);
       let b = clamp8(cFactor * (d[i + 2] + bDelta - 128) + 128);
@@ -408,7 +409,9 @@
     const ta = d[idx0 + 3];
     const tolSq = tolerance * tolerance * 4;
     const mask = new Uint8Array(w * h);
+    const seen = new Uint8Array(w * h);
     const stack = [x0, y0];
+    seen[y0 * w + x0] = 1;
     let minX = x0;
     let minY = y0;
     let maxX = x0;
@@ -426,10 +429,10 @@
       if (x > maxX) maxX = x;
       if (y < minY) minY = y;
       if (y > maxY) maxY = y;
-      if (x > 0) stack.push(x - 1, y);
-      if (x + 1 < w) stack.push(x + 1, y);
-      if (y > 0) stack.push(x, y - 1);
-      if (y + 1 < h) stack.push(x, y + 1);
+      if (x > 0 && !seen[p - 1]) { seen[p - 1] = 1; stack.push(x - 1, y); }
+      if (x + 1 < w && !seen[p + 1]) { seen[p + 1] = 1; stack.push(x + 1, y); }
+      if (y > 0 && !seen[p - w]) { seen[p - w] = 1; stack.push(x, y - 1); }
+      if (y + 1 < h && !seen[p + w]) { seen[p + w] = 1; stack.push(x, y + 1); }
     }
     return { mask, bounds: { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 } };
   }
@@ -450,7 +453,7 @@
     return out;
   }
 
-  function applyChangeColor(sampleData, layer1Data, startX, startY, newHex, tolerance = 28) {
+  function applyChangeColor(sampleData, layer1Data, startX, startY, newHex, tolerance = 28, alpha = 255, mask = null) {
     const w = sampleData.width;
     const h = sampleData.height;
     const x0 = Math.max(0, Math.min(w - 1, startX | 0));
@@ -460,26 +463,30 @@
     const tr = s[i0];
     const tg = s[i0 + 1];
     const tb = s[i0 + 2];
-    const [nr, ng, nb] = hexToRgba(newHex, 255);
-    const tolSq = tolerance * tolerance * 3;
+    const ta = s[i0 + 3];
+    const [nr, ng, nb, na] = hexToRgba(newHex, alpha);
+    const tolSq = tolerance * tolerance * 4;
+    const validMask = mask && mask.length === w * h ? mask : null;
     const out = cloneImageData(layer1Data);
     const d = out.data;
 
     for (let i = 0; i < d.length; i += 4) {
+      if (validMask && !validMask[i >> 2]) continue;
       const dr = s[i] - tr;
       const dg = s[i + 1] - tg;
       const db = s[i + 2] - tb;
-      if (dr * dr + dg * dg + db * db <= tolSq) {
+      const da = s[i + 3] - ta;
+      if (dr * dr + dg * dg + db * db + da * da <= tolSq) {
         d[i] = nr;
         d[i + 1] = ng;
         d[i + 2] = nb;
-        d[i + 3] = 255;
+        d[i + 3] = na;
       }
     }
     return out;
   }
 
-  function applyRegionBrushEffect(compositeData, layer1Data, cx, cy, radius, mode) {
+  function applyRegionBrushDab(compositeData, dstData, cx, cy, radius, mode) {
     const w = compositeData.width;
     const h = compositeData.height;
     const r = Math.max(4, Math.min(48, radius | 0));
@@ -489,8 +496,7 @@
     const y1 = Math.min(h - 1, (cy + r) | 0);
     const rSq = r * r;
     const src = compositeData.data;
-    const out = cloneImageData(layer1Data);
-    const dst = out.data;
+    const dst = dstData.data;
 
     for (let y = y0; y <= y1; y += 1) {
       for (let x = x0; x <= x1; x += 1) {
@@ -498,12 +504,13 @@
         const dy = y - cy;
         if (dx * dx + dy * dy > rSq) continue;
         const ci = (y * w + x) * 4;
+        if (src[ci + 3] === 0) continue;
         if (mode === 'retouch_desat') {
           const lum = clamp8(src[ci] * 0.299 + src[ci + 1] * 0.587 + src[ci + 2] * 0.114);
           dst[ci] = lum;
           dst[ci + 1] = lum;
           dst[ci + 2] = lum;
-          dst[ci + 3] = 255;
+          dst[ci + 3] = src[ci + 3];
         } else if (mode === 'retouch_blur') {
           let rr = 0;
           let gg = 0;
@@ -523,7 +530,7 @@
           dst[ci] = (rr / cnt) | 0;
           dst[ci + 1] = (gg / cnt) | 0;
           dst[ci + 2] = (bb / cnt) | 0;
-          dst[ci + 3] = 255;
+          dst[ci + 3] = src[ci + 3];
         } else if (mode === 'retouch_sharpen') {
           const k = [0, -1, 0, -1, 5, -1, 0, -1, 0];
           let rr = 0;
@@ -543,10 +550,16 @@
           dst[ci] = clamp8(rr);
           dst[ci + 1] = clamp8(gg);
           dst[ci + 2] = clamp8(bb);
-          dst[ci + 3] = 255;
+          dst[ci + 3] = src[ci + 3];
         }
       }
     }
+    return { x: x0, y: y0, w: Math.max(1, x1 - x0 + 1), h: Math.max(1, y1 - y0 + 1) };
+  }
+
+  function applyRegionBrushEffect(compositeData, layer1Data, cx, cy, radius, mode) {
+    const out = cloneImageData(layer1Data);
+    applyRegionBrushDab(compositeData, out, cx, cy, radius, mode);
     return out;
   }
 
@@ -614,6 +627,7 @@
     applyFloodFill,
     applyMaskFill,
     applyChangeColor,
+    applyRegionBrushDab,
     applyRegionBrushEffect,
     buildMagicMaskOverlay,
     hexToRgba
