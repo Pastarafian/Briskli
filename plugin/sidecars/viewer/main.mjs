@@ -522,7 +522,7 @@ function spawnBriskliServer(rootDir, entryDoc) {
         // ignore
       }
       reject(new Error(`Timed out starting Briskli server (${stderrBuf.trim() || 'no output'})`));
-    }, 25000);
+    }, 90000);
 
     child.stdout.on('data', (chunk) => {
       stdoutBuf += chunk.toString('utf8');
