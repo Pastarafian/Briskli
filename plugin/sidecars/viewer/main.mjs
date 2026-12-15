@@ -3145,19 +3145,23 @@ function defaultBrandSpecForRoot(rootDir) {
   return {
     brand: {
       name: baseName,
-      tagline: 'TRADEMARK SPECIMEN'
+      tagline: 'VECTOR-TO-RASTER ASSET ENGINE',
+      badge_label: 'PRODUCTION SUITE'
     },
-    shape: 'shield',
+    shape: 'prism',
+    customSvg: '',
     colors: {
-      primary: '#38e2f8',
-      accent: '#4ade80',
-      dark: '#0e1117',
+      primary: '#6366f1',
+      accent: '#06b6d4',
+      canvas_dark: '#090d16',
+      dark: '#090d16',
       light: '#ffffff'
     },
     geometry: {
-      strokeWidth: 4,
-      cornerRadius: 12,
-      gridStep: 8
+      strokeWidth: 6,
+      cornerRadius: 140,
+      gridStep: 16,
+      glow: true
     }
   };
 }

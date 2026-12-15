@@ -38,20 +38,24 @@
       this.fillColor = '#22c55e';
       this.fillShape = false;
       this.lineWidth = 4;
+      this.opacity = 1;
       this.fontSize = 18;
       this.fontFamily = "'Fragment Mono', 'Oxygen Mono', monospace";
       this.tolerance = 24;
       this.censorMode = 'solid'; // 'solid' | 'pixelate'
       this.cloneSource = null; // { x, y }
       this.polygonDraft = []; // [{ x, y }]
+      this.previewCanvas = null;
 
       this.undoStack = [];
       this.redoStack = [];
       this.pointerDown = false;
       this.dragStart = null;
       this.lastPt = null;
+      this.midPt = null;
       this.activeStrokeId = '';
       this.dragOffset = null;
+      this.activeHandle = null;
       this.activeDraftObj = null;
 
       this.initBlank(960, 540);
@@ -187,6 +191,45 @@
       this.displayCanvas.style.height = `${Math.round(this.height * this.zoom)}px`;
     }
 
+    fitToContainer(containerEl) {
+      if (!containerEl) return this.zoom;
+      const availW = Math.max(240, (containerEl.clientWidth || 800) - 32);
+      const availH = Math.max(180, (containerEl.clientHeight || 500) - 32);
+      const scale = Math.min(1, availW / Math.max(1, this.width), availH / Math.max(1, this.height));
+      const clamped = Math.max(0.25, Math.min(2, Math.round(scale * 100) / 100));
+      this.setZoom(clamped);
+      return clamped;
+    }
+
+    getHistoryCounts() {
+      return {
+        undo: this.undoStack.length,
+        redo: this.redoStack.length
+      };
+    }
+
+    clearGradingPreview() {
+      if (!this.previewCanvas) return;
+      this.previewCanvas = null;
+      this.render();
+    }
+
+    setGradingPreview(params) {
+      if (!params) {
+        this.clearGradingPreview();
+        return;
+      }
+      const base = this.ensureLayer1OpaqueBaseFromLayer0();
+      const graded = F.applyColorAdjust(base, params);
+      if (!this.previewCanvas) {
+        this.previewCanvas = document.createElement('canvas');
+      }
+      this.previewCanvas.width = this.width;
+      this.previewCanvas.height = this.height;
+      this.previewCanvas.getContext('2d').putImageData(graded, 0, 0);
+      this.render();
+    }
+
     canvasPoint(ev) {
       const rect = this.displayCanvas.getBoundingClientRect();
       const sx = this.width / Math.max(1, rect.width);
@@ -226,6 +269,7 @@
     }
 
     applyColorGrading(params) {
+      this.previewCanvas = null;
       this.pushUndo();
       const base = this.ensureLayer1OpaqueBaseFromLayer0();
       const next = F.applyColorAdjust(base, params);
@@ -235,6 +279,7 @@
     }
 
     applyFilter(filterName) {
+      this.previewCanvas = null;
       this.pushUndo();
       const base = this.ensureLayer1OpaqueBaseFromLayer0();
       const next = F.applyFilterPreset(base, filterName);
@@ -278,6 +323,44 @@
       this.selectedObjectId = '';
       this.render();
       this.onStateChange('delete');
+      return true;
+    }
+
+    duplicateSelectedObject() {
+      if (!this.selectedObjectId) return null;
+      const src = this.objects.find((o) => o.id === this.selectedObjectId);
+      if (!src) return null;
+      this.pushUndo();
+      const copy = JSON.parse(JSON.stringify(src));
+      copy.id = `obj-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+      copy.x1 += 16;
+      copy.y1 += 16;
+      copy.x2 += 16;
+      copy.y2 += 16;
+      if (Array.isArray(copy.points)) {
+        copy.points = copy.points.map((p) => ({ x: p.x + 16, y: p.y + 16 }));
+      }
+      this.objects.push(copy);
+      this.selectedObjectId = copy.id;
+      this.render();
+      this.onStateChange('duplicate');
+      return copy;
+    }
+
+    nudgeSelectedObject(dx, dy) {
+      if (!this.selectedObjectId) return false;
+      const hit = this.objects.find((o) => o.id === this.selectedObjectId);
+      if (!hit) return false;
+      this.pushUndo();
+      hit.x1 += dx;
+      hit.x2 += dx;
+      hit.y1 += dy;
+      hit.y2 += dy;
+      if (Array.isArray(hit.points)) {
+        hit.points = hit.points.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+      }
+      this.render();
+      this.onStateChange('nudge');
       return true;
     }
 
@@ -510,6 +593,41 @@
       return dst;
     }
 
+    getObjectHandles(o) {
+      if (!o) return [];
+      if (o.type === 'line' || o.type === 'arrow') {
+        return [
+          { key: 'p1', x: o.x1, y: o.y1 },
+          { key: 'p2', x: o.x2, y: o.y2 }
+        ];
+      }
+      if (['rect', 'circle', 'censor', 'text'].includes(o.type)) {
+        const minX = Math.min(o.x1, o.x2);
+        const maxX = Math.max(o.x1, o.x2);
+        const minY = Math.min(o.y1, o.y2);
+        const maxY = Math.max(o.y1, o.y2);
+        return [
+          { key: 'nw', x: minX, y: minY },
+          { key: 'ne', x: maxX, y: minY },
+          { key: 'sw', x: minX, y: maxY },
+          { key: 'se', x: maxX, y: maxY }
+        ];
+      }
+      return [];
+    }
+
+    hitTestHandle(x, y) {
+      if (!this.selectedObjectId) return null;
+      const obj = this.objects.find((o) => o.id === this.selectedObjectId);
+      if (!obj) return null;
+      for (const h of this.getObjectHandles(obj)) {
+        if (Math.abs(x - h.x) <= 9 && Math.abs(y - h.y) <= 9) {
+          return { obj, handle: h.key };
+        }
+      }
+      return null;
+    }
+
     hitTestObject(x, y) {
       for (let i = this.objects.length - 1; i >= 0; i -= 1) {
         const o = this.objects[i];
@@ -531,9 +649,31 @@
         this.pointerDown = true;
         this.dragStart = pt;
         this.lastPt = pt;
+        this.midPt = pt;
+        this.activeHandle = null;
         this.displayCanvas.setPointerCapture?.(ev.pointerId);
 
         if (this.tool === 'select') {
+          const handleHit = this.hitTestHandle(pt.x, pt.y);
+          if (handleHit) {
+            this.pushUndo();
+            this.activeHandle = handleHit.handle;
+            const o = handleHit.obj;
+            if (o.type !== 'line' && o.type !== 'arrow') {
+              const lx = Math.min(o.x1, o.x2);
+              const rx = Math.max(o.x1, o.x2);
+              const ty = Math.min(o.y1, o.y2);
+              const by = Math.max(o.y1, o.y2);
+              o.x1 = lx;
+              o.x2 = rx;
+              o.y1 = ty;
+              o.y2 = by;
+            }
+            this.dragOffset = null;
+            this.render();
+            this.onStateChange('select');
+            return;
+          }
           const hit = this.hitTestObject(pt.x, pt.y);
           this.selectedObjectId = hit ? hit.id : '';
           if (hit) {
@@ -641,7 +781,8 @@
             y2: pt.y,
             color: this.tool === 'censor' ? '#000000' : this.strokeColor,
             fillColor: this.fillShape ? this.fillColor : '',
-            lineWidth: this.lineWidth
+            lineWidth: this.lineWidth,
+            opacity: this.tool === 'censor' ? 1 : this.opacity
           };
           this.render();
         }
@@ -656,6 +797,34 @@
       this.displayCanvas.addEventListener('pointermove', (ev) => {
         if (!this.pointerDown) return;
         const pt = this.canvasPoint(ev);
+
+        if (this.tool === 'select' && this.selectedObjectId && this.activeHandle) {
+          const hit = this.objects.find((o) => o.id === this.selectedObjectId);
+          if (hit) {
+            if (this.activeHandle === 'p1') {
+              hit.x1 = pt.x;
+              hit.y1 = pt.y;
+            } else if (this.activeHandle === 'p2') {
+              hit.x2 = pt.x;
+              hit.y2 = pt.y;
+            } else if (this.activeHandle === 'nw') {
+              hit.x1 = pt.x;
+              hit.y1 = pt.y;
+            } else if (this.activeHandle === 'ne') {
+              hit.x2 = pt.x;
+              hit.y1 = pt.y;
+            } else if (this.activeHandle === 'sw') {
+              hit.x1 = pt.x;
+              hit.y2 = pt.y;
+            } else if (this.activeHandle === 'se') {
+              hit.x2 = pt.x;
+              hit.y2 = pt.y;
+            }
+            this.lastPt = pt;
+            this.render();
+          }
+          return;
+        }
 
         if (this.tool === 'select' && this.selectedObjectId && this.dragOffset) {
           const hit = this.objects.find((o) => o.id === this.selectedObjectId);
@@ -683,8 +852,24 @@
         }
 
         if (this.activeDraftObj) {
-          this.activeDraftObj.x2 = pt.x;
-          this.activeDraftObj.y2 = pt.y;
+          let tx = pt.x;
+          let ty = pt.y;
+          if (ev.shiftKey) {
+            const dx = pt.x - this.activeDraftObj.x1;
+            const dy = pt.y - this.activeDraftObj.y1;
+            if (this.activeDraftObj.type === 'line' || this.activeDraftObj.type === 'arrow') {
+              const ang = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * (Math.PI / 4);
+              const dist = Math.hypot(dx, dy);
+              tx = Math.round(this.activeDraftObj.x1 + Math.cos(ang) * dist);
+              ty = Math.round(this.activeDraftObj.y1 + Math.sin(ang) * dist);
+            } else {
+              const side = Math.max(Math.abs(dx), Math.abs(dy));
+              tx = this.activeDraftObj.x1 + (dx >= 0 ? side : -side);
+              ty = this.activeDraftObj.y1 + (dy >= 0 ? side : -side);
+            }
+          }
+          this.activeDraftObj.x2 = tx;
+          this.activeDraftObj.y2 = ty;
           this.render();
           return;
         }
@@ -707,6 +892,8 @@
       const finish = () => {
         if (!this.pointerDown) return;
         this.pointerDown = false;
+        this.midPt = null;
+        this.activeHandle = null;
         if (this.activeDraftObj) {
           const o = this.activeDraftObj;
           if (Math.hypot(o.x2 - o.x1, o.y2 - o.y1) >= 4) {
@@ -831,19 +1018,23 @@
       }
 
       ctx.save();
+      ctx.globalAlpha = Math.max(0.05, Math.min(1, this.opacity ?? 1));
       ctx.strokeStyle = this.strokeColor;
       ctx.lineWidth = this.tool === 'pencil' ? 1.5 : Math.max(1, this.lineWidth);
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
+      const mid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
       ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y);
-      ctx.lineTo(p2.x, p2.y);
+      ctx.moveTo(this.midPt ? this.midPt.x : p1.x, this.midPt ? this.midPt.y : p1.y);
+      ctx.quadraticCurveTo(p1.x, p1.y, mid.x, mid.y);
       ctx.stroke();
       ctx.restore();
+      this.midPt = mid;
     }
 
     drawObject(ctx, o, sourceCanvas = this.layer0) {
       ctx.save();
+      ctx.globalAlpha = Math.max(0.05, Math.min(1, o.opacity ?? 1));
       ctx.strokeStyle = o.color || '#ff3b3b';
       ctx.lineWidth = Math.max(1, o.lineWidth || 3);
       ctx.lineCap = 'round';
@@ -942,6 +1133,7 @@
       }
 
       if (o.id && o.id === this.selectedObjectId && !this.peekOriginal) {
+        ctx.globalAlpha = 1;
         const minX = Math.min(o.x1, o.x2) - 4;
         const minY = Math.min(o.y1, o.y2) - 4;
         const maxX = Math.max(o.x1, o.x2) + 4;
@@ -950,6 +1142,14 @@
         ctx.strokeStyle = 'rgb(103, 232, 249)';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(minX, minY, Math.max(12, maxX - minX), Math.max(12, maxY - minY));
+        ctx.setLineDash([]);
+        for (const h of this.getObjectHandles(o)) {
+          ctx.fillStyle = 'rgb(14, 17, 23)';
+          ctx.fillRect(h.x - 4, h.y - 4, 8, 8);
+          ctx.strokeStyle = 'rgb(103, 232, 249)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(h.x - 4, h.y - 4, 8, 8);
+        }
       }
       ctx.restore();
     }
@@ -960,7 +1160,11 @@
       ctx.drawImage(this.layer0, 0, 0);
 
       if (!this.peekOriginal) {
-        ctx.drawImage(this.layer1, 0, 0);
+        if (this.previewCanvas) {
+          ctx.drawImage(this.previewCanvas, 0, 0);
+        } else {
+          ctx.drawImage(this.layer1, 0, 0);
+        }
         for (const obj of this.objects) {
           this.drawObject(ctx, obj, this.layer0);
         }

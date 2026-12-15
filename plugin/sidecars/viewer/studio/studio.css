@@ -560,3 +560,258 @@
   white-space: pre-wrap;
   color: rgb(203, 213, 225);
 }
+
+/* Studio Shortcuts, Swatches & Tool Keycaps */
+.tool-btn kbd {
+  margin-left: 3px;
+  padding: 0 3px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 2px;
+  font-size: 9px;
+  font-weight: 400;
+  color: rgb(203, 213, 225);
+  background: rgba(8, 11, 16, 0.65);
+}
+
+.swatch-strip {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.swatch-dot {
+  width: 100%;
+  height: 18px;
+  border-radius: 3px;
+  border: 1px solid rgb(148, 163, 184);
+  cursor: pointer;
+  padding: 0;
+}
+
+.swatch-dot:hover,
+.swatch-dot:focus-visible {
+  border-color: rgb(255, 255, 255);
+  outline: 2px solid rgb(103, 232, 249);
+  outline-offset: 1px;
+}
+
+.shortcuts-popover {
+  right: 0;
+  left: auto;
+  min-width: 272px;
+  padding: 8px 10px;
+  gap: 4px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 10.5px;
+  color: rgb(242, 245, 250);
+}
+
+.shortcut-row code {
+  background: rgb(8, 11, 16);
+  border: 1px solid var(--brk-border);
+  border-radius: 2px;
+  padding: 1px 5px;
+  color: rgb(103, 232, 249);
+  font-size: 10px;
+}
+
+/* Visual AgentMagick Branding Suite */
+.branding-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgb(18, 23, 32);
+  border: 1px solid var(--brk-border);
+  border-radius: 4px;
+}
+
+.brand-template-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.brand-tpl-card {
+  background: rgb(12, 16, 24);
+  border: 1px solid var(--brk-border);
+  border-radius: 4px;
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: rgb(235, 240, 248);
+  font-family: var(--brk-font);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.brand-tpl-card:hover,
+.brand-tpl-card:focus-visible {
+  border-color: rgb(103, 232, 249);
+  background: rgb(22, 30, 44);
+  outline: none;
+}
+
+.brand-tpl-card.active {
+  border-color: rgb(74, 232, 138);
+  background: rgb(10, 42, 32);
+  color: rgb(255, 255, 255);
+}
+
+.brand-tpl-card svg {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+.brand-custom-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.brand-palette-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.brand-palette-btn {
+  background: rgb(12, 16, 24);
+  border: 1px solid var(--brk-border);
+  border-radius: 4px;
+  padding: 4px 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: rgb(235, 240, 248);
+  font-family: var(--brk-font);
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.brand-palette-btn.active {
+  border-color: rgb(103, 232, 249);
+  background: rgb(22, 32, 48);
+}
+
+.brand-pal-swatches {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.brand-pal-swatches i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.branding-stage-card {
+  background: rgb(14, 18, 26);
+  border: 1px solid var(--brk-border);
+  border-radius: 4px;
+  padding: 12px;
+}
+
+.brand-board-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 1100px) {
+  .brand-board-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.brand-spec-tile {
+  background: rgb(9, 13, 22);
+  border: 1px solid var(--brk-border);
+  border-radius: 4px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.brand-spec-tile.light-surface {
+  background: rgb(248, 250, 252);
+  color: rgb(15, 23, 42);
+}
+
+.brand-spec-tile.checker-surface {
+  background-color: rgb(16, 20, 28);
+  background-image:
+    linear-gradient(45deg, rgb(28, 34, 46) 25%, transparent 25%),
+    linear-gradient(-45deg, rgb(28, 34, 46) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgb(28, 34, 46) 75%),
+    linear-gradient(-45deg, transparent 75%, rgb(28, 34, 46) 75%);
+  background-size: 16px 16px;
+  background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+.brand-spec-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: rgb(186, 200, 220);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.brand-spec-tile.light-surface .brand-spec-label {
+  color: rgb(30, 41, 59);
+}
+
+.brand-spec-canvas {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 118px;
+}
+
+.brand-spec-canvas svg {
+  max-width: 100%;
+  max-height: 148px;
+  height: auto;
+}
+
+.brand-mono-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.brand-favicon-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-fav-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: rgb(30, 38, 52);
+  border: 1px solid var(--brk-border);
+  color: rgb(248, 250, 252);
+  font-size: 11px;
+}
