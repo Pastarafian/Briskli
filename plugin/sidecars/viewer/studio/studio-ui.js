@@ -247,9 +247,26 @@
       brandAaaPill: $('brand-aaa-pill'),
       brandContrastList: $('brand-contrast-list'),
       brandSketchNewBtn: $('btn-brand-sketch-new'),
-      brandAttachCanvasBtn: $('btn-brand-attach-canvas'),
+      brandEditSketchBtn: $('btn-brand-edit-sketch'),
+      brandUploadRefBtn: $('btn-brand-upload-ref'),
+      brandUploadRefFile: $('brand-upload-ref-file'),
       brandClearSketchBtn: $('btn-brand-clear-sketch'),
       brandSketchPreview: $('brand-sketch-preview'),
+      // Lightbox Modal
+      lightboxBg: $('asset-lightbox-bg'),
+      lightboxTitle: $('lightbox-title'),
+      lightboxMeta: $('lightbox-meta'),
+      lightboxStage: $('lightbox-stage'),
+      lightboxImg: $('lightbox-img'),
+      lightboxCloseBtn: $('btn-lightbox-close'),
+      lightboxPrevBtn: $('btn-lightbox-prev'),
+      lightboxNextBtn: $('btn-lightbox-next'),
+      lightboxBgBtns: document.querySelectorAll('[data-lb-bg]'),
+      lightboxZoomBtns: document.querySelectorAll('[data-lb-zoom]'),
+      lightboxCommentInput: $('lightbox-comment-input'),
+      lightboxAddCommentBtn: $('btn-lightbox-add-comment'),
+      lightboxRedlineBtn: $('btn-lightbox-redline'),
+      lightboxDownloadLink: $('link-lightbox-download'),
       brandSendPromptBtn: $('btn-brand-send-prompt'),
       brandCompileBtn: $('btn-brand-compile'),
       brandFreeVramBtn: $('btn-brand-free-vram'),
@@ -290,6 +307,11 @@
       brandingDossierDoc: '',
       brandingPreviewSvg: '',
       brandingAssets: [],
+      brandingFilteredAssets: [],
+      lightboxItems: [],
+      lightboxIndex: 0,
+      lightboxBg: 'checker',
+      lightboxZoom: 'fit',
       brandingNotes: [],
       brandBrief: {
         brandName: 'Briskli',
@@ -497,6 +519,10 @@
       ui.paintPane?.classList.toggle('hidden', studioState.activeSubtab !== 'paint');
       ui.brandingPane?.classList.toggle('hidden', studioState.activeSubtab !== 'branding');
       if (studioState.activeSubtab === 'branding') {
+        if (studioState.brandRedlineMode?.active) {
+          studioState.brandRedlineMode = { active: false, kind: '', assetRel: '', assetLabel: '' };
+          syncBrandRedlineBanner();
+        }
         discoverBranding();
       }
     }
@@ -1195,6 +1221,28 @@
     document.addEventListener(
       'keydown',
       (e) => {
+        if (ui.lightboxBg && !ui.lightboxBg.classList.contains('hidden')) {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            closeAssetLightbox();
+            return;
+          }
+          const aeLb = document.activeElement;
+          const typingLb = aeLb && (aeLb.tagName === 'INPUT' || aeLb.tagName === 'TEXTAREA');
+          if (!typingLb && e.key === 'ArrowLeft') {
+            e.preventDefault();
+            stepAssetLightbox(-1);
+            return;
+          }
+          if (!typingLb && e.key === 'ArrowRight') {
+            e.preventDefault();
+            stepAssetLightbox(1);
+            return;
+          }
+          return;
+        }
+
         if (!studioState.isOpen) return;
 
         if (!ui.shortcutsPopover?.classList.contains('hidden') && e.key === 'Escape') {
@@ -1391,10 +1439,10 @@
       ui.brandRedlinePill?.classList.toggle('hidden', !active);
       if (active) {
         if (ui.attachBrandRedlineBtn) {
-          ui.attachBrandRedlineBtn.textContent = rm.kind === 'sketch' ? 'Save Sketch to Brief' : 'Save to Brand Revisions';
+          ui.attachBrandRedlineBtn.textContent = rm.kind === 'sketch' ? 'Use Sketch in Brand Brief' : 'Save to Brand Revisions';
         }
         if (ui.brandRedlinePill) {
-          ui.brandRedlinePill.textContent = rm.kind === 'sketch' ? 'Brand Concept Sketch' : `Redlining: ${rm.assetLabel}`;
+          ui.brandRedlinePill.textContent = rm.kind === 'sketch' ? 'Reference Sketch Draft' : `Redlining: ${rm.assetLabel}`;
         }
       }
     }
@@ -1532,12 +1580,22 @@
     function renderBrandSketchPreview() {
       if (!ui.brandSketchPreview) return;
       const b = studioState.brandBrief;
-      if (b.sketchHash) {
+      const hasSketch = Boolean(b.sketchHash);
+      ui.brandClearSketchBtn?.classList.toggle('hidden', !hasSketch);
+      ui.brandEditSketchBtn?.classList.toggle('hidden', !hasSketch);
+      if (hasSketch) {
         const q = queryCtx();
         const url = `/api/studio/blob?hash=${encodeURIComponent(b.sketchHash)}&${q.toString()}`;
-        ui.brandSketchPreview.innerHTML = `<img src="${url}" alt="Concept Sketch Reference">`;
+        ui.brandSketchPreview.innerHTML = `<img id="brand-sketch-thumb-img" src="${url}" alt="Reference Image or Sketch" title="Click to expand preview">`;
+        const img = ui.brandSketchPreview.querySelector('img');
+        img?.addEventListener('click', () => {
+          openAssetLightbox(
+            [{ name: 'Reference Image / Sketch', rel: b.sketchPath || 'brand-brief-sketch.png', url, assetRel: '' }],
+            0
+          );
+        });
       } else {
-        ui.brandSketchPreview.innerHTML = '<div class="notes-empty">No reference sketch attached yet.</div>';
+        ui.brandSketchPreview.innerHTML = '<div class="notes-empty">None attached &mdash; AI will design from your text brief &amp; palette.</div>';
       }
     }
 
@@ -1626,35 +1684,178 @@
         .catch((e) => showToast(e.message, true));
     });
 
+    function applyLightboxClasses() {
+      if (!ui.lightboxStage) return;
+      ui.lightboxStage.classList.remove('bg-dark', 'bg-checker', 'bg-light', 'zoom-fit', 'zoom-1', 'zoom-2');
+      ui.lightboxStage.classList.add(`bg-${studioState.lightboxBg}`, `zoom-${studioState.lightboxZoom}`);
+      ui.lightboxBgBtns.forEach((b) => b.classList.toggle('active', b.dataset.lbBg === studioState.lightboxBg));
+      ui.lightboxZoomBtns.forEach((b) => b.classList.toggle('active', b.dataset.lbZoom === studioState.lightboxZoom));
+    }
+
+    function renderAssetLightbox() {
+      const items = studioState.lightboxItems;
+      if (!items.length || !ui.lightboxImg) return;
+      const idx = Math.max(0, Math.min(items.length - 1, studioState.lightboxIndex));
+      studioState.lightboxIndex = idx;
+      const item = items[idx];
+      if (ui.lightboxTitle) ui.lightboxTitle.textContent = item.name || 'Asset Preview';
+      const countText = items.length > 1 ? ` · ${idx + 1} / ${items.length}` : '';
+      if (ui.lightboxMeta) ui.lightboxMeta.textContent = `${item.rel || ''}${countText}`;
+      if (ui.lightboxPrevBtn) ui.lightboxPrevBtn.classList.toggle('hidden', items.length <= 1);
+      if (ui.lightboxNextBtn) ui.lightboxNextBtn.classList.toggle('hidden', items.length <= 1);
+      if (ui.lightboxRedlineBtn) ui.lightboxRedlineBtn.disabled = !item.assetRel;
+      if (ui.lightboxAddCommentBtn) ui.lightboxAddCommentBtn.disabled = false;
+      if (ui.lightboxDownloadLink) {
+        ui.lightboxDownloadLink.href = item.url;
+        ui.lightboxDownloadLink.setAttribute('download', item.name || 'asset.png');
+      }
+      applyLightboxClasses();
+      ui.lightboxImg.onload = () => {
+        if (!ui.lightboxMeta) return;
+        const dims =
+          ui.lightboxImg.naturalWidth && ui.lightboxImg.naturalHeight
+            ? ` · ${ui.lightboxImg.naturalWidth}×${ui.lightboxImg.naturalHeight} px`
+            : '';
+        ui.lightboxMeta.textContent = `${item.rel || ''}${dims}${countText}`;
+      };
+      ui.lightboxImg.src = item.url;
+    }
+
+    function openAssetLightbox(items, startIndex = 0) {
+      if (!Array.isArray(items) || !items.length || !ui.lightboxBg) return;
+      studioState.lightboxItems = items;
+      studioState.lightboxIndex = startIndex;
+      if (ui.lightboxCommentInput) ui.lightboxCommentInput.value = '';
+      ui.lightboxBg.classList.remove('hidden');
+      renderAssetLightbox();
+      ui.lightboxCloseBtn?.focus();
+    }
+
+    function closeAssetLightbox() {
+      ui.lightboxBg?.classList.add('hidden');
+      if (ui.lightboxImg) ui.lightboxImg.src = '';
+    }
+
+    function stepAssetLightbox(delta) {
+      const len = studioState.lightboxItems.length;
+      if (len <= 1) return;
+      studioState.lightboxIndex = (studioState.lightboxIndex + delta + len) % len;
+      renderAssetLightbox();
+    }
+
+    ui.lightboxCloseBtn?.addEventListener('click', closeAssetLightbox);
+    ui.lightboxBg?.addEventListener('click', (e) => {
+      if (e.target === ui.lightboxBg) closeAssetLightbox();
+    });
+    ui.lightboxPrevBtn?.addEventListener('click', () => stepAssetLightbox(-1));
+    ui.lightboxNextBtn?.addEventListener('click', () => stepAssetLightbox(1));
+    ui.lightboxBgBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        studioState.lightboxBg = b.dataset.lbBg || 'checker';
+        applyLightboxClasses();
+      });
+    });
+    ui.lightboxZoomBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        studioState.lightboxZoom = b.dataset.lbZoom || 'fit';
+        applyLightboxClasses();
+      });
+    });
+    ui.lightboxRedlineBtn?.addEventListener('click', () => {
+      const item = studioState.lightboxItems[studioState.lightboxIndex];
+      if (!item?.assetRel) return;
+      closeAssetLightbox();
+      loadProjectAssetIntoMiniPaintForRedline(item.assetRel, item.name).catch((e) => showToast(e.message, true));
+    });
+    ui.lightboxAddCommentBtn?.addEventListener('click', async () => {
+      const item = studioState.lightboxItems[studioState.lightboxIndex];
+      const comment = (ui.lightboxCommentInput?.value || '').trim();
+      if (!comment) {
+        showToast('Enter a revision comment first', true);
+        ui.lightboxCommentInput?.focus();
+        return;
+      }
+      try {
+        const q = queryCtx();
+        const res = await apiPost(`/api/branding/notes?${q.toString()}`, {
+          assetRel: item?.assetRel || '',
+          assetLabel: item?.name || 'Suite Overview',
+          comment
+        });
+        if (ui.lightboxCommentInput) ui.lightboxCommentInput.value = '';
+        applyBrandingVaultPayload(res);
+        showToast(`Added revision comment for ${item?.name || 'Suite'}`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
     ui.brandSketchNewBtn?.addEventListener('click', () => {
       engine.initBlank(800, 800);
-      engine.layer0Ctx.fillStyle = studioState.brandBrief.backgroundHex || '#0A0D12';
+      engine.layer0Ctx.fillStyle = studioState.brandBrief.backgroundHex || '#071018';
       engine.layer0Ctx.fillRect(0, 0, 800, 800);
       engine.render();
       studioState.sourceType = 'brand-sketch';
       studioState.sourceRel = '';
-      studioState.title = `${studioState.brandBrief.brandName || 'Brand'} Concept Sketch`;
-      studioState.brandRedlineMode = { active: true, kind: 'sketch', assetRel: '', assetLabel: 'Concept Sketch' };
+      studioState.title = `${studioState.brandBrief.brandName || 'Brand'} Reference Sketch`;
+      studioState.brandRedlineMode = { active: true, kind: 'sketch', assetRel: '', assetLabel: 'Reference Sketch' };
       syncBrandRedlineBanner();
       switchSubtab('paint');
       setActiveTool('brush');
       refreshMetaAndHistogram('load');
-      showToast('Sketch concept in MiniPaint, then click Save Sketch to Brief');
+      showToast('Draw your rough idea, then click Use Sketch in Brand Brief');
     });
 
-    ui.brandAttachCanvasBtn?.addEventListener('click', async () => {
-      try {
-        const bundle = engine.exportCompactDiffBundle();
-        const q = queryCtx();
-        const res = await apiPost(`/api/branding/brief?${q.toString()}`, {
-          ...pullBrandBriefFromInputs(),
-          sketchDataUrl: bundle.editedDataUrl
-        });
-        applyBrandingVaultPayload(res);
-        showToast('Attached Studio canvas as Brand Reference Sketch');
-      } catch (err) {
-        showToast(`Attach failed: ${err.message}`, true);
-      }
+    ui.brandEditSketchBtn?.addEventListener('click', async () => {
+      const b = studioState.brandBrief;
+      if (!b.sketchHash) return;
+      const q = queryCtx();
+      const url = `/api/studio/blob?hash=${encodeURIComponent(b.sketchHash)}&${q.toString()}`;
+      studioState.brandRedlineMode = { active: true, kind: 'sketch', assetRel: '', assetLabel: 'Reference Sketch' };
+      syncBrandRedlineBanner();
+      switchSubtab('paint');
+      await loadExternalImage(url, {
+        sourceType: 'brand-sketch',
+        title: `${b.brandName || 'Brand'} Reference Sketch`,
+        focusComment: false
+      });
+      showToast('Edit your sketch, then click Use Sketch in Brand Brief');
+    });
+
+    ui.brandUploadRefBtn?.addEventListener('click', () => ui.brandUploadRefFile?.click());
+    ui.brandUploadRefFile?.addEventListener('change', () => {
+      const file = ui.brandUploadRefFile.files?.[0];
+      if (!file) return;
+      const rd = new FileReader();
+      rd.onload = () => {
+        const img = new Image();
+        img.onload = async () => {
+          try {
+            const maxSide = 1600;
+            const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(16, Math.round((img.width || 512) * scale));
+            const h = Math.max(16, Math.round((img.height || 512) * scale));
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            const pngUrl = c.toDataURL('image/png');
+            const q = queryCtx();
+            const res = await apiPost(`/api/branding/brief?${q.toString()}`, {
+              ...pullBrandBriefFromInputs(),
+              sketchDataUrl: pngUrl
+            });
+            applyBrandingVaultPayload(res);
+            showToast(`Uploaded reference image ${file.name}`);
+          } catch (err) {
+            showToast(`Upload failed: ${err.message}`, true);
+          }
+        };
+        img.onerror = () => showToast('Unsupported image file', true);
+        img.src = String(rd.result || '');
+      };
+      rd.readAsDataURL(file);
+      ui.brandUploadRefFile.value = '';
     });
 
     ui.brandClearSketchBtn?.addEventListener('click', async () => {
@@ -1848,11 +2049,21 @@
       const b = studioState.brandBrief;
       if (svgMarkup) {
         ui.brandSvgPreview.innerHTML =
-          `<div class="note-head"><h4>Active Suite Vector Specimen</h4><span class="dropdown-hint">${esc(b.brandName)}</span></div>` +
+          `<div class="note-head"><h4>Active Suite Vector Specimen</h4><button id="btn-expand-specimen" type="button" class="btn btn-sm">Expand Specimen</button></div>` +
           `<div class="brand-spec-tile"><div class="brand-spec-canvas">${svgMarkup}</div></div>`;
+        const btn = document.getElementById('btn-expand-specimen');
+        const openHero = () => {
+          const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+          const blobUrl = URL.createObjectURL(blob);
+          openAssetLightbox(
+            [{ name: `${b.brandName || 'Briskli'} — Vector Specimen`, rel: 'master_variants/variant_badge_container.svg', url: blobUrl, assetRel: '' }],
+            0
+          );
+        };
+        btn?.addEventListener('click', openHero);
       } else {
         ui.brandSvgPreview.innerHTML =
-          `<div class="notes-empty">No bespoke vector mark compiled yet. Fill out the Brand Brief, attach a MiniPaint sketch if desired, and click <b>Send Brand Prompt...</b> (or click <b>Re-Compile Rasters (ImageMagick)</b>).</div>`;
+          `<div class="notes-empty">No bespoke vector mark compiled yet. Fill out the Brand Brief, attach an optional reference image if desired, and click <b>Send Brand Prompt...</b> (or click <b>Re-Compile Rasters (ImageMagick)</b>).</div>`;
       }
     }
 
@@ -1871,20 +2082,27 @@
         studioState.brandCat === 'all'
           ? studioState.brandingAssets
           : studioState.brandingAssets.filter((a) => a.category === studioState.brandCat || (a.rel && a.rel.includes(studioState.brandCat)));
+      const sliced = filtered.slice(0, 60);
+      studioState.brandingFilteredAssets = sliced;
       if (ui.brandAssetCount) ui.brandAssetCount.textContent = String(studioState.brandingAssets.length);
-      if (!filtered.length) {
+      if (!sliced.length) {
         ui.brandAssetsGrid.innerHTML =
           '<div class="notes-empty">No compiled assets match this filter yet. Send Brand Prompt to the main chat model or click <b>Re-Compile Rasters (ImageMagick)</b>.</div>';
         return;
       }
       const q = queryCtx();
-      ui.brandAssetsGrid.innerHTML = filtered
-        .slice(0, 60)
-        .map((a) => {
-          const imgUrl = `/api/studio/project-image?rel=${encodeURIComponent(a.rel)}&${q.toString()}`;
+      const lightboxList = sliced.map((a) => ({
+        name: a.name,
+        rel: a.rel,
+        assetRel: a.rel,
+        url: `/api/studio/project-image?rel=${encodeURIComponent(a.rel)}&${q.toString()}`
+      }));
+      ui.brandAssetsGrid.innerHTML = sliced
+        .map((a, idx) => {
+          const imgUrl = lightboxList[idx].url;
           return (
             `<div class="brand-asset-card">` +
-            `<div class="brand-asset-thumb"><img src="${imgUrl}" alt="${esc(a.rel)}"></div>` +
+            `<button type="button" class="brand-asset-thumb" data-brand-expand="${idx}" title="Click to expand full-size preview"><img src="${imgUrl}" alt="${esc(a.rel)}"><span class="expand-pill">Expand</span></button>` +
             `<div class="brand-asset-meta"><strong>${esc(a.name)}</strong><div class="dropdown-hint">${esc(a.rel)}</div></div>` +
             `<div class="brand-asset-actions">` +
             `<button type="button" class="btn btn-sm" data-brand-comment="${esc(a.rel)}" data-brand-label="${esc(a.name)}">+ Comment</button>` +
@@ -1894,6 +2112,12 @@
         })
         .join('');
 
+      ui.brandAssetsGrid.querySelectorAll('[data-brand-expand]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const idx = Number.parseInt(b.dataset.brandExpand || '0', 10) || 0;
+          openAssetLightbox(lightboxList, idx);
+        });
+      });
       ui.brandAssetsGrid.querySelectorAll('[data-brand-comment]').forEach((b) => {
         b.addEventListener('click', () => {
           setBrandNoteTarget(b.dataset.brandComment, b.dataset.brandLabel);

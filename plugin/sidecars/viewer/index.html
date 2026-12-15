@@ -501,15 +501,18 @@
 
           <div class="insp-card">
             <div class="note-head">
-              <h4>3. MiniPaint Sketch Reference</h4>
-              <button id="btn-brand-clear-sketch" type="button" class="btn btn-sm">Clear</button>
+              <h4>3. Reference Image or Sketch (Optional)</h4>
+              <button id="btn-brand-clear-sketch" type="button" class="btn btn-danger btn-sm hidden">Remove</button>
             </div>
+            <p class="dropdown-hint brand-ref-help">Optional: upload an inspiration image or draw a rough idea for the AI to follow.</p>
             <div class="action-cluster">
-              <button id="btn-brand-sketch-new" type="button" class="btn btn-sm" title="Draw a rough brand sketch in MiniPaint">Sketch Concept in MiniPaint</button>
-              <button id="btn-brand-attach-canvas" type="button" class="btn btn-sm" title="Attach current Layer 0+Layer 1 canvas to this brand brief">Attach Studio Canvas</button>
+              <input id="brand-upload-ref-file" type="file" accept="image/*" class="hidden">
+              <button id="btn-brand-upload-ref" type="button" class="btn btn-sm" title="Upload a PNG/JPG/SVG inspiration image">Upload Image...</button>
+              <button id="btn-brand-sketch-new" type="button" class="btn btn-sm" title="Draw a rough concept sketch in MiniPaint">Draw Sketch</button>
+              <button id="btn-brand-edit-sketch" type="button" class="btn btn-sm hidden" title="Edit attached reference image or sketch in MiniPaint">Edit Sketch</button>
             </div>
             <div id="brand-sketch-preview" class="brand-sketch-preview">
-              <div class="notes-empty">No reference sketch attached yet.</div>
+              <div class="notes-empty">None attached &mdash; AI will design from your text brief &amp; palette.</div>
             </div>
           </div>
 
@@ -620,6 +623,45 @@
       <div class="modal-actions">
         <button id="btn-copy-donate" type="button" class="btn" title="Copy https://pastarafian.org/#donate to clipboard">Copy Donation Link</button>
         <button id="btn-close-donate" type="button" class="btn btn-primary">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="asset-lightbox-bg" class="modal-bg hidden" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="modal-card lightbox-card">
+      <div class="lightbox-header">
+        <div class="lightbox-title-wrap">
+          <h3 id="lightbox-title">Asset Preview</h3>
+          <div id="lightbox-meta" class="dropdown-hint"></div>
+        </div>
+        <div class="action-cluster">
+          <div class="action-cluster" role="group" aria-label="Preview backdrop surface">
+            <button type="button" class="status-pill-btn" data-lb-bg="dark">Dark</button>
+            <button type="button" class="status-pill-btn active" data-lb-bg="checker">Checker</button>
+            <button type="button" class="status-pill-btn" data-lb-bg="light">Light</button>
+          </div>
+          <div class="action-cluster" role="group" aria-label="Preview zoom level">
+            <button type="button" class="status-pill-btn active" data-lb-zoom="fit">Fit</button>
+            <button type="button" class="status-pill-btn" data-lb-zoom="1">100%</button>
+            <button type="button" class="status-pill-btn" data-lb-zoom="2">200%</button>
+          </div>
+          <button id="btn-lightbox-close" type="button" class="btn btn-sm">Close (Esc)</button>
+        </div>
+      </div>
+      <div id="lightbox-stage" class="lightbox-stage bg-checker zoom-fit">
+        <button id="btn-lightbox-prev" type="button" class="btn lightbox-nav-btn" aria-label="Previous asset">&#8592;</button>
+        <div class="lightbox-scroll">
+          <img id="lightbox-img" alt="Expanded asset preview">
+        </div>
+        <button id="btn-lightbox-next" type="button" class="btn lightbox-nav-btn" aria-label="Next asset">&#8594;</button>
+      </div>
+      <div class="lightbox-footer">
+        <input id="lightbox-comment-input" type="text" class="ph-input lightbox-comment-input" placeholder="Add revision comment for this asset...">
+        <div class="action-cluster">
+          <button id="btn-lightbox-add-comment" type="button" class="btn btn-primary btn-sm">+ Add Comment</button>
+          <button id="btn-lightbox-redline" type="button" class="btn btn-sm">Redline in MiniPaint</button>
+          <a id="link-lightbox-download" class="btn btn-sm" href="#" download>Download</a>
+        </div>
       </div>
     </div>
   </div>
