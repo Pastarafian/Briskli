@@ -128,6 +128,8 @@
         .replace(/"/g, '&quot;');
     }
 
+    let engine = null;
+
     function refreshMetaAndHistogram() {
       if (!engine) return;
       ui.dimPill.textContent = `${engine.width}x${engine.height}px`;
@@ -142,7 +144,7 @@
       ui.cropApplyBtn?.classList.toggle('hidden', !(engine.activeMarquee && engine.activeMarquee.w >= 8 && engine.activeMarquee.h >= 8));
     }
 
-    const engine = new window.BriskliTwoLayerEngine(ui.canvas, (reason, detail) => {
+    engine = new window.BriskliTwoLayerEngine(ui.canvas, (reason, detail) => {
       if (reason === 'eyedropper' && detail?.color) {
         ui.colorPrimary.value = detail.color;
         showToast(`Sampled color ${detail.color}`);
