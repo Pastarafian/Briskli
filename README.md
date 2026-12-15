@@ -12,7 +12,7 @@
 
 <p align="center">
   <code>MIT License</code> &middot; <code>127.0.0.1 Loopback-Only</code> &middot; <code>Dual-Suite Hybrid PQC</code> &middot; <code>WCAG 2.2 AAA (&gt;= 7:1)</code><br>
-  <a href="https://pastarafian.github.io/briskli/">Live Docs</a> &middot;
+  <a href="https://pastarafian.org/briskli/">Live Docs</a> &middot;
   <a href="https://pastarafian.org">pastarafian.org</a> &middot;
   <a href="https://pastarafian.org/#donate">Donate</a> &middot;
   <a href="https://github.com/sponsors/pastarafian">GitHub Sponsors</a>

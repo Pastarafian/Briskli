@@ -4,4 +4,4 @@ Disallow: /
 # Enable before public indexing:
 # User-agent: *
 # Allow: /
-# Sitemap: https://pastarafian.github.io/briskli/sitemap.xml
+# Sitemap: https://pastarafian.org/briskli/sitemap.xml
