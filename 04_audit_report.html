@@ -34,7 +34,7 @@
         <div class="filing-row"><dt>Classification</dt><dd><span class="tag tag-ok">PUBLIC // MIT OPEN SOURCE</span></dd></div>
         <div class="filing-row"><dt>Policy &amp; Tier</dt><dd><a href="_assets/ai_risk_policy.html#tier-2">AI Risk Policy (TIER 2 -- EVALUATIVE AUDIT)</a></dd></div>
         <div class="filing-row"><dt>Version</dt><dd><code>v0.1.0</code></dd></div>
-        <div class="filing-row"><dt>Audit Verdict</dt><dd><span class="ind-idle">STAGE 2 PASS // 0 OPEN FINDINGS (16/16 TESTS PASS)</span></dd></div>
+        <div class="filing-row"><dt>Audit Verdict</dt><dd><span class="ind-idle">STAGE 2 PASS // 0 OPEN FINDINGS (21/21 TESTS PASS)</span></dd></div>
         <div class="filing-row"><dt>Maintainer</dt><dd><code>Pastarafian (pastarafian.org)</code></dd></div>
         <div class="filing-row"><dt>Repository</dt><dd><code>github.com/pastarafian/briskli</code></dd></div>
         <div class="filing-row"><dt>Audit Date</dt><dd class="date">2026-12-15</dd></div>
@@ -65,7 +65,7 @@
       <fieldset>
         <legend><strong>1. Integrity, Cargo Supply-Chain &amp; PQC Compliance Scorecard</strong></legend>
         <div class="callout callout-ok">
-          <p><strong>Stage 2 Verification Update (<code>build:dev</code>, <code>v0.1.0</code>, Verified 2026-12-15):</strong> <code>Cargo.toml</code> and <code>Cargo.lock</code> pass strictly offline verification (<code>cargo build --release --offline --locked</code>: <code>9</code> direct crates, <code>133</code> unique locked packages, <code>0</code> banned classical/weak crypto crates in <code>cargo tree --offline --locked</code>). All <strong><code>16/16</code></strong> Rust unit &amp; integration tests, <code>37</code>-event PQC <code>selftest</code> (<code>X25519MLKEM768</code> + <code>MLKEM1024</code>), native GUI autoclose smoke test (<code>GUI_EXIT=0</code>), Node/SQLite/Worker/ImageMagick/Portal-Security integration tests, and live Browser E2E checks across MiniPaint tools and the Comments-style Branding Prompt Composer pass with <code>0</code> open findings.</p>
+          <p><strong>Stage 2 Verification Update (<code>build:dev</code>, <code>v0.1.0</code>, Verified 2026-12-15):</strong> <code>Cargo.toml</code> and <code>Cargo.lock</code> pass strictly offline verification (<code>cargo build --release --offline --locked</code>: <code>8</code> direct crates, <code>123</code> active locked packages, <code>0</code> banned classical/weak crypto crates in <code>cargo tree --offline --locked</code>). All <strong><code>21/21</code></strong> Rust unit &amp; integration tests, <code>34</code>-event PQC <code>selftest</code> (<code>X25519MLKEM768</code> + <code>MLKEM1024</code>), native GUI autoclose smoke test (<code>GUI_EXIT=0</code>), Node/SQLite/Worker/ImageMagick/Portal-Security integration tests, and live Browser E2E checks across MiniPaint tools and the Comments-style Branding Prompt Composer pass with <code>0</code> open findings.</p>
         </div>
         <div class="table-wrap">
           <table>
@@ -101,13 +101,13 @@
                 <td>Progressive Dependency Minimization</td>
                 <td>Rule 4</td>
                 <td><span class="tag tag-ok">REMEDIATED</span></td>
-                <td>Pruned uncached <code>gix</code> (~150 crates), <code>notify</code>, <code>open</code>, and <code>global-hotkey</code>; locked Stage 2 to 9 vetted cached crates.</td>
+                <td>Pruned uncached <code>gix</code> (~150 crates), <code>notify</code>, <code>open</code>, <code>global-hotkey</code>, and unused <code>tray-icon</code>; locked Stage 2 to 8 vetted cached crates.</td>
               </tr>
               <tr>
                 <td>Stage 2 Live <code>Cargo.lock</code> Verification Gate</td>
                 <td>SEC-03</td>
                 <td><span class="tag tag-ok">PASS // VERIFIED</span></td>
-                <td>Verified on <code>build:dev</code> (<code>v0.1.0</code>): <code>cargo test --offline --locked</code> (<code>16/16</code> ok), <code>cargo build --release --offline --locked</code> (<code>133</code> unique locked packages), <code>cargo tree --offline --locked --edges normal,build</code> (<code>0</code> hits for <code>sha1</code>, <code>md-5</code>, <code>rsa</code>, <code>ecdsa</code>, <code>p256</code>, <code>ed25519</code>, <code>ring</code>), and <code>0</code> cross-suite imports.</td>
+                <td>Verified on <code>build:dev</code> (<code>v0.1.0</code>): <code>cargo test --offline --locked</code> (<code>21/21</code> ok), <code>cargo build --release --offline --locked</code> (<code>123</code> active locked packages), <code>cargo tree --offline --locked --edges normal,build</code> (<code>0</code> hits for <code>sha1</code>, <code>md-5</code>, <code>rsa</code>, <code>ecdsa</code>, <code>p256</code>, <code>ed25519</code>, <code>ring</code>), and <code>0</code> cross-suite imports.</td>
               </tr>
               <tr>
                 <td>OpSec Identity, Secret &amp; Path Hygiene</td>
@@ -137,7 +137,7 @@
       <fieldset>
         <legend><strong>2. Detailed Cargo &amp; Cryptographic Audit Findings</strong></legend>
         <div class="callout callout-ok">
-          <p><strong>All Findings Remediated (<code>0 Open</code> / <code>8 Closed</code>):</strong> Every supply-chain, post-quantum cryptography, path-containment, MiniPaint/Branding workflow, and Portal Origin security finding below has been fixed in source and re-verified on <code>2026-12-15</code> via <code>cargo test --offline --locked</code> (<code>16/16</code> ok), <code>briskli selftest</code> (<code>37</code> PQC events), native GUI autoclose smoke run, full-tree OpSec scan (<code>0</code> violations), and live Portal Browser E2E checks.</p>
+          <p><strong>All Findings Remediated (<code>0 Open</code> / <code>8 Closed</code>):</strong> Every supply-chain, post-quantum cryptography, path-containment, MiniPaint/Branding workflow, and Portal Origin security finding below has been fixed in source and re-verified on <code>2026-12-15</code> via <code>cargo test --offline --locked</code> (<code>21/21</code> ok), <code>briskli selftest</code> (<code>34</code> PQC events), native GUI autoclose smoke run, full-tree OpSec scan (<code>0</code> violations), and live Portal Browser E2E checks.</p>
         </div>
         <details open>
           <summary>Finding Log (AUD-001 through AUD-008 -- All Remediated &amp; Verified Closed)</summary>
@@ -224,7 +224,7 @@
 
         <div class="table-wrap">
           <table class="code-table">
-            <caption>LOCKED STAGE-2 CARGO ALLOWLIST &amp; VERIFICATION GATE -- Lines 001-016</caption>
+            <caption>LOCKED STAGE-2 CARGO ALLOWLIST &amp; VERIFICATION GATE -- Lines 001-015</caption>
             <thead>
               <tr>
                 <th scope="col" class="num">Ln</th>
@@ -234,25 +234,24 @@
             <tbody>
               <tr><td class="num">001</td><td><samp>[package]  # Active Stage 2 "build:dev" verified (Rule 12)</samp></td></tr>
               <tr><td class="num">002</td><td><samp>name = "briskli"  # version = "0.1.0", edition = "2021", license = "MIT"</samp></td></tr>
-              <tr><td class="num">003</td><td><samp>[dependencies]  # 9 vetted cached crates (133 locked total, 0 banned crypto)</samp></td></tr>
+              <tr><td class="num">003</td><td><samp>[dependencies]  # 8 vetted cached crates (123 active locked packages, 0 banned crypto)</samp></td></tr>
               <tr><td class="num">004</td><td><samp>tao = { version = "=0.34.5",<wbr> default-features = false,<wbr> features = ["rwh_06"] }  # Cross-platform Pillbar &amp; Drawer windowing</samp></td></tr>
               <tr><td class="num">005</td><td><samp>wry = { version = "=0.54.2",<wbr> default-features = false,<wbr> features = ["protocol", "drag-drop"] }  # Lightweight OS WebView</samp></td></tr>
-              <tr><td class="num">006</td><td><samp>tray-icon = { version = "=0.21.3",<wbr> default-features = false }  # Native system tray integration</samp></td></tr>
-              <tr><td class="num">007</td><td><samp>arboard = { version = "=3.7.0",<wbr> default-features = false }  # Direct OS clipboard prompt writer</samp></td></tr>
-              <tr><td class="num">008</td><td><samp>serde = { version = "=1.0.229",<wbr> features = ["derive"] }     # Workspace profile schema serialization</samp></td></tr>
-              <tr><td class="num">009</td><td><samp>serde_json = "=1.0.154"                                      # Strict JSON parser for briskli.profiles.json</samp></td></tr>
-              <tr><td class="num">010</td><td><samp>sha2 = "=0.10.9"                                             # FIPS 180-4 SHA-384 DAG &amp; node sealing</samp></td></tr>
-              <tr><td class="num">011</td><td><samp>subtle = "=2.6.1"                                            # ConstantTimeEq digest verification</samp></td></tr>
-              <tr><td class="num">012</td><td><samp>zeroize = { version = "=1.9.1",<wbr> features = ["derive"] }     # Automatic RAM secret &amp; nonce scrubbing</samp></td></tr>
+              <tr><td class="num">006</td><td><samp>arboard = { version = "=3.7.0",<wbr> default-features = false }  # Direct OS clipboard prompt writer</samp></td></tr>
+              <tr><td class="num">007</td><td><samp>serde = { version = "=1.0.229",<wbr> features = ["derive"] }     # Workspace profile schema serialization</samp></td></tr>
+              <tr><td class="num">008</td><td><samp>serde_json = "=1.0.154"                                      # Strict JSON parser for briskli.profiles.json</samp></td></tr>
+              <tr><td class="num">009</td><td><samp>sha2 = "=0.10.9"                                             # FIPS 180-4 SHA-384 DAG &amp; node sealing</samp></td></tr>
+              <tr><td class="num">010</td><td><samp>subtle = "=2.6.1"                                            # ConstantTimeEq digest verification</samp></td></tr>
+              <tr><td class="num">011</td><td><samp>zeroize = { version = "=1.9.1",<wbr> features = ["derive"] }     # Automatic RAM secret &amp; nonce scrubbing</samp></td></tr>
             </tbody>
           </table>
         </div>
 
         <details>
-          <summary>[+] Expand Stage-2 Mandatory Lockfile &amp; PQC FFI Gate Commands (Lines 013-016)</summary>
+          <summary>[+] Expand Stage-2 Mandatory Lockfile &amp; PQC FFI Gate Commands (Lines 012-015)</summary>
           <div class="table-wrap">
             <table class="code-table">
-              <caption>STAGE-2 BUILD:DEV MANDATORY CARGO &amp; PQC VERIFICATION COMMANDS -- Lines 013-016</caption>
+              <caption>STAGE-2 BUILD:DEV MANDATORY CARGO &amp; PQC VERIFICATION COMMANDS -- Lines 012-015</caption>
               <thead>
                 <tr>
                   <th scope="col" class="num">Ln</th>
@@ -260,10 +259,10 @@
                 </tr>
               </thead>
               <tbody>
-                <tr><td class="num">013</td><td><samp>cargo build --offline --locked<wbr>  # Zero network fetches; exact SHA-256 crate checksums in Cargo.lock</samp></td></tr>
-                <tr><td class="num">014</td><td><samp>cargo tree --locked --edges normal,build<wbr>  # Assert 0 matches for sha1, md-5, rsa, ecdsa, p256, ed25519, ring-0.16</samp></td></tr>
-                <tr><td class="num">015</td><td><samp>Suite Isolation Check:<wbr> src/crypto/suite_01_hybrid.rs (X25519MLKEM768) != src/crypto/suite_02_cnsa2.rs (ML-KEM-1024)</samp></td></tr>
-                <tr><td class="num">016</td><td><samp>cargo test --offline --locked<wbr>  # Executes symlink/junction jail, Host-pin, +R / 0o444 lock-and-restore, and 500ms Red/Yellow SHA-384 breach latch suite</samp></td></tr>
+                <tr><td class="num">012</td><td><samp>cargo build --offline --locked<wbr>  # Zero network fetches; exact SHA-256 crate checksums in Cargo.lock</samp></td></tr>
+                <tr><td class="num">013</td><td><samp>cargo tree --locked --edges normal,build<wbr>  # Assert 0 matches for sha1, md-5, rsa, ecdsa, p256, ed25519, ring-0.16</samp></td></tr>
+                <tr><td class="num">014</td><td><samp>Suite Isolation Check:<wbr> src/crypto/suite_01_hybrid.rs (X25519MLKEM768) != src/crypto/suite_02_cnsa2.rs (ML-KEM-1024)</samp></td></tr>
+                <tr><td class="num">015</td><td><samp>cargo test --offline --locked<wbr>  # Executes symlink/junction jail, Host-pin, +R / 0o444 lock-and-restore, and 500ms Red/Yellow SHA-384 breach latch suite</samp></td></tr>
               </tbody>
             </table>
           </div>
@@ -279,7 +278,7 @@
           <p class="signoff-line">/s/ [Maintainer Review -- Pre-Push Public OSS Gate Ready]</p>
           <dl class="signoff-meta">
             <div><dt>Document ID</dt><dd><code>BRK-AUD-001</code></dd></div>
-            <div><dt>Audit Verdict</dt><dd><span class="tag tag-ok">STAGE 2 PASS // 0 OPEN FINDINGS (16/16 TESTS PASS)</span></dd></div>
+            <div><dt>Audit Verdict</dt><dd><span class="tag tag-ok">STAGE 2 PASS // 0 OPEN FINDINGS (21/21 TESTS PASS)</span></dd></div>
             <div><dt>Attestation Date</dt><dd class="date">2026-12-15</dd></div>
             <div><dt>Governance</dt><dd><a href="_assets/ai_risk_policy.html">AI Risk Policy</a></dd></div>
           </dl>

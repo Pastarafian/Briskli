@@ -1,14 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-labelledby="briskli-logo-title briskli-logo-desc">
-  <title id="briskli-logo-title">Briskli 2.0 Logo</title>
-  <desc id="briskli-logo-desc">Dark obsidian shield with crisp white border, seven-segment rainbow pillbar header stripe, and high-contrast white B2 monogram.</desc>
-  <rect x="14" y="14" width="100" height="100" rx="18" fill="rgb(18, 22, 30)" stroke="rgb(255, 255, 255)" stroke-width="4" />
-  <rect x="24" y="24" width="11.4" height="8" rx="1.5" fill="rgb(220, 56, 56)" />
-  <rect x="35.4" y="24" width="11.4" height="8" rx="1.5" fill="rgb(234, 179, 8)" />
-  <rect x="46.8" y="24" width="11.4" height="8" rx="1.5" fill="rgb(34, 197, 94)" />
-  <rect x="58.2" y="24" width="11.4" height="8" rx="1.5" fill="rgb(59, 130, 246)" />
-  <rect x="69.6" y="24" width="11.4" height="8" rx="1.5" fill="rgb(99, 102, 241)" />
-  <rect x="81" y="24" width="11.4" height="8" rx="1.5" fill="rgb(249, 115, 22)" />
-  <rect x="92.4" y="24" width="11.6" height="8" rx="1.5" fill="rgb(168, 85, 247)" />
-  <text x="64" y="88" fill="rgb(255, 255, 255)" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="44" font-weight="700" text-anchor="middle" letter-spacing="-2">B2</text>
-  <rect x="28" y="98" width="72" height="4" rx="2" fill="rgb(74, 232, 138)" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="128" height="128" role="img" aria-labelledby="briskli-logo-title briskli-logo-desc">
+  <title id="briskli-logo-title">Briskli 2.0 Obsidian Hex Seal</title>
+  <desc id="briskli-logo-desc">Minimalist obsidian hex seal with crisp cyan-to-emerald geometric lightbeams.</desc>
+  <defs><linearGradient id="brk-hex-stroke" x1="12%" y1="8%" x2="88%" y2="92%"><stop offset="0%" stop-color="#E0F7FF"/><stop offset="55%" stop-color="#67E8F9"/><stop offset="100%" stop-color="#4ADE80"/></linearGradient><linearGradient id="brk-obsidian-fill" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#0F1B28"/><stop offset="100%" stop-color="#071018"/></linearGradient><linearGradient id="brk-beam-top" x1="0%" y1="50%" x2="100%" y2="0%"><stop offset="0%" stop-color="#E0F7FF"/><stop offset="100%" stop-color="#67E8F9"/></linearGradient><linearGradient id="brk-beam-mid" x1="0%" y1="50%" x2="100%" y2="50%"><stop offset="0%" stop-color="#E0F7FF"/><stop offset="50%" stop-color="#67E8F9"/><stop offset="100%" stop-color="#E0F7FF"/></linearGradient><linearGradient id="brk-beam-low" x1="0%" y1="50%" x2="100%" y2="100%"><stop offset="0%" stop-color="#67E8F9"/><stop offset="100%" stop-color="#4ADE80"/></linearGradient></defs>
+  <g id="briskli-hex-seal"><polygon points="300,68 501,184 501,416 300,532 99,416 99,184" fill="url(#brk-obsidian-fill)"/><polygon points="300,68 501,184 501,416 300,532 99,416 99,184" fill="none" stroke="url(#brk-hex-stroke)" stroke-width="20" stroke-linejoin="miter"/><polygon points="300,104 470,202 470,398 300,496 130,398 130,202" fill="none" stroke="#67E8F9" stroke-width="2.5" opacity="0.34"/><circle cx="300" cy="68" r="6" fill="#4ADE80"/><circle cx="300" cy="532" r="6" fill="#67E8F9"/><polygon points="184,192 222,192 222,408 184,408" fill="#E0F7FF"/><polygon points="244,200 426,184 404,228 244,242" fill="url(#brk-beam-top)"/><polygon points="244,282 448,282 426,318 244,318" fill="url(#brk-beam-mid)"/><polygon points="244,358 404,372 426,416 244,400" fill="url(#brk-beam-low)"/></g>
 </svg>
