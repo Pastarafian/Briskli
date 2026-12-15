@@ -1,0 +1,15 @@
+{
+  "brand": {
+    "name": "Briskli",
+    "tagline": "HTTP server for HTML document artifacts",
+    "badge_label": ""
+  },
+  "colors": {
+    "primary": "#E0F7FF",
+    "accent": "#67E8F9",
+    "secondary": "#4ADE80",
+    "canvas_dark": "#071018",
+    "canvas_dark_secondary": "#0F1B28",
+    "light": "#FFFFFF"
+  }
+}

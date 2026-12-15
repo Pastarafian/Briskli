@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <g id="briskli-mono-mark"><polygon points="300,68 501,184 501,416 300,532 99,416 99,184" fill="none" stroke="#E0F7FF" stroke-width="20" stroke-linejoin="miter"/><polygon points="300,104 470,202 470,398 300,496 130,398 130,202" fill="none" stroke="#E0F7FF" stroke-width="2.5" opacity="0.34"/><circle cx="300" cy="68" r="6" fill="#E0F7FF"/><circle cx="300" cy="532" r="6" fill="#E0F7FF"/><polygon points="184,192 222,192 222,408 184,408" fill="#E0F7FF"/><polygon points="244,200 426,184 404,228 244,242" fill="#E0F7FF"/><polygon points="244,282 448,282 426,318 244,318" fill="#E0F7FF"/><polygon points="244,358 404,372 426,416 244,400" fill="#E0F7FF"/></g>
+</svg>
